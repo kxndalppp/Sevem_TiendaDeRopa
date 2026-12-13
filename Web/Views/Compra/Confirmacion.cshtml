@@ -11,9 +11,40 @@
     <main class="admin-card order-confirmation">
         <p class="admin-eyebrow">Pedido #@Model.Pedido.PedidoId</p>
         <h1>Pedido recibido</h1>
-        <p>Estado: <strong>@Model.Pedido.Estado</strong></p>
-        <p>Reservamos tu stock hasta @Model.Pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'").</p>
+        @{
+            var estadoVisible = Model.Pedido.Estado switch
+            {
+                "Pagado" when Model.Pedido.EnviadoEn is not null => "En camino",
+                "Pagado" => "Pago aprobado; preparando el envío",
+                "Entregado" => "Entregado",
+                "EnRevision" => "Pago en revisión",
+                "Pendiente" => "Pendiente de comprobante",
+                _ => Model.Pedido.Estado
+            };
+        }
+        <p>Estado: <strong>@estadoVisible</strong></p>
+        @if (Model.Pedido.Estado == "Pendiente")
+        {
+            <p>Reservamos tu stock hasta @Model.Pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'").</p>
+        }
         <p>Entrega: @Model.Pedido.MetodoEntrega · @Model.Pedido.Zona</p>
+        <p>Guardá este enlace privado para consultar el estado de tu pedido. No lo compartas.</p>
+        @if (!string.IsNullOrWhiteSpace(Model.Pedido.NumeroGuia))
+        {
+            <section class="tracking-details">
+                <h2>Seguimiento del envío</h2>
+                <p>Transportista: @(Model.Pedido.MetodoEntrega == "Correos" ? "Correos de Costa Rica" : "Uber Flash")</p>
+                <p>Número de guía: <strong>@Model.Pedido.NumeroGuia</strong></p>
+                @if (Model.Pedido.EnviadoEn is DateTime enviadoEn)
+                {
+                    <p>Enviado: @enviadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                }
+                @if (Model.Pedido.EntregadoEn is DateTime entregadoEn)
+                {
+                    <p>Entregado: @entregadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                }
+            </section>
+        }
         <h2>Detalle</h2>
         @foreach (var item in Model.Items)
         {
@@ -23,9 +54,34 @@
         <p>Subtotal: ₡@Model.Subtotal.ToString("N0")</p>
         <p>Envío: ₡@Model.Pedido.CostoEnvio.ToString("N0")</p>
         <p><strong>Total: ₡@((Model.Subtotal + Model.Pedido.CostoEnvio).ToString("N0"))</strong></p>
-        @if (Model.Pedido.Estado == "Pendiente")
+        @if (Model.Pedido.Estado == "Pendiente" && !Model.Pedido.TieneComprobante)
         {
-            <p>En el siguiente paso podrás subir el comprobante SINPE para que la tienda lo revise.</p>
+            <section class="receipt-upload">
+                <h2>Subí tu comprobante SINPE</h2>
+                <p>La reserva vence a la hora indicada. Aceptamos imágenes JPG, PNG o WebP de hasta 5 MB.</p>
+                @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+                <form asp-action="SubirComprobante" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Codigo" value="@Model.Pedido.Codigo" />
+                    <label for="Referencia">Referencia SINPE</label>
+                    <input id="Referencia" name="Referencia" maxlength="50" required />
+                    <label for="Archivo">Imagen del comprobante</label>
+                    <input id="Archivo" name="Archivo" type="file" accept="image/jpeg,image/png,image/webp" required />
+                    <button type="submit">Enviar comprobante</button>
+                </form>
+            </section>
+        }
+        else if (Model.Pedido.Estado == "EnRevision" && Model.Pedido.TieneComprobante)
+        {
+            <p class="notice">Comprobante recibido. Tu pago está pendiente de revisión.</p>
+        }
+        else if (TempData["Mensaje"] is string mensaje)
+        {
+            <p class="notice">@mensaje</p>
+        }
+        else if (TempData["Error"] is string error)
+        {
+            <p class="error">@error</p>
         }
         <a class="admin-panel-link" href="/">Volver a la tienda</a>
     </main>

@@ -84,11 +84,92 @@ public sealed class CompraDA(string conexion) : ICompraDA
             "dbo.sp_CrearPedido", parametros, commandType: CommandType.StoredProcedure);
     }
 
+    public async Task RegistrarComprobanteAsync(Guid codigo, string referencia, string archivo)
+    {
+        var parametros = new DynamicParameters();
+        parametros.Add("@Codigo", codigo, DbType.Guid);
+        parametros.Add("@Referencia", referencia, DbType.AnsiString, size: 50);
+        parametros.Add("@ImagenUrl", archivo, DbType.String, size: 400);
+        using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_RegistrarComprobante", parametros, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IEnumerable<ComprobanteRevision>> ListarComprobantesPendientesAsync()
+    {
+        const string sql = """
+            SELECT c.ComprobanteId, p.PedidoId, p.NombreCliente, c.Referencia, c.ImagenUrl AS Archivo,
+                   p.MetodoEntrega, p.CostoEnvio + SUM(d.Cantidad * d.PrecioUnitario) AS Total, c.SubidoEn
+            FROM dbo.Comprobantes c
+            JOIN dbo.Pedidos p ON p.PedidoId = c.PedidoId
+            JOIN dbo.PedidoDetalle d ON d.PedidoId = p.PedidoId
+            WHERE p.Estado = 'EnRevision' AND c.AprobadoPor IS NULL
+            GROUP BY c.ComprobanteId, p.PedidoId, p.NombreCliente, c.Referencia, c.ImagenUrl,
+                     p.MetodoEntrega, p.CostoEnvio, c.SubidoEn
+            ORDER BY c.SubidoEn, c.ComprobanteId;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<ComprobanteRevision>(sql);
+    }
+
+    public async Task<ComprobanteRevision?> ObtenerComprobanteAsync(int comprobanteId)
+    {
+        const string sql = """
+            SELECT c.ComprobanteId, p.PedidoId, p.NombreCliente, c.Referencia, c.ImagenUrl AS Archivo,
+                   p.MetodoEntrega, p.CostoEnvio + ISNULL((SELECT SUM(d.Cantidad * d.PrecioUnitario)
+                       FROM dbo.PedidoDetalle d WHERE d.PedidoId = p.PedidoId), 0) AS Total, c.SubidoEn
+            FROM dbo.Comprobantes c
+            JOIN dbo.Pedidos p ON p.PedidoId = c.PedidoId
+            WHERE c.ComprobanteId = @comprobanteId;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleOrDefaultAsync<ComprobanteRevision>(sql, new { comprobanteId });
+    }
+
+    public async Task AprobarComprobanteAsync(int pedidoId, int administradorId)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_AprobarPago", new { pedidoId, adminId = administradorId }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task RechazarComprobanteAsync(int pedidoId)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_CancelarPedido", new { pedidoId }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IEnumerable<PedidoEnvio>> ListarPedidosEnvioAsync()
+    {
+        const string sql = """
+            SELECT p.PedidoId, p.Codigo, p.NombreCliente, p.Telefono, p.MetodoEntrega,
+                   z.Nombre AS Zona, p.Direccion, p.NumeroGuia, p.CreadoEn, p.EnviadoEn
+            FROM dbo.Pedidos p
+            LEFT JOIN dbo.ZonasEnvio z ON z.ZonaId = p.ZonaId
+            WHERE p.Estado = 'Pagado'
+            ORDER BY CASE WHEN p.EnviadoEn IS NULL THEN 0 ELSE 1 END, p.CreadoEn;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<PedidoEnvio>(sql);
+    }
+
+    public async Task RegistrarEnvioAsync(int pedidoId, string numeroGuia)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_RegistrarEnvio", new { pedidoId, numeroGuia }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task MarcarEntregadoAsync(int pedidoId)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_MarcarEntregado", new { pedidoId }, commandType: CommandType.StoredProcedure);
+    }
+
     public async Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo)
     {
         const string sql = """
             SELECT p.PedidoId, p.Codigo, p.NombreCliente, p.MetodoEntrega,
-                   z.Nombre AS Zona, p.Direccion, p.CostoEnvio, p.Estado, p.CreadoEn, p.VenceEn
+                   z.Nombre AS Zona, p.Direccion, p.CostoEnvio, p.Estado, p.CreadoEn, p.VenceEn,
+                   p.NumeroGuia, p.EnviadoEn, p.EntregadoEn,
+                   CONVERT(bit, CASE WHEN EXISTS (SELECT 1 FROM dbo.Comprobantes c WHERE c.PedidoId = p.PedidoId) THEN 1 ELSE 0 END) AS TieneComprobante
             FROM dbo.Pedidos p
             LEFT JOIN dbo.ZonasEnvio z ON z.ZonaId = p.ZonaId
             WHERE p.Codigo = @codigo;

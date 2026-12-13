@@ -1,0 +1,60 @@
+@model IEnumerable<Abstracciones.ComprobanteRevision>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comprobantes pendientes | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body>
+    <header class="admin-header">
+        <p>Panel de administración</p>
+        <h1>Comprobantes SINPE</h1>
+        <nav>
+            <a asp-controller="Admin" asp-action="Panel">Panel</a>
+            <a asp-controller="Inventario" asp-action="Index">Inventario</a>
+        </nav>
+    </header>
+    <main class="inventory-content">
+        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+        @if (!Model.Any())
+        {
+            <section class="history-table-wrap"><p class="empty-state">No hay comprobantes pendientes de revisión.</p></section>
+        }
+        else
+        {
+            @foreach (var comprobante in Model)
+            {
+                <section class="receipt-review">
+                    <div class="receipt-details">
+                        <p class="admin-eyebrow">Pedido #@comprobante.PedidoId</p>
+                        <h2>@comprobante.NombreCliente</h2>
+                        <p>Referencia SINPE: <strong>@comprobante.Referencia</strong></p>
+                        <p>Entrega: @comprobante.MetodoEntrega</p>
+                        <p>Total del pedido: <strong>₡@comprobante.Total.ToString("N0")</strong></p>
+                        <p>Recibido: @comprobante.SubidoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                        <div class="receipt-actions">
+                            <form asp-action="Aprobar" method="post" onsubmit="return confirm('¿Confirmás que verificaste el pago en SINPE?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="pedidoId" value="@comprobante.PedidoId" />
+                                <button type="submit">Aprobar pago</button>
+                            </form>
+                            <form asp-action="Rechazar" method="post" onsubmit="return confirm('Se cancelará el pedido y se liberará su stock. ¿Continuar?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="pedidoId" value="@comprobante.PedidoId" />
+                                <button class="danger-button" type="submit">Rechazar y cancelar</button>
+                            </form>
+                        </div>
+                    </div>
+                    <a class="receipt-image-link" asp-action="ImagenComprobante" asp-route-id="@comprobante.ComprobanteId" target="_blank" rel="noopener">
+                        <img src="@Url.Action("ImagenComprobante", "Pedidos", new { id = comprobante.ComprobanteId })" alt="Comprobante SINPE del pedido @comprobante.PedidoId" />
+                        <span>Abrir comprobante</span>
+                    </a>
+                </section>
+            }
+        }
+    </main>
+</body>
+</html>

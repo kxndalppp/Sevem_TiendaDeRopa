@@ -14,6 +14,9 @@ Ejecutá en SQL Server Management Studio, en este orden:
 1. `BaseDeDatos/tienda_db.sql`
 2. `BaseDeDatos/tienda_db_02.sql`
 3. Opcional para datos de prueba: `BaseDeDatos/tienda_db_03_prueba.sql`
+4. `BaseDeDatos/tienda_db_04_seguimiento.sql`
+
+Si la base ya existía y ejecutaste los scripts anteriores, ejecutá únicamente `tienda_db_04_seguimiento.sql` para actualizar los procedimientos de envío.
 
 La conexión local se configura en `Web/appsettings.json`. Asegurate de que el servicio de SQL Server esté iniciado.
 
@@ -42,12 +45,26 @@ Después de iniciar sesión, abrí `/Admin/Panel`. Desde ahí podés abrir inven
 
 En **Configurar tarifas de envío**, definí una tarifa para cada zona antes de habilitar el checkout. Cuando un cliente confirma el pedido, `sp_CrearPedido` valida el stock y lo aparta durante 30 minutos. No hace falta programar una tarea periódica: los pedidos vencidos se liberan de forma diferida al procesar nuevas solicitudes de catálogo o compras.
 
+El campo de imagen de producto acepta una URL. Para Azure, alojá las imágenes en Azure Blob Storage y guardá sus URLs aquí; no dependas del disco local de App Service.
 
+## Comprobantes SINPE
 
-El campo de imagen acepta una URL. Para Azure, alojá las imágenes en Azure Blob Storage y guardá sus URLs aquí; no dependas del disco local de App Service.
+El cliente puede cargar una referencia y una imagen JPG, PNG o WebP de hasta 5 MB desde la confirmación del pedido. El comprobante se almacena en un contenedor privado y solo un administrador autenticado puede consultarlo desde **Revisar comprobantes SINPE**. Al aprobarlo se marca el pedido como pagado; al rechazarlo se cancela el pedido y se libera el inventario reservado.
+
+Configurá Azure Blob Storage mediante variables de entorno o configuración segura del entorno, nunca guardes secretos en el repositorio:
+
+- `AzureBlobStorage__ServiceUri`: URI de la cuenta, por ejemplo `https://<cuenta>.blob.core.windows.net`. En App Service, habilitá la identidad administrada y asignale el rol **Storage Blob Data Contributor**.
+- Para desarrollo local, podés usar `AzureBlobStorage__ConnectionString` en vez de `ServiceUri`; guardala como secreto o variable de entorno, no en `appsettings.json`.
+- `AzureBlobStorage__ComprobantesContainer`: opcional; por defecto es `comprobantes`.
+
+El contenedor debe permanecer privado. No se generan enlaces públicos ni SAS; la imagen se transmite mediante una acción protegida por autenticación de administrador.
+
+## Envíos y seguimiento
+
+En **Panel → Gestionar envíos y seguimiento**, registrá manualmente el número de guía cuando el pedido esté pagado y despachado. Después podés marcarlo como entregado. El cliente consulta el estado y la guía desde el enlace privado que recibe al crear el pedido; debe guardarlo y no compartirlo. No hay integración automática con Correos de Costa Rica ni Uber Flash: los estados se actualizan desde el panel.
 
 ## Estado
 
-Implementado: catálogo con filtro por marca, configuración inicial de administrador, autenticación protegida, gestión de productos, variantes y stock, historial, carrito de invitado, checkout y reserva de stock por 30 minutos.
+Implementado: catálogo con filtro por marca, configuración inicial de administrador, autenticación protegida, gestión de productos, variantes y stock, historial, carrito de invitado, checkout, reserva de stock por 30 minutos, carga/revisión manual de comprobantes SINPE y registro manual de guía/entrega con seguimiento privado del pedido.
 
-Pendiente: subida del comprobante SINPE y revisión/aprobación de pedidos desde el panel; luego guía de envío y seguimiento.
+Pendiente: automatizar notificaciones al cliente y/o integrar el seguimiento directamente con los transportistas, si se desea.

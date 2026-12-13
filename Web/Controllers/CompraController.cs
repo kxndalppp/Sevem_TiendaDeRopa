@@ -1,15 +1,21 @@
 using System.Text.Json;
 using Abstracciones;
+using Azure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Web.Models;
+using Web.Services;
 
 namespace Web.Controllers;
 
-public sealed class CompraController(ICompraBL compra, ILogger<CompraController> logger) : Controller
+public sealed class CompraController(
+    ICompraBL compra,
+    IAlmacenamientoComprobantes almacenamiento,
+    ILogger<CompraController> logger) : Controller
 {
     private const string CarritoKey = "Carrito";
     private const int CantidadMaximaPorVariante = 20;
+    private const long TamanoMaximoComprobante = 5 * 1024 * 1024;
 
     [HttpGet]
     public async Task<IActionResult> Producto(int id)
@@ -144,6 +150,112 @@ public sealed class CompraController(ICompraBL compra, ILogger<CompraController>
             Items = items,
             Subtotal = items.Sum(item => item.Cantidad * item.PrecioUnitario)
         });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> SubirComprobante(SubirComprobanteViewModel modelo)
+    {
+        var pedido = await compra.ObtenerPedidoPublicoAsync(modelo.Codigo);
+        if (pedido is null)
+            return NotFound();
+        if (pedido.Estado != "Pendiente" || pedido.TieneComprobante)
+        {
+            TempData["Error"] = "Este pedido ya no admite comprobantes.";
+            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
+        }
+
+        if (!ModelState.IsValid || modelo.Archivo is null)
+        {
+            TempData["Error"] = "Escribí la referencia SINPE y seleccioná una imagen válida.";
+            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
+        }
+        if (modelo.Archivo.Length is <= 0 or > TamanoMaximoComprobante)
+        {
+            TempData["Error"] = "La imagen debe pesar más de 0 y hasta 5 MB.";
+            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
+        }
+
+        var referencia = modelo.Referencia.Trim();
+        if (referencia.Length is 0 or > 50 || referencia.Any(char.IsControl))
+        {
+            TempData["Error"] = "La referencia SINPE no es válida.";
+            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
+        }
+
+        var (tipoContenido, extension) = await DetectarImagenAsync(modelo.Archivo, HttpContext.RequestAborted);
+        if (tipoContenido is null)
+        {
+            TempData["Error"] = "El archivo debe ser una imagen JPG, PNG o WebP válida.";
+            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
+        }
+
+        string? nombreArchivo = null;
+        try
+        {
+            await using var stream = modelo.Archivo.OpenReadStream();
+            nombreArchivo = await almacenamiento.GuardarAsync(stream, tipoContenido, extension, HttpContext.RequestAborted);
+            await compra.RegistrarComprobanteAsync(modelo.Codigo, referencia, nombreArchivo);
+            TempData["Mensaje"] = "Comprobante recibido. Revisaremos el pago manualmente.";
+        }
+        catch (SqlException ex)
+        {
+            if (nombreArchivo is not null)
+                await IntentarEliminarArchivoAsync(nombreArchivo);
+
+            if (ex.Number is 50003 or 2601 or 2627)
+            {
+                logger.LogInformation(ex, "No se pudo registrar el comprobante del pedido.");
+                TempData["Error"] = ex.Number == 50003
+                    ? "El plazo del pedido venció o ya no admite comprobantes. Contactá a la tienda si necesitás ayuda."
+                    : "La referencia SINPE ya fue utilizada. Revisá la referencia de tu comprobante.";
+                return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
+            }
+
+            throw;
+        }
+        catch (RequestFailedException ex)
+        {
+            logger.LogError(ex, "Azure Blob Storage no pudo guardar el comprobante del pedido.");
+            TempData["Error"] = "No se pudo guardar la imagen en este momento. Intentá nuevamente.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            logger.LogError(ex, "La configuración de Azure Blob Storage está incompleta.");
+            TempData["Error"] = "El almacenamiento de comprobantes no está configurado. Contactá a la tienda.";
+        }
+
+        return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
+    }
+
+    private async Task<(string? TipoContenido, string Extension)> DetectarImagenAsync(IFormFile archivo, CancellationToken cancellationToken)
+    {
+        if (archivo.Length < 12)
+            return (null, "");
+
+        var firma = new byte[12];
+        await using var stream = archivo.OpenReadStream();
+        await stream.ReadExactlyAsync(firma, cancellationToken);
+        if (firma[0] == 0xFF && firma[1] == 0xD8 && firma[2] == 0xFF)
+            return ("image/jpeg", ".jpg");
+        if (firma.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
+            return ("image/png", ".png");
+        if (firma.AsSpan(0, 4).SequenceEqual("RIFF"u8) && firma.AsSpan(8, 4).SequenceEqual("WEBP"u8))
+            return ("image/webp", ".webp");
+        return (null, "");
+    }
+
+    private async Task IntentarEliminarArchivoAsync(string nombreArchivo)
+    {
+        try
+        {
+            await almacenamiento.EliminarAsync(nombreArchivo, CancellationToken.None);
+        }
+        catch (RequestFailedException ex)
+        {
+            logger.LogError(ex, "No se pudo limpiar el archivo huérfano {Archivo} de Azure Blob Storage.", nombreArchivo);
+        }
     }
 
     private async Task<CarritoViewModel> CargarCarritoAsync()

@@ -1,0 +1,67 @@
+@model IEnumerable<Abstracciones.PedidoEnvio>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Envíos y seguimiento | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body>
+    <header class="admin-header">
+        <p>Panel de administración</p>
+        <h1>Envíos y seguimiento</h1>
+        <nav>
+            <a asp-controller="Admin" asp-action="Panel">Panel</a>
+            <a asp-controller="Inventario" asp-action="Index">Inventario</a>
+            <a asp-controller="Pedidos" asp-action="Comprobantes">Comprobantes SINPE</a>
+        </nav>
+    </header>
+    <main class="inventory-content">
+        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+        @if (!Model.Any())
+        {
+            <section class="history-table-wrap"><p class="empty-state">No hay pedidos pagados pendientes de envío o entrega.</p></section>
+        }
+        else
+        {
+            @foreach (var pedido in Model)
+            {
+                <section class="shipping-order">
+                    <div class="shipping-order-details">
+                        <p class="admin-eyebrow">Pedido #@pedido.PedidoId · @pedido.CreadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                        <h2>@pedido.NombreCliente</h2>
+                        <p>Contacto: <a href="tel:@pedido.Telefono">@pedido.Telefono</a></p>
+                        <p>Entrega: @(pedido.MetodoEntrega == "Correos" ? "Correos de Costa Rica" : "Uber Flash") · @pedido.Zona</p>
+                        <p>Dirección: @pedido.Direccion</p>
+                        @if (pedido.EnviadoEn is DateTime enviadoEn)
+                        {
+                            <p>Estado: <strong>En camino</strong></p>
+                            <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p>
+                            <p>Enviado: @enviadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                            <a asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo" target="_blank" rel="noopener">Ver seguimiento del cliente</a>
+                            <form asp-action="MarcarEntregado" method="post" onsubmit="return confirm('¿Confirmás que el pedido fue entregado?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />
+                                <button type="submit">Marcar como entregado</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p>Estado: <strong>Pagado, pendiente de envío</strong></p>
+                            <form asp-action="RegistrarEnvio" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="PedidoId" value="@pedido.PedidoId" />
+                                <label for="guia-@pedido.PedidoId">Número de guía</label>
+                                <input id="guia-@pedido.PedidoId" name="NumeroGuia" maxlength="50" required />
+                                <button type="submit">Registrar envío</button>
+                            </form>
+                        }
+                    </div>
+                </section>
+            }
+        }
+    </main>
+</body>
+</html>

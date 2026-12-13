@@ -5,6 +5,7 @@ using LogicaDeNegocio;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
+using Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var conexion = builder.Configuration.GetConnectionString("Tienda")!;
@@ -22,6 +23,7 @@ builder.Services.AddScoped<ICatalogoDA>(_ => new CatalogoDA(conexion));
 builder.Services.AddScoped<ICatalogoBL, CatalogoBL>();
 builder.Services.AddScoped<ICompraDA>(_ => new CompraDA(conexion));
 builder.Services.AddScoped<ICompraBL, CompraBL>();
+builder.Services.AddSingleton<IAlmacenamientoComprobantes, AzureBlobComprobanteStore>();
 builder.Services.AddScoped<IAdministracionDA>(_ => new AdministracionDA(conexion));
 builder.Services.AddScoped<IAutenticacionAdminBL, AutenticacionAdminBL>();
 builder.Services.AddScoped<IPasswordHasher<CuentaAdministrador>, PasswordHasher<CuentaAdministrador>>();
