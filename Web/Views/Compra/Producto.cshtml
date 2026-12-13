@@ -1,0 +1,42 @@
+@model Web.Models.ProductoCompraViewModel
+@{
+    var producto = Model.Variantes[0];
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@producto.Producto | @producto.Marca</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body>
+    <header>
+        <h1>@producto.Marca</h1>
+        <nav><a href="/">Tienda</a><a asp-action="Carrito">Carrito</a></nav>
+    </header>
+    <main class="purchase-content">
+        <section class="purchase-card">
+            @if (!string.IsNullOrWhiteSpace(producto.Imagen)) { <img class="purchase-image" src="@producto.Imagen" alt="@producto.Producto" /> }
+            <div>
+                <p class="admin-eyebrow">@producto.Marca</p>
+                <h2>@producto.Producto</h2>
+                <p class="purchase-price">₡@producto.Precio.ToString("N0")</p>
+                @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+                @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+                <h3>Variantes disponibles</h3>
+                @foreach (var variante in Model.Variantes)
+                {
+                    <form class="purchase-variant" asp-action="Agregar" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="varianteId" value="@variante.VarianteId" />
+                        <span>@variante.Talla · @variante.Color — @variante.Stock disponibles</span>
+                        <input aria-label="Cantidad" type="number" name="cantidad" min="1" max="@Math.Min(variante.Stock, 20)" value="1" />
+                        <button type="submit">Agregar</button>
+                    </form>
+                }
+            </div>
+        </section>
+    </main>
+</body>
+</html>

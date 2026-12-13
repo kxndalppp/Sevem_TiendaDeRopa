@@ -1,0 +1,29 @@
+@model Web.Models.TarifasEnvioViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tarifas de envío | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card">
+        <p class="admin-eyebrow">Panel privado</p>
+        <h1>Tarifas de envío</h1>
+        <p>La tarifa se aplica según la zona elegida, tanto para Correos como para Uber Flash.</p>
+        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+        @foreach (var zona in Model.Zonas)
+        {
+            <form asp-action="GuardarTarifa" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ZonaId" value="@zona.ZonaId" />
+                <label for="tarifa-@zona.ZonaId">@zona.Nombre — tarifa en colones</label>
+                <input id="tarifa-@zona.ZonaId" name="Tarifa" type="number" min="0" max="99999999" step="0.01" value="@(zona.Tarifa?.ToString(System.Globalization.CultureInfo.InvariantCulture))" required />
+                <button type="submit">Guardar tarifa</button>
+            </form>
+        }
+        <a class="admin-back" asp-controller="Admin" asp-action="Panel">Volver al panel</a>
+    </main>
+</body>
+</html>

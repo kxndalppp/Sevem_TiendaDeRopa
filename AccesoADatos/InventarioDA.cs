@@ -1,0 +1,206 @@
+using Abstracciones;
+using Dapper;
+using Microsoft.Data.SqlClient;
+
+namespace AccesoADatos;
+
+public sealed class InventarioDA(string conexion) : IInventarioDA
+{
+    public async Task<IEnumerable<ProductoInventario>> ListarProductosAsync()
+    {
+        const string sql = """
+            SELECT p.ProductoId, p.MarcaId, m.Nombre AS Marca, p.CategoriaId, c.Nombre AS Categoria,
+                   p.Nombre, p.Descripcion, p.Precio, p.Activo,
+                   (SELECT TOP 1 Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen,
+                   ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
+                   (SELECT COUNT(*) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId) AS CantidadVariantes
+            FROM dbo.Productos p
+            JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
+            JOIN dbo.Categorias c ON c.CategoriaId = p.CategoriaId
+            ORDER BY p.Activo DESC, p.ProductoId DESC;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<ProductoInventario>(sql);
+    }
+
+    public async Task<ProductoInventario?> ObtenerProductoAsync(int productoId)
+    {
+        const string sql = """
+            SELECT p.ProductoId, p.MarcaId, m.Nombre AS Marca, p.CategoriaId, c.Nombre AS Categoria,
+                   p.Nombre, p.Descripcion, p.Precio, p.Activo,
+                   (SELECT TOP 1 Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen,
+                   ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
+                   (SELECT COUNT(*) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId) AS CantidadVariantes
+            FROM dbo.Productos p
+            JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
+            JOIN dbo.Categorias c ON c.CategoriaId = p.CategoriaId
+            WHERE p.ProductoId = @productoId;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleOrDefaultAsync<ProductoInventario>(sql, new { productoId });
+    }
+
+    public async Task<IEnumerable<MovimientoInventario>> ListarMovimientosAsync(int pagina, int cantidadPorPagina)
+    {
+        const string sql = """
+            SELECT mi.MovimientoId, mi.Fecha, p.ProductoId, m.Nombre AS Marca,
+                   p.Nombre AS Producto, v.Talla, v.Color, mi.Cambio, mi.StockResultante, mi.Motivo
+            FROM dbo.MovimientosInventario mi
+            JOIN dbo.Variantes v ON v.VarianteId = mi.VarianteId
+            JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
+            JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
+            ORDER BY mi.Fecha DESC, mi.MovimientoId DESC
+            OFFSET @desplazamiento ROWS FETCH NEXT @cantidadPorPagina ROWS ONLY;
+            """;
+        using var db = new SqlConnection(conexion);
+        var desplazamiento = (pagina - 1) * cantidadPorPagina;
+        return await db.QueryAsync<MovimientoInventario>(sql, new { desplazamiento, cantidadPorPagina });
+    }
+
+    public async Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId)
+    {
+        const string sql = """
+            SELECT VarianteId, ProductoId, Talla, Color, Stock
+            FROM dbo.Variantes
+            WHERE ProductoId = @productoId
+            ORDER BY Talla, Color;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<VarianteInventario>(sql, new { productoId });
+    }
+
+    public async Task<int> ContarMovimientosAsync()
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.MovimientosInventario;");
+    }
+
+    public async Task<IEnumerable<OpcionInventario>> ListarMarcasAsync()
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<OpcionInventario>("SELECT MarcaId AS Id, Nombre FROM dbo.Marcas ORDER BY Nombre;");
+    }
+
+    public async Task<IEnumerable<OpcionInventario>> ListarCategoriasAsync()
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<OpcionInventario>("SELECT CategoriaId AS Id, Nombre FROM dbo.Categorias ORDER BY Nombre;");
+    }
+
+    public async Task<bool> AgregarCategoriaAsync(string nombre)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.OpenAsync();
+        using var transaction = db.BeginTransaction(System.Data.IsolationLevel.Serializable);
+
+        var existe = await db.ExecuteScalarAsync<bool>(
+            "SELECT CONVERT(bit, CASE WHEN EXISTS (SELECT 1 FROM dbo.Categorias WITH (UPDLOCK, HOLDLOCK) WHERE Nombre = @nombre) THEN 1 ELSE 0 END);",
+            new { nombre }, transaction);
+        if (existe)
+        {
+            transaction.Rollback();
+            return false;
+        }
+
+        await db.ExecuteAsync("INSERT INTO dbo.Categorias (Nombre) VALUES (@nombre);", new { nombre }, transaction);
+        transaction.Commit();
+        return true;
+    }
+
+    public async Task<int> GuardarProductoAsync(ProductoInventario producto)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.OpenAsync();
+        using var transaction = db.BeginTransaction();
+
+        int productoId;
+        if (producto.ProductoId == 0)
+        {
+            productoId = await db.ExecuteScalarAsync<int>("""
+                INSERT INTO dbo.Productos (MarcaId, CategoriaId, Nombre, Descripcion, Precio)
+                OUTPUT INSERTED.ProductoId
+                VALUES (@MarcaId, @CategoriaId, @Nombre, @Descripcion, @Precio);
+                """, producto, transaction);
+        }
+        else
+        {
+            var actualizados = await db.ExecuteAsync("""
+                UPDATE dbo.Productos
+                SET MarcaId = @MarcaId, CategoriaId = @CategoriaId, Nombre = @Nombre,
+                    Descripcion = @Descripcion, Precio = @Precio
+                WHERE ProductoId = @ProductoId;
+                """, producto, transaction);
+            if (actualizados == 0)
+                return 0;
+            productoId = producto.ProductoId;
+        }
+
+        await db.ExecuteAsync("DELETE FROM dbo.ProductoImagenes WHERE ProductoId = @productoId;", new { productoId }, transaction);
+        if (!string.IsNullOrWhiteSpace(producto.Imagen))
+        {
+            await db.ExecuteAsync("""
+                INSERT INTO dbo.ProductoImagenes (ProductoId, Url, Orden)
+                VALUES (@productoId, @imagen, 0);
+                """, new { productoId, imagen = producto.Imagen.Trim() }, transaction);
+        }
+
+        transaction.Commit();
+        return productoId;
+    }
+
+    public async Task<bool> AgregarVarianteAsync(int productoId, string talla, string color, int stock)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.OpenAsync();
+        using var transaction = db.BeginTransaction();
+        await db.ExecuteAsync("EXEC sys.sp_set_session_context @key = N'Motivo', @value = @motivo;", new { motivo = "Alta de variante" }, transaction);
+        int agregadas;
+        try
+        {
+            agregadas = await db.ExecuteAsync("""
+                INSERT INTO dbo.Variantes (ProductoId, Talla, Color, Stock)
+                SELECT @productoId, @talla, @color, @stock
+                WHERE EXISTS (SELECT 1 FROM dbo.Productos WHERE ProductoId = @productoId AND Activo = 1)
+                  AND NOT EXISTS (SELECT 1 FROM dbo.Variantes WHERE ProductoId = @productoId AND Talla = @talla AND Color = @color);
+                """, new { productoId, talla, color, stock }, transaction);
+        }
+        finally
+        {
+            await db.ExecuteAsync("EXEC sys.sp_set_session_context @key = N'Motivo', @value = NULL;", transaction: transaction);
+        }
+
+        transaction.Commit();
+        return agregadas > 0;
+    }
+
+    public async Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.OpenAsync();
+        using var transaction = db.BeginTransaction();
+        await db.ExecuteAsync("EXEC sys.sp_set_session_context @key = N'Motivo', @value = @motivo;", new { motivo = "Ajuste de inventario" }, transaction);
+        int actualizadas;
+        try
+        {
+            actualizadas = await db.ExecuteAsync("""
+                UPDATE dbo.Variantes
+                SET Stock = @stock
+                WHERE VarianteId = @varianteId AND ProductoId = @productoId;
+                """, new { productoId, varianteId, stock }, transaction);
+        }
+        finally
+        {
+            await db.ExecuteAsync("EXEC sys.sp_set_session_context @key = N'Motivo', @value = NULL;", transaction: transaction);
+        }
+
+        transaction.Commit();
+        return actualizadas > 0;
+    }
+
+    public async Task<bool> DesactivarProductoAsync(int productoId)
+    {
+        const string sql = "UPDATE dbo.Productos SET Activo = 0 WHERE ProductoId = @productoId AND Activo = 1;";
+        using var db = new SqlConnection(conexion);
+        return await db.ExecuteAsync(sql, new { productoId }) > 0;
+    }
+}

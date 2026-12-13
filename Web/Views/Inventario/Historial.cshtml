@@ -1,0 +1,65 @@
+@model Web.Models.HistorialInventarioViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Historial de stock | Inventario</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body>
+    <header class="admin-header">
+        <p>Panel de administración</p>
+        <h1>Historial de stock</h1>
+        <nav>
+            <a asp-controller="Inventario" asp-action="Index">Inventario</a>
+            <a asp-controller="Admin" asp-action="Panel">Panel</a>
+        </nav>
+    </header>
+    <main class="inventory-content">
+        <section class="history-table-wrap">
+            @if (Model.Movimientos.Count == 0)
+            {
+                <p class="empty-state">Todavía no hay movimientos de inventario.</p>
+            }
+            else
+            {
+                <table class="history-table">
+                    <thead>
+                        <tr><th>Fecha (UTC)</th><th>Producto</th><th>Marca</th><th>Talla / color</th><th>Cambio</th><th>Stock final</th><th>Motivo</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var movimiento in Model.Movimientos)
+                        {
+                            <tr>
+                                <td>@movimiento.Fecha.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                <td>@movimiento.Producto</td>
+                                <td>@movimiento.Marca</td>
+                                <td>@movimiento.Talla / @movimiento.Color</td>
+                                <td class="@(movimiento.Cambio > 0 ? "stock-increase" : "stock-decrease")">@(movimiento.Cambio > 0 ? "+" : "")@movimiento.Cambio</td>
+                                <td>@movimiento.StockResultante</td>
+                                <td>@movimiento.Motivo</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <nav class="pagination" aria-label="Paginación del historial">
+                    @if (Model.Pagina > 1)
+                    {
+                        <a asp-action="Historial" asp-route-pagina="@(Model.Pagina - 1)">← Anterior</a>
+                    }
+                    else
+                    {
+                        <span></span>
+                    }
+                    <span>Página @Model.Pagina de @Model.TotalPaginas</span>
+                    @if (Model.Pagina < Model.TotalPaginas)
+                    {
+                        <a asp-action="Historial" asp-route-pagina="@(Model.Pagina + 1)">Siguiente →</a>
+                    }
+                </nav>
+            }
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+@model Web.Models.ConfirmacionPedidoViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pedido recibido | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card order-confirmation">
+        <p class="admin-eyebrow">Pedido #@Model.Pedido.PedidoId</p>
+        <h1>Pedido recibido</h1>
+        <p>Estado: <strong>@Model.Pedido.Estado</strong></p>
+        <p>Reservamos tu stock hasta @Model.Pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'").</p>
+        <p>Entrega: @Model.Pedido.MetodoEntrega · @Model.Pedido.Zona</p>
+        <h2>Detalle</h2>
+        @foreach (var item in Model.Items)
+        {
+            <p>@item.Cantidad × @item.Producto (@item.Marca, @item.Talla · @item.Color) — ₡@((item.Cantidad * item.PrecioUnitario).ToString("N0"))</p>
+        }
+        <hr />
+        <p>Subtotal: ₡@Model.Subtotal.ToString("N0")</p>
+        <p>Envío: ₡@Model.Pedido.CostoEnvio.ToString("N0")</p>
+        <p><strong>Total: ₡@((Model.Subtotal + Model.Pedido.CostoEnvio).ToString("N0"))</strong></p>
+        @if (Model.Pedido.Estado == "Pendiente")
+        {
+            <p>En el siguiente paso podrás subir el comprobante SINPE para que la tienda lo revise.</p>
+        }
+        <a class="admin-panel-link" href="/">Volver a la tienda</a>
+    </main>
+</body>
+</html>

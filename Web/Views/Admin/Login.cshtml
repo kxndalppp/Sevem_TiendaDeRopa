@@ -1,0 +1,29 @@
+@model LoginAdminViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acceso administrador | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card">
+        <p class="admin-eyebrow">Sevem × rag3sh!t</p>
+        <h1>Acceso administrador</h1>
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input asp-for="ReturnUrl" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+            <label asp-for="Correo">Correo</label>
+            <input asp-for="Correo" autocomplete="username" />
+            <span asp-validation-for="Correo" class="admin-validation"></span>
+            <label asp-for="Password">Contraseña</label>
+            <input asp-for="Password" autocomplete="current-password" />
+            <span asp-validation-for="Password" class="admin-validation"></span>
+            <button type="submit">Entrar</button>
+        </form>
+        <a class="admin-back" href="/">Volver a la tienda</a>
+    </main>
+</body>
+</html>

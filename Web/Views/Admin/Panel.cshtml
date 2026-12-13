@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card">
+        <p class="admin-eyebrow">Panel privado</p>
+        <h1>Hola, @User.Identity?.Name</h1>
+        <p>Gestioná productos, variantes y stock de tus marcas.</p>
+        <a class="admin-panel-link" asp-controller="Inventario" asp-action="Index">Abrir inventario</a>
+        <a class="admin-panel-link" asp-controller="Admin" asp-action="Envios">Configurar tarifas de envío</a>
+        <form asp-controller="Admin" asp-action="CerrarSesion" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit">Cerrar sesión</button>
+        </form>
+        <a class="admin-back" href="/">Volver a la tienda</a>
+    </main>
+</body>
+</html>

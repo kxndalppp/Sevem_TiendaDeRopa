@@ -1,0 +1,45 @@
+@model Web.Models.ProductoInventarioViewModel
+@{
+    var esNuevo = Model.ProductoId == 0;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(esNuevo ? "Nuevo producto" : "Editar producto") | Inventario</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card">
+        <p class="admin-eyebrow">Inventario</p>
+        <h1>@(esNuevo ? "Nuevo producto" : "Editar producto")</h1>
+        <form asp-action="Guardar" method="post">
+            @Html.AntiForgeryToken()
+            <input asp-for="ProductoId" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+            <label asp-for="Nombre">Nombre</label>
+            <input asp-for="Nombre" maxlength="120" />
+            <span asp-validation-for="Nombre" class="admin-validation"></span>
+            <label asp-for="MarcaId">Marca</label>
+            <select asp-for="MarcaId" asp-items="ViewBag.Marcas"><option value="0">Seleccioná una marca</option></select>
+            <span asp-validation-for="MarcaId" class="admin-validation"></span>
+            <label asp-for="CategoriaId">Categoría</label>
+            <select asp-for="CategoriaId" asp-items="ViewBag.Categorias"><option value="0">Seleccioná una categoría</option></select>
+            <span asp-validation-for="CategoriaId" class="admin-validation"></span>
+            <label asp-for="Precio">Precio (₡)</label>
+            <input asp-for="Precio" type="number" min="0.01" step="0.01" />
+            <span asp-validation-for="Precio" class="admin-validation"></span>
+            <label asp-for="Descripcion">Descripción</label>
+            <textarea asp-for="Descripcion" rows="4" maxlength="1000"></textarea>
+            <span asp-validation-for="Descripcion" class="admin-validation"></span>
+            <label asp-for="Imagen">URL de imagen (opcional)</label>
+            <input asp-for="Imagen" type="url" maxlength="400" placeholder="https://..." />
+            <span class="admin-help">Para publicar en Azure, alojá las imágenes en Azure Blob Storage y pegá aquí su URL.</span>
+            <span asp-validation-for="Imagen" class="admin-validation"></span>
+            <button type="submit">Guardar producto</button>
+        </form>
+        <a class="admin-back" asp-action="Index">Volver al inventario</a>
+    </main>
+</body>
+</html>

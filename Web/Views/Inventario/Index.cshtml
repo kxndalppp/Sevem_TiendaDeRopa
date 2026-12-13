@@ -1,0 +1,77 @@
+@model IEnumerable<Abstracciones.ProductoInventario>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inventario | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body>
+    <header class="admin-header">
+        <p>Panel de administración</p>
+        <h1>Inventario</h1>
+        <nav>
+            <a asp-controller="Admin" asp-action="Panel">Panel</a>
+            <a asp-controller="Inventario" asp-action="Crear">Agregar producto</a>
+            <a asp-controller="Inventario" asp-action="Historial">Historial de stock</a>
+            <a href="/">Ver tienda</a>
+        </nav>
+    </header>
+    <main class="inventory-content">
+        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+        <section class="category-admin">
+            <div>
+                <h2>Categorías</h2>
+                <p>@string.Join(" · ", ((IEnumerable<Abstracciones.OpcionInventario>)ViewBag.Categorias).Select(c => c.Nombre))</p>
+            </div>
+            <form asp-action="AgregarCategoria" method="post">
+                @Html.AntiForgeryToken()
+                <label for="nombre-categoria">Agregar categoría</label>
+                <input id="nombre-categoria" name="nombre" maxlength="50" required />
+                <button type="submit">Crear categoría</button>
+            </form>
+        </section>
+        <div class="inventory-table-wrap">
+            <table class="inventory-table">
+                <thead>
+                    <tr><th>Producto</th><th>Marca</th><th>Categoría</th><th>Precio</th><th>Variantes</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var producto in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="inventory-product">
+                                    @if (!string.IsNullOrWhiteSpace(producto.Imagen)) { <img src="@producto.Imagen" alt="" loading="lazy" /> }
+                                    <strong>@producto.Nombre</strong>
+                                </div>
+                            </td>
+                            <td>@producto.Marca</td>
+                            <td>@producto.Categoria</td>
+                            <td>₡@producto.Precio.ToString("N0")</td>
+                            <td>@producto.CantidadVariantes</td>
+                            <td>@producto.Stock</td>
+                            <td>@(producto.Activo ? "Activo" : "Inactivo")</td>
+                            <td class="inventory-actions">
+                                <a asp-action="Editar" asp-route-id="@producto.ProductoId">Editar</a>
+                                <a asp-action="Variantes" asp-route-id="@producto.ProductoId">Variantes / stock</a>
+                                @if (producto.Activo)
+                                {
+                                    <form asp-action="Desactivar" method="post" onsubmit="return confirm('¿Desactivar este producto? Se conservarán su historial y pedidos.');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@producto.ProductoId" />
+                                        <button class="button-link danger" type="submit">Desactivar</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (!Model.Any()) { <p class="empty-state">Todavía no hay productos. Agregá el primero para comenzar.</p> }
+        </div>
+    </main>
+</body>
+</html>

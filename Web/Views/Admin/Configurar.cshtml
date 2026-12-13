@@ -1,0 +1,34 @@
+@model ConfigurarAdminViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Configurar administrador | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card">
+        <p class="admin-eyebrow">Configuración inicial</p>
+        <h1>Tu cuenta de administrador</h1>
+        <p>Este asistente solo funciona desde esta computadora y se desactiva cuando se crea la cuenta.</p>
+        <form asp-action="Configurar" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+            <label asp-for="Nombre">Nombre</label>
+            <input asp-for="Nombre" autocomplete="name" />
+            <span asp-validation-for="Nombre" class="admin-validation"></span>
+            <label asp-for="Correo">Correo</label>
+            <input asp-for="Correo" autocomplete="email" />
+            <span asp-validation-for="Correo" class="admin-validation"></span>
+            <label asp-for="Password">Contraseña (mínimo 12 caracteres)</label>
+            <input asp-for="Password" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="admin-validation"></span>
+            <label asp-for="ConfirmarPassword">Confirmar contraseña</label>
+            <input asp-for="ConfirmarPassword" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmarPassword" class="admin-validation"></span>
+            <button type="submit">Crear cuenta</button>
+        </form>
+    </main>
+</body>
+</html>

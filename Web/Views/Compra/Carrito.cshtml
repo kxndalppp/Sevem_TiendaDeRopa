@@ -1,0 +1,41 @@
+@model Web.Models.CarritoViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Carrito | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body>
+    <header><h1>Tu carrito</h1><nav><a href="/">Seguir comprando</a></nav></header>
+    <main class="purchase-content">
+        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+        @if (Model.Items.Count == 0)
+        {
+            <p class="empty-state">Tu carrito está vacío.</p>
+        }
+        else
+        {
+            <section class="cart-list">
+                @foreach (var item in Model.Items)
+                {
+                    <article class="cart-item">
+                        @if (!string.IsNullOrWhiteSpace(item.Imagen)) { <img src="@item.Imagen" alt="" loading="lazy" /> }
+                        <div><p class="admin-eyebrow">@item.Marca</p><h2>@item.Producto</h2><p>@item.Talla · @item.Color</p><p>Cantidad: @item.Cantidad · ₡@item.Precio.ToString("N0") c/u</p></div>
+                        <form asp-action="Quitar" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="varianteId" value="@item.VarianteId" />
+                            <button class="button-link danger" type="submit">Quitar</button>
+                        </form>
+                    </article>
+                }
+                <div class="cart-total"><strong>Subtotal</strong><strong>₡@Model.Subtotal.ToString("N0")</strong></div>
+                <p>El envío se calcula según la zona seleccionada durante el checkout.</p>
+                <a class="admin-panel-link" asp-action="Checkout">Continuar al checkout</a>
+            </section>
+        }
+    </main>
+</body>
+</html>
