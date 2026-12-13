@@ -10,7 +10,9 @@
     <title>Variantes | @Model.Nombre</title>
     <link href="/css/site.css" rel="stylesheet" />
 </head>
-<body>
+<body class="admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
     <header class="admin-header">
         <p>@Model.Marca · @Model.Categoria</p>
         <h1>Variantes de @Model.Nombre</h1>
@@ -46,7 +48,12 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ProductoId" value="@Model.ProductoId" />
                     <label for="Talla">Talla</label>
-                    <input id="Talla" name="Talla" maxlength="10" required />
+                    <input id="Talla" name="Talla" list="tallas-comunes" maxlength="10" required />
+                    <datalist id="tallas-comunes">
+                        <option value="Única"></option><option value="XS"></option><option value="S"></option>
+                        <option value="M"></option><option value="L"></option><option value="XL"></option><option value="XXL"></option>
+                        <option value="28"></option><option value="30"></option><option value="32"></option><option value="34"></option><option value="36"></option>
+                    </datalist>
                     <label for="Color">Color</label>
                     <input id="Color" name="Color" maxlength="30" required />
                     <label for="Stock">Stock inicial</label>
@@ -60,5 +67,6 @@
             <p class="notice">Este producto está inactivo; no se pueden agregar variantes.</p>
         }
     </main>
+    </div>
 </body>
 </html>

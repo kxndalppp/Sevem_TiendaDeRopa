@@ -1,0 +1,83 @@
+@model Web.Models.VentaPresencialViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Registrar venta presencial | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
+        <header class="admin-header"><p>Inventario</p><h1>Venta presencial</h1></header>
+        <main class="inventory-content">
+            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+            <section class="in-person-sale-card">
+                <p>Registrá prendas vendidas en persona. El sistema usará los precios actuales, descontará el inventario en la misma transacción y guardará el movimiento en el historial.</p>
+                <form asp-action="VentaPresencial" method="post" id="in-person-sale-form">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" class="admin-validation"></div>
+                    <label for="MetodoPago">Método de pago</label>
+                    <select asp-for="MetodoPago">
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="SINPE">SINPE Móvil</option>
+                    </select>
+                    <span asp-validation-for="MetodoPago" class="admin-validation"></span>
+
+                    <div class="sale-lines-heading">
+                        <div><h2>Prendas vendidas</h2><p>El stock mostrado es el disponible actualmente.</p></div>
+                        <button type="button" id="add-sale-line">＋ Agregar prenda</button>
+                    </div>
+                    <div id="sale-lines" class="sale-lines">
+                        @for (var index = 0; index < Model.Items.Count; index++)
+                        {
+                            <div class="sale-line">
+                                <label for="Items_@(index)__VarianteId">Prenda / variante</label>
+                                <select id="Items_@(index)__VarianteId" name="Items[@index].VarianteId" class="sale-variant" required>
+                                    <option value="">Seleccioná una prenda</option>
+                                    @foreach (var variante in Model.Variantes)
+                                    {
+                                        <option value="@variante.VarianteId" data-price="@variante.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-stock="@variante.Stock" selected="@(Model.Items[index].VarianteId == variante.VarianteId)">
+                                            @variante.Marca · @variante.Producto · @variante.Talla · @variante.Color — ₡@variante.Precio.ToString("N0") (stock: @variante.Stock)
+                                        </option>
+                                    }
+                                </select>
+                                <label for="Items_@(index)__Cantidad">Cantidad</label>
+                                <input id="Items_@(index)__Cantidad" name="Items[@index].Cantidad" class="sale-quantity" type="number" min="1" max="100" value="@Model.Items[index].Cantidad" required />
+                                <button type="button" class="remove-sale-line" aria-label="Quitar prenda" @(Model.Items.Count == 1 ? "disabled" : null)>Quitar</button>
+                            </div>
+                        }
+                    </div>
+                    @if (Model.Variantes.Count == 0)
+                    {
+                        <p class="empty-state">No hay variantes activas con stock disponible para registrar una venta.</p>
+                    }
+                    <div class="sale-total"><span>Total estimado</span><strong id="sale-estimated-total">₡0</strong></div>
+                    <p class="admin-help">El total es orientativo: al guardar, la base de datos toma los precios vigentes y vuelve a validar el stock.</p>
+                    <button class="sale-submit" type="submit" @(Model.Variantes.Count == 0 ? "disabled" : null)>Registrar venta y descontar stock</button>
+                </form>
+            </section>
+        </main>
+    </div>
+    <template id="sale-line-template">
+        <div class="sale-line">
+            <label>Prenda / variante</label>
+            <select class="sale-variant" required>
+                <option value="">Seleccioná una prenda</option>
+                @foreach (var variante in Model.Variantes)
+                {
+                    <option value="@variante.VarianteId" data-price="@variante.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-stock="@variante.Stock">
+                        @variante.Marca · @variante.Producto · @variante.Talla · @variante.Color — ₡@variante.Precio.ToString("N0") (stock: @variante.Stock)
+                    </option>
+                }
+            </select>
+            <label>Cantidad</label>
+            <input class="sale-quantity" type="number" min="1" max="100" value="1" required />
+            <button type="button" class="remove-sale-line">Quitar</button>
+        </div>
+    </template>
+    <script src="/js/in-person-sale.js" defer></script>
+</body>
+</html>

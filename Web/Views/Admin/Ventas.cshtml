@@ -1,0 +1,69 @@
+@model Web.Models.ReporteVentasViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reporte de ventas | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
+        <header class="admin-header"><p>Panel de administración</p><h1>Reporte de ventas</h1></header>
+        <main class="dashboard-content">
+            <form class="order-filters" method="get">
+                <label>Desde<input type="date" name="desde" value="@Model.Desde.ToString("yyyy-MM-dd")" required /></label>
+                <label>Hasta<input type="date" name="hasta" value="@Model.Hasta.ToString("yyyy-MM-dd")" required /></label>
+                <label>Marca<select name="marcaId"><option value="">Todas</option>
+                    @foreach (var marca in Model.Marcas)
+                    {
+                        <option value="@marca.Id" selected="@(Model.MarcaId == marca.Id)">@marca.Nombre</option>
+                    }
+                </select></label>
+                <button type="submit">Ver reporte</button>
+            </form>
+            <p class="report-note">Ingresos de prendas de pedidos pagados/entregados y ventas presenciales; no incluye costo de envío. Fechas en UTC.</p>
+            <section class="dashboard-metrics report-metrics">
+                <article class="dashboard-metric sales-metric"><span class="metric-label">Ingresos por prendas</span><strong>₡@Model.Reporte.TotalPrendas.ToString("N0")</strong><small>En el período seleccionado</small></article>
+                <article class="dashboard-metric"><span class="metric-label">Transacciones</span><strong>@Model.Reporte.Transacciones</strong><small>Ventas web y presenciales</small></article>
+                <article class="dashboard-metric"><span class="metric-label">Unidades vendidas</span><strong>@Model.Reporte.UnidadesVendidas</strong><small>Según marca y fechas seleccionadas</small></article>
+            </section>
+            <section class="dashboard-panels">
+                <article class="dashboard-panel sales-chart-panel">
+                    <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Tendencia</p><h2>Ventas por día</h2></div></div>
+                    @if (Model.Reporte.VentasDiarias.Count == 0) { <p class="empty-state">No hay ventas en el período seleccionado.</p> }
+                    else
+                    {
+                        var maxVenta = Math.Max(1m, Model.Reporte.VentasDiarias.Max(venta => venta.Total));
+                        <div class="sales-chart report-sales-chart" role="img" aria-label="Ventas diarias en colones">
+                            @foreach (var venta in Model.Reporte.VentasDiarias)
+                            {
+                                var altura = venta.Total > 0 ? Math.Max(6, (double)(venta.Total / maxVenta * 100)) : 3;
+                                <div class="sales-chart-column" title="@venta.Fecha.ToString("yyyy-MM-dd"): ₡@venta.Total.ToString("N0")">
+                                    <span class="sales-chart-value">₡@venta.Total.ToString("N0")</span>
+                                    <div class="sales-chart-track"><span class="sales-chart-bar" style="height:@(altura.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+                                    <span class="sales-chart-label">@venta.Fecha.ToString("dd MMM", System.Globalization.CultureInfo.GetCultureInfo("es-CR"))</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </article>
+                <article class="dashboard-panel inventory-alert-panel">
+                    <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Productos</p><h2>Más vendidos</h2></div></div>
+                    @if (Model.Reporte.ProductosMasVendidos.Count == 0) { <p class="empty-state">No hay productos vendidos en este período.</p> }
+                    else
+                    {
+                        <div class="dashboard-table-wrap"><table class="dashboard-table"><thead><tr><th>Producto</th><th>Marca</th><th>Unidades</th><th>Ingresos</th></tr></thead><tbody>
+                        @foreach (var producto in Model.Reporte.ProductosMasVendidos)
+                        {
+                            <tr><td>@producto.Producto</td><td>@producto.Marca</td><td>@producto.Unidades</td><td>₡@producto.Total.ToString("N0")</td></tr>
+                        }
+                        </tbody></table></div>
+                    }
+                </article>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

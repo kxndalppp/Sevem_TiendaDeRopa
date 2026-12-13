@@ -7,7 +7,9 @@
     <title>Historial de stock | Inventario</title>
     <link href="/css/site.css" rel="stylesheet" />
 </head>
-<body>
+<body class="admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
     <header class="admin-header">
         <p>Panel de administración</p>
         <h1>Historial de stock</h1>
@@ -61,5 +63,6 @@
             }
         </section>
     </main>
+    </div>
 </body>
 </html>

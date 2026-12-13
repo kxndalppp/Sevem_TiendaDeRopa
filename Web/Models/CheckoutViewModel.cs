@@ -20,11 +20,17 @@ public sealed class CheckoutViewModel
     [Required]
     public string MetodoEntrega { get; set; } = "Correos";
 
-    [Required(ErrorMessage = "Escribí la dirección para entregar el pedido.")]
-    [StringLength(400)]
+    public string Provincia { get; set; } = "";
+
+    public string Canton { get; set; } = "";
+
+    public string Distrito { get; set; } = "";
+
+    [StringLength(300)]
+    public string OtrasSenas { get; set; } = "";
+
     public string Direccion { get; set; } = "";
 
-    [Range(1, int.MaxValue, ErrorMessage = "Seleccioná una zona de entrega.")]
     public int ZonaId { get; set; }
 }
 

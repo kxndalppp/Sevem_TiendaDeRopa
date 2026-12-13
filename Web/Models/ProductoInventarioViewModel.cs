@@ -23,8 +23,11 @@ public sealed class ProductoInventarioViewModel
     [Range(typeof(decimal), "0.01", "99999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "El precio debe ser mayor que cero.")]
     public decimal Precio { get; set; }
 
-    [StringLength(400)]
-    public string? Imagen { get; set; }
+    public bool Publicado { get; set; } = true;
+    public bool Destacado { get; set; }
+
+    [StringLength(4050)]
+    public string? Imagenes { get; set; }
 }
 
 public sealed class VarianteInventarioViewModel

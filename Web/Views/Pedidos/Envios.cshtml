@@ -7,14 +7,16 @@
     <title>Envíos y seguimiento | Panel</title>
     <link href="/css/site.css" rel="stylesheet" />
 </head>
-<body>
+<body class="admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
     <header class="admin-header">
         <p>Panel de administración</p>
         <h1>Envíos y seguimiento</h1>
         <nav>
             <a asp-controller="Admin" asp-action="Panel">Panel</a>
             <a asp-controller="Inventario" asp-action="Index">Inventario</a>
-            <a asp-controller="Pedidos" asp-action="Comprobantes">Comprobantes SINPE</a>
+            <a asp-controller="Pedidos" asp-action="Comprobantes">Pagos por verificar</a>
         </nav>
     </header>
     <main class="inventory-content">
@@ -63,5 +65,6 @@
             }
         }
     </main>
+    </div>
 </body>
 </html>

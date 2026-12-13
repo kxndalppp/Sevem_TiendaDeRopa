@@ -4,11 +4,14 @@ namespace LogicaDeNegocio;
 
 public sealed class InventarioBL(IInventarioDA datos) : IInventarioBL
 {
-    public Task<IEnumerable<ProductoInventario>> ListarProductosAsync() => datos.ListarProductosAsync();
+    public Task<IEnumerable<ProductoInventario>> ListarProductosAsync(int? marcaId, string? estado, string? busqueda) => datos.ListarProductosAsync(marcaId, estado, busqueda);
     public Task<ProductoInventario?> ObtenerProductoAsync(int productoId) => datos.ObtenerProductoAsync(productoId);
+    public Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId) => datos.ListarImagenesProductoAsync(productoId);
     public Task<IEnumerable<MovimientoInventario>> ListarMovimientosAsync(int pagina, int cantidadPorPagina) => datos.ListarMovimientosAsync(pagina, cantidadPorPagina);
     public Task<int> ContarMovimientosAsync() => datos.ContarMovimientosAsync();
     public Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId) => datos.ListarVariantesAsync(productoId);
+    public Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync() => datos.ListarVariantesParaVentaAsync();
+    public Task RegistrarVentaPresencialAsync(string metodoPago, IEnumerable<ItemVentaInventario> items) => datos.RegistrarVentaPresencialAsync(metodoPago, items);
     public Task<IEnumerable<OpcionInventario>> ListarMarcasAsync() => datos.ListarMarcasAsync();
     public Task<IEnumerable<OpcionInventario>> ListarCategoriasAsync() => datos.ListarCategoriasAsync();
     public Task<bool> AgregarCategoriaAsync(string nombre) => datos.AgregarCategoriaAsync(nombre);
@@ -16,4 +19,6 @@ public sealed class InventarioBL(IInventarioDA datos) : IInventarioBL
     public Task<bool> AgregarVarianteAsync(int productoId, string talla, string color, int stock) => datos.AgregarVarianteAsync(productoId, talla, color, stock);
     public Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock) => datos.AjustarStockAsync(productoId, varianteId, stock);
     public Task<bool> DesactivarProductoAsync(int productoId) => datos.DesactivarProductoAsync(productoId);
+    public Task<bool> ReactivarProductoAsync(int productoId) => datos.ReactivarProductoAsync(productoId);
+    public Task<int> DuplicarProductoAsync(int productoId) => datos.DuplicarProductoAsync(productoId);
 }

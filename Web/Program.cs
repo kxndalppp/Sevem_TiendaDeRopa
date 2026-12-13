@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Threading.RateLimiting;
 using Abstracciones;
 using AccesoADatos;
@@ -23,12 +24,12 @@ builder.Services.AddScoped<ICatalogoDA>(_ => new CatalogoDA(conexion));
 builder.Services.AddScoped<ICatalogoBL, CatalogoBL>();
 builder.Services.AddScoped<ICompraDA>(_ => new CompraDA(conexion));
 builder.Services.AddScoped<ICompraBL, CompraBL>();
-builder.Services.AddSingleton<IAlmacenamientoComprobantes, AzureBlobComprobanteStore>();
 builder.Services.AddScoped<IAdministracionDA>(_ => new AdministracionDA(conexion));
 builder.Services.AddScoped<IAutenticacionAdminBL, AutenticacionAdminBL>();
 builder.Services.AddScoped<IPasswordHasher<CuentaAdministrador>, PasswordHasher<CuentaAdministrador>>();
 builder.Services.AddScoped<IInventarioDA>(_ => new InventarioDA(conexion));
 builder.Services.AddScoped<IInventarioBL, InventarioBL>();
+builder.Services.AddSingleton<ActiveStorefrontTracker>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -63,5 +64,64 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(async (context, next) =>
+{
+    const string cookieName = "TiendaRopa.Visitante";
+    var path = context.Request.Path;
+    var isPing = path.Equals("/_activity/ping", StringComparison.OrdinalIgnoreCase);
+    var isAdmin = path.StartsWithSegments("/Admin")
+        || path.StartsWithSegments("/Inventario")
+        || path.StartsWithSegments("/Pedidos");
+    var isPageRequest = (context.Request.Method is "GET" or "POST")
+        && !isAdmin
+        && !System.IO.Path.HasExtension(path.Value);
+
+    if (!isPing && !isPageRequest)
+    {
+        await next();
+        return;
+    }
+
+    if (!context.Request.Cookies.TryGetValue(cookieName, out var visitorId)
+        || !Guid.TryParseExact(visitorId, "N", out _))
+    {
+        visitorId = Guid.NewGuid().ToString("N");
+        context.Response.Cookies.Append(cookieName, visitorId, new CookieOptions
+        {
+            HttpOnly = true,
+            IsEssential = false,
+            SameSite = SameSiteMode.Lax,
+            Secure = context.Request.IsHttps,
+            Path = "/",
+            MaxAge = TimeSpan.FromDays(1)
+        });
+    }
+
+    var cartJson = context.Session.GetString("Carrito");
+    var hasCart = false;
+    if (!string.IsNullOrWhiteSpace(cartJson))
+    {
+        try
+        {
+            hasCart = (JsonSerializer.Deserialize<Dictionary<int, int>>(cartJson) ?? [])
+                .Any(item => item.Value > 0);
+        }
+        catch (JsonException)
+        {
+            hasCart = false;
+        }
+    }
+
+    context.RequestServices.GetRequiredService<ActiveStorefrontTracker>()
+        .RecordActivity(visitorId, hasCart, DateTimeOffset.UtcNow);
+
+    if (isPing)
+    {
+        context.Response.StatusCode = StatusCodes.Status204NoContent;
+        return;
+    }
+
+    await next();
+});
 app.MapControllerRoute("default", "{controller=Catalogo}/{action=Index}/{id?}");
 app.Run();

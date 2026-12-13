@@ -1,0 +1,207 @@
+const checkoutScript = document.currentScript;
+if (!(checkoutScript instanceof HTMLScriptElement)) {
+    throw new Error("No se pudo leer la configuración del checkout.");
+}
+
+const subtotal = Number(checkoutScript.dataset.subtotal);
+if (!Number.isFinite(subtotal)) {
+    throw new Error("El subtotal del checkout no es válido.");
+}
+
+const zoneContainer = document.getElementById("zona-envio-container");
+const zoneSelect = document.getElementById("ZonaId");
+const shipping = document.getElementById("checkout-shipping");
+const total = document.getElementById("checkout-total");
+const delivery = document.getElementById("MetodoEntrega");
+const addressContainer = document.getElementById("correo-address-container");
+const uberNotice = document.getElementById("uber-flash-notice");
+const tariffUnavailable = document.getElementById("tariff-unavailable");
+const locationLoadError = document.getElementById("location-load-error");
+const provinceSelect = document.getElementById("Provincia");
+const cantonSelect = document.getElementById("Canton");
+const districtSelect = document.getElementById("Distrito");
+const form = checkoutScript.closest("body")?.querySelector("form");
+
+if (!(zoneContainer instanceof HTMLElement)
+    || !(zoneSelect instanceof HTMLSelectElement)
+    || !(shipping instanceof HTMLElement)
+    || !(total instanceof HTMLElement)
+    || !(delivery instanceof HTMLSelectElement)
+    || !(addressContainer instanceof HTMLElement)
+    || !(uberNotice instanceof HTMLElement)
+    || !(locationLoadError instanceof HTMLElement)
+    || !(provinceSelect instanceof HTMLSelectElement)
+    || !(cantonSelect instanceof HTMLSelectElement)
+    || !(districtSelect instanceof HTMLSelectElement)
+    || !(form instanceof HTMLFormElement)) {
+    throw new Error("Faltan controles requeridos del checkout.");
+}
+
+const baseLocationUrl = "https://ubicaciones.paginasweb.cr";
+
+/** @param {number} value */
+function formatCostaRica(value) {
+    return new Intl.NumberFormat("es-CR", {
+        style: "currency",
+        currency: "CRC",
+        maximumFractionDigits: 0
+    }).format(value);
+}
+
+/**
+ * @param {HTMLSelectElement} select
+ * @param {Record<string, string>} values
+ * @param {string} placeholder
+ * @param {string} [selectedValue]
+ */
+function fillSelect(select, values, placeholder, selectedValue = "") {
+    select.replaceChildren(new Option(placeholder, ""));
+    for (const [id, name] of Object.entries(values)) {
+        const option = new Option(name, name);
+        option.dataset.id = id;
+        select.add(option);
+    }
+    select.disabled = false;
+    if (selectedValue && Object.values(values).includes(selectedValue)) {
+        select.value = selectedValue;
+    }
+}
+
+/** @param {string} path @returns {Promise<Record<string, string>>} */
+async function getLocationData(path) {
+    const response = await fetch(`${baseLocationUrl}${path}`);
+    if (!response.ok) {
+        throw new Error(`No se pudo cargar la lista de ubicaciones (${response.status}).`);
+    }
+    const values = await response.json();
+    if (!values || typeof values !== "object" || Array.isArray(values)) {
+        throw new Error("La lista de ubicaciones tiene un formato inesperado.");
+    }
+    return values;
+}
+
+async function loadProvinces() {
+    provinceSelect.disabled = true;
+    cantonSelect.disabled = true;
+    districtSelect.disabled = true;
+    try {
+        const provinces = await getLocationData("/provincias.json");
+        fillSelect(provinceSelect, provinces, "Seleccioná una provincia", provinceSelect.dataset.selected);
+        if (provinceSelect.value) {
+            await loadCantons(provinceSelect.dataset.selected);
+        }
+        locationLoadError.hidden = true;
+    } catch (error) {
+        locationLoadError.hidden = false;
+        console.error("Error cargando ubicaciones para Correos.", error);
+    }
+}
+
+/** @param {string} [selectedCanton] */
+async function loadCantons(selectedCanton = "") {
+    const provinceId = provinceSelect.selectedOptions[0]?.dataset.id;
+    cantonSelect.disabled = true;
+    districtSelect.disabled = true;
+    cantonSelect.replaceChildren(new Option("Cargando cantones...", ""));
+    districtSelect.replaceChildren(new Option("Primero seleccioná un cantón", ""));
+    if (!provinceId) {
+        cantonSelect.replaceChildren(new Option("Primero seleccioná una provincia", ""));
+        return;
+    }
+
+    try {
+        const cantons = await getLocationData(`/provincia/${encodeURIComponent(provinceId)}/cantones.json`);
+        fillSelect(cantonSelect, cantons, "Seleccioná un cantón", selectedCanton);
+        if (cantonSelect.value) {
+            await loadDistricts(cantonSelect.dataset.selected);
+        }
+        locationLoadError.hidden = true;
+    } catch (error) {
+        locationLoadError.hidden = false;
+        console.error("Error cargando cantones para Correos.", error);
+    }
+}
+
+/** @param {string} [selectedDistrict] */
+async function loadDistricts(selectedDistrict = "") {
+    const provinceId = provinceSelect.selectedOptions[0]?.dataset.id;
+    const cantonId = cantonSelect.selectedOptions[0]?.dataset.id;
+    districtSelect.disabled = true;
+    districtSelect.replaceChildren(new Option("Cargando distritos...", ""));
+    if (!provinceId || !cantonId) {
+        districtSelect.replaceChildren(new Option("Primero seleccioná un cantón", ""));
+        return;
+    }
+
+    try {
+        const districts = await getLocationData(`/provincia/${encodeURIComponent(provinceId)}/canton/${encodeURIComponent(cantonId)}/distritos.json`);
+        fillSelect(districtSelect, districts, "Seleccioná un distrito", selectedDistrict);
+        locationLoadError.hidden = true;
+    } catch (error) {
+        locationLoadError.hidden = false;
+        console.error("Error cargando distritos para Correos.", error);
+    }
+}
+
+function updateCheckout() {
+    const esUber = delivery.value === "UberFlash";
+    zoneContainer.hidden = esUber;
+    addressContainer.hidden = esUber;
+    uberNotice.hidden = !esUber;
+    if (tariffUnavailable instanceof HTMLElement) {
+        tariffUnavailable.hidden = esUber;
+    }
+
+    if (esUber) {
+        zoneSelect.value = "0";
+        shipping.textContent = "Se coordina por WhatsApp";
+        total.textContent = formatCostaRica(subtotal) + " + envío por coordinar";
+        return;
+    }
+
+    const selected = zoneSelect.options[zoneSelect.selectedIndex];
+    const tariff = Number(selected?.dataset.tarifa);
+    const tieneZona = zoneSelect.value !== "0";
+    const tarifaValida = tieneZona && Number.isFinite(tariff);
+
+    if (!tieneZona) {
+        shipping.textContent = "Seleccioná GAM o fuera de la GAM";
+        total.textContent = formatCostaRica(subtotal) + " + envío";
+        return;
+    }
+
+    if (!tarifaValida) {
+        shipping.textContent = "Tarifa no disponible";
+        total.textContent = "No disponible";
+        return;
+    }
+
+    shipping.textContent = formatCostaRica(tariff);
+    total.textContent = formatCostaRica(subtotal + tariff);
+}
+
+provinceSelect.addEventListener("change", () => {
+    provinceSelect.dataset.selected = "";
+    cantonSelect.dataset.selected = "";
+    districtSelect.dataset.selected = "";
+    loadCantons();
+});
+cantonSelect.addEventListener("change", () => {
+    cantonSelect.dataset.selected = "";
+    districtSelect.dataset.selected = "";
+    loadDistricts();
+});
+zoneSelect.addEventListener("change", updateCheckout);
+delivery.addEventListener("change", updateCheckout);
+form.addEventListener("submit", event => {
+    if (delivery.value === "Correos"
+        && (!provinceSelect.value || !cantonSelect.value || !districtSelect.value)) {
+        event.preventDefault();
+        if (!provinceSelect.value) provinceSelect.focus();
+        else if (!cantonSelect.value) cantonSelect.focus();
+        else districtSelect.focus();
+    }
+});
+
+updateCheckout();
+loadProvinces();

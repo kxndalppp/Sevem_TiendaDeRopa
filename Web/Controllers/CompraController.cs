@@ -1,21 +1,17 @@
 using System.Text.Json;
 using Abstracciones;
-using Azure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Web.Models;
-using Web.Services;
 
 namespace Web.Controllers;
 
 public sealed class CompraController(
     ICompraBL compra,
-    IAlmacenamientoComprobantes almacenamiento,
     ILogger<CompraController> logger) : Controller
 {
     private const string CarritoKey = "Carrito";
     private const int CantidadMaximaPorVariante = 20;
-    private const long TamanoMaximoComprobante = 5 * 1024 * 1024;
 
     [HttpGet]
     public async Task<IActionResult> Producto(int id)
@@ -23,7 +19,17 @@ public sealed class CompraController(
         var variantes = (await compra.ListarVariantesProductoAsync(id)).ToList();
         if (variantes.Count == 0)
             return NotFound();
-        return View(new ProductoCompraViewModel { Variantes = variantes });
+
+        var imagenes = (await compra.ListarImagenesProductoAsync(id)).ToList();
+        if (imagenes.Count == 0 && variantes[0].Imagen is string imagen && !string.IsNullOrWhiteSpace(imagen))
+            imagenes.Add(imagen);
+
+        return View(new ProductoCompraViewModel
+        {
+            Producto = variantes[0],
+            Imagenes = imagenes,
+            Variantes = variantes
+        });
     }
 
     [HttpGet]
@@ -55,6 +61,44 @@ public sealed class CompraController(
         carrito[varianteId] = cantidadEnCarrito + cantidad;
         GuardarCarrito(carrito);
         TempData["Mensaje"] = "Prenda agregada al carrito.";
+        return RedirectToAction(nameof(Carrito));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ActualizarCantidad(int varianteId, int cantidad)
+    {
+        if (varianteId < 1 || cantidad < 1 || cantidad > CantidadMaximaPorVariante)
+            return BadRequest();
+
+        var carrito = LeerCarrito();
+        if (!carrito.ContainsKey(varianteId))
+            return NotFound();
+
+        var variante = (await compra.ObtenerItemsCarritoAsync([varianteId])).SingleOrDefault();
+        if (variante is null)
+        {
+            carrito.Remove(varianteId);
+            GuardarCarrito(carrito);
+            TempData["Error"] = "Una prenda dejó de estar disponible y se quitó del carrito.";
+            return RedirectToAction(nameof(Carrito));
+        }
+
+        if (variante.Stock == 0)
+        {
+            TempData["Error"] = "Esta variante se agotó. Quitala del carrito para continuar.";
+            return RedirectToAction(nameof(Carrito));
+        }
+
+        if (cantidad > Math.Min(variante.Stock, CantidadMaximaPorVariante))
+        {
+            TempData["Error"] = $"Solo quedan {variante.Stock} unidad(es) disponibles de esta variante.";
+            return RedirectToAction(nameof(Carrito));
+        }
+
+        carrito[varianteId] = cantidad;
+        GuardarCarrito(carrito);
+        TempData["Mensaje"] = "Cantidad actualizada.";
         return RedirectToAction(nameof(Carrito));
     }
 
@@ -92,8 +136,25 @@ public sealed class CompraController(
             ModelState.AddModelError(nameof(modelo.MetodoEntrega), "Seleccioná un método de entrega válido.");
 
         var zonas = (await compra.ListarZonasEnvioAsync()).ToList();
-        if (!zonas.Any(zona => zona.ZonaId == modelo.ZonaId))
-            ModelState.AddModelError(nameof(modelo.ZonaId), "Seleccioná una zona con tarifa configurada.");
+        if (modelo.MetodoEntrega == "Correos")
+        {
+            if (!zonas.Any(zona => zona.ZonaId == modelo.ZonaId))
+                ModelState.AddModelError(nameof(modelo.ZonaId), "Seleccioná si el destino está dentro o fuera de la GAM.");
+            if (string.IsNullOrWhiteSpace(modelo.Provincia))
+                ModelState.AddModelError(nameof(modelo.Provincia), "Seleccioná una provincia.");
+            if (string.IsNullOrWhiteSpace(modelo.Canton))
+                ModelState.AddModelError(nameof(modelo.Canton), "Seleccioná un cantón.");
+            if (string.IsNullOrWhiteSpace(modelo.Distrito))
+                ModelState.AddModelError(nameof(modelo.Distrito), "Seleccioná un distrito.");
+            if (string.IsNullOrWhiteSpace(modelo.OtrasSenas))
+                ModelState.AddModelError(nameof(modelo.OtrasSenas), "Escribí otras señas para encontrar la dirección.");
+            modelo.Direccion = $"{modelo.Distrito.Trim()}, {modelo.Canton.Trim()}, {modelo.Provincia.Trim()}. {modelo.OtrasSenas.Trim()}";
+        }
+        else if (modelo.MetodoEntrega == "UberFlash")
+        {
+            modelo.ZonaId = 0;
+            modelo.Direccion = "Por coordinar por WhatsApp";
+        }
 
         if (carrito.Items.Any(item => item.Cantidad > item.Stock))
             ModelState.AddModelError(string.Empty, "El stock cambió. Ajustá tu carrito antes de continuar.");
@@ -126,7 +187,8 @@ public sealed class CompraController(
             {
                 50001 => "El carrito está vacío.",
                 50002 => "Una o más prendas ya no tienen stock suficiente. Revisá el carrito e intentá de nuevo.",
-                50004 => "La zona de entrega todavía no tiene una tarifa configurada.",
+                50004 when modelo.MetodoEntrega == "UberFlash" => "La base de datos todavía no tiene habilitado Uber Flash sin tarifa. Ejecutá BaseDeDatos\\tienda_db_05_whatsapp_pagos.sql en SQL Server y volvé a intentar.",
+                50004 => "La zona de entrega todavía no tiene una tarifa configurada. Revisá la configuración de tarifas en el panel.",
                 _ => "No se pudo completar el pedido."
             });
             carrito = await CargarCarritoAsync();
@@ -150,112 +212,6 @@ public sealed class CompraController(
             Items = items,
             Subtotal = items.Sum(item => item.Cantidad * item.PrecioUnitario)
         });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(6 * 1024 * 1024)]
-    public async Task<IActionResult> SubirComprobante(SubirComprobanteViewModel modelo)
-    {
-        var pedido = await compra.ObtenerPedidoPublicoAsync(modelo.Codigo);
-        if (pedido is null)
-            return NotFound();
-        if (pedido.Estado != "Pendiente" || pedido.TieneComprobante)
-        {
-            TempData["Error"] = "Este pedido ya no admite comprobantes.";
-            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
-        }
-
-        if (!ModelState.IsValid || modelo.Archivo is null)
-        {
-            TempData["Error"] = "Escribí la referencia SINPE y seleccioná una imagen válida.";
-            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
-        }
-        if (modelo.Archivo.Length is <= 0 or > TamanoMaximoComprobante)
-        {
-            TempData["Error"] = "La imagen debe pesar más de 0 y hasta 5 MB.";
-            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
-        }
-
-        var referencia = modelo.Referencia.Trim();
-        if (referencia.Length is 0 or > 50 || referencia.Any(char.IsControl))
-        {
-            TempData["Error"] = "La referencia SINPE no es válida.";
-            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
-        }
-
-        var (tipoContenido, extension) = await DetectarImagenAsync(modelo.Archivo, HttpContext.RequestAborted);
-        if (tipoContenido is null)
-        {
-            TempData["Error"] = "El archivo debe ser una imagen JPG, PNG o WebP válida.";
-            return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
-        }
-
-        string? nombreArchivo = null;
-        try
-        {
-            await using var stream = modelo.Archivo.OpenReadStream();
-            nombreArchivo = await almacenamiento.GuardarAsync(stream, tipoContenido, extension, HttpContext.RequestAborted);
-            await compra.RegistrarComprobanteAsync(modelo.Codigo, referencia, nombreArchivo);
-            TempData["Mensaje"] = "Comprobante recibido. Revisaremos el pago manualmente.";
-        }
-        catch (SqlException ex)
-        {
-            if (nombreArchivo is not null)
-                await IntentarEliminarArchivoAsync(nombreArchivo);
-
-            if (ex.Number is 50003 or 2601 or 2627)
-            {
-                logger.LogInformation(ex, "No se pudo registrar el comprobante del pedido.");
-                TempData["Error"] = ex.Number == 50003
-                    ? "El plazo del pedido venció o ya no admite comprobantes. Contactá a la tienda si necesitás ayuda."
-                    : "La referencia SINPE ya fue utilizada. Revisá la referencia de tu comprobante.";
-                return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
-            }
-
-            throw;
-        }
-        catch (RequestFailedException ex)
-        {
-            logger.LogError(ex, "Azure Blob Storage no pudo guardar el comprobante del pedido.");
-            TempData["Error"] = "No se pudo guardar la imagen en este momento. Intentá nuevamente.";
-        }
-        catch (InvalidOperationException ex)
-        {
-            logger.LogError(ex, "La configuración de Azure Blob Storage está incompleta.");
-            TempData["Error"] = "El almacenamiento de comprobantes no está configurado. Contactá a la tienda.";
-        }
-
-        return RedirectToAction(nameof(Confirmacion), new { codigo = modelo.Codigo });
-    }
-
-    private async Task<(string? TipoContenido, string Extension)> DetectarImagenAsync(IFormFile archivo, CancellationToken cancellationToken)
-    {
-        if (archivo.Length < 12)
-            return (null, "");
-
-        var firma = new byte[12];
-        await using var stream = archivo.OpenReadStream();
-        await stream.ReadExactlyAsync(firma, cancellationToken);
-        if (firma[0] == 0xFF && firma[1] == 0xD8 && firma[2] == 0xFF)
-            return ("image/jpeg", ".jpg");
-        if (firma.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
-            return ("image/png", ".png");
-        if (firma.AsSpan(0, 4).SequenceEqual("RIFF"u8) && firma.AsSpan(8, 4).SequenceEqual("WEBP"u8))
-            return ("image/webp", ".webp");
-        return (null, "");
-    }
-
-    private async Task IntentarEliminarArchivoAsync(string nombreArchivo)
-    {
-        try
-        {
-            await almacenamiento.EliminarAsync(nombreArchivo, CancellationToken.None);
-        }
-        catch (RequestFailedException ex)
-        {
-            logger.LogError(ex, "No se pudo limpiar el archivo huérfano {Archivo} de Azure Blob Storage.", nombreArchivo);
-        }
     }
 
     private async Task<CarritoViewModel> CargarCarritoAsync()

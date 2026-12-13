@@ -1,6 +1,6 @@
 @model Web.Models.ProductoCompraViewModel
 @{
-    var producto = Model.Variantes[0];
+    var producto = Model.Producto;
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -8,35 +8,102 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@producto.Producto | @producto.Marca</title>
+    <meta name="description" content="@(string.IsNullOrWhiteSpace(producto.Descripcion) ? $"Comprá {producto.Producto} de {producto.Marca} en Sevem × rag3sh!t." : producto.Descripcion)" />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
     <link href="/css/site.css" rel="stylesheet" />
 </head>
 <body>
-    <header>
-        <h1>@producto.Marca</h1>
-        <nav><a href="/">Tienda</a><a asp-action="Carrito">Carrito</a></nav>
+    <header class="store-header product-header">
+        <p class="store-kicker">@producto.Marca</p>
+        <h1>@producto.Producto</h1>
+        <nav aria-label="Navegación de tienda">
+            <a href="/">Seguir comprando</a>
+            <a asp-action="Carrito">Ver carrito</a>
+        </nav>
     </header>
     <main class="purchase-content">
-        <section class="purchase-card">
-            @if (!string.IsNullOrWhiteSpace(producto.Imagen)) { <img class="purchase-image" src="@producto.Imagen" alt="@producto.Producto" /> }
-            <div>
+        <section class="purchase-card product-detail-card">
+            <div class="product-gallery">
+                @if (Model.Imagenes.Count > 0)
+                {
+                    <img id="product-main-image" class="purchase-image" src="@Model.Imagenes[0]" alt="@producto.Producto" />
+                    @if (Model.Imagenes.Count > 1)
+                    {
+                        <div class="product-thumbnails" aria-label="Más fotos del producto">
+                            @for (var index = 0; index < Model.Imagenes.Count; index++)
+                            {
+                                <button class="product-thumbnail @(index == 0 ? "selected" : "")" type="button" data-image="@Model.Imagenes[index]" aria-label="Ver foto @(index + 1)">
+                                    <img src="@Model.Imagenes[index]" alt="" loading="lazy" />
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="product-image-placeholder">@producto.Marca</div>
+                }
+            </div>
+            <div class="product-information">
                 <p class="admin-eyebrow">@producto.Marca</p>
                 <h2>@producto.Producto</h2>
                 <p class="purchase-price">₡@producto.Precio.ToString("N0")</p>
+                @if (!string.IsNullOrWhiteSpace(producto.Descripcion))
+                {
+                    <p class="product-description">@producto.Descripcion</p>
+                }
                 @if (TempData["Error"] is string error) { <p class="error">@error</p> }
                 @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-                <h3>Variantes disponibles</h3>
-                @foreach (var variante in Model.Variantes)
-                {
-                    <form class="purchase-variant" asp-action="Agregar" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="varianteId" value="@variante.VarianteId" />
-                        <span>@variante.Talla · @variante.Color — @variante.Stock disponibles</span>
-                        <input aria-label="Cantidad" type="number" name="cantidad" min="1" max="@Math.Min(variante.Stock, 20)" value="1" />
-                        <button type="submit">Agregar</button>
-                    </form>
-                }
+                <h3 class="variant-heading">Elegí tu talla y color</h3>
+                <div class="product-variants">
+                    @foreach (var variante in Model.Variantes)
+                    {
+                        <div class="product-variant-option">
+                            <div class="variant-option-details">
+                                <strong>@variante.Talla</strong>
+                                <span>@variante.Color</span>
+                                @if (variante.Stock > 0)
+                                {
+                                    <span class="variant-stock">@variante.Stock disponible(s)</span>
+                                }
+                                else
+                                {
+                                    <span class="variant-unavailable">Agotado</span>
+                                }
+                            </div>
+                            @if (variante.Stock > 0)
+                            {
+                                <form asp-action="Agregar" method="post" class="variant-add-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="varianteId" value="@variante.VarianteId" />
+                                    <label class="visually-hidden" for="cantidad-@variante.VarianteId">Cantidad para talla @variante.Talla, color @variante.Color</label>
+                                    <input id="cantidad-@variante.VarianteId" aria-label="Cantidad" type="number" name="cantidad" min="1" max="@Math.Min(variante.Stock, 20)" value="1" required />
+                                    <button type="submit">Agregar</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                </div>
+                <p class="variant-help">El stock se confirma al completar el pedido.</p>
             </div>
         </section>
     </main>
+    @if (Model.Imagenes.Count > 1)
+    {
+        <script>
+            const mainImage = document.querySelector("img#product-main-image");
+            document.querySelectorAll("button.product-thumbnail").forEach(button => {
+                button.addEventListener("click", () => {
+                    const imageUrl = button.getAttribute("data-image");
+                    if (mainImage instanceof HTMLImageElement && imageUrl) {
+                        mainImage.src = imageUrl;
+                    }
+                    document.querySelectorAll("button.product-thumbnail").forEach(item => item.classList.remove("selected"));
+                    button.classList.add("selected");
+                });
+            });
+        </script>
+    }
+    <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>

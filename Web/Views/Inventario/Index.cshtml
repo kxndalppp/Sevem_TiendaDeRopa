@@ -1,4 +1,4 @@
-@model IEnumerable<Abstracciones.ProductoInventario>
+@model Web.Models.InventarioIndexViewModel
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,7 +7,9 @@
     <title>Inventario | Sevem × rag3sh!t</title>
     <link href="/css/site.css" rel="stylesheet" />
 </head>
-<body>
+<body class="admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
     <header class="admin-header">
         <p>Panel de administración</p>
         <h1>Inventario</h1>
@@ -21,6 +23,22 @@
     <main class="inventory-content">
         @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
         @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+        <form class="order-filters inventory-filters" method="get">
+            <label>Buscar<input type="search" name="busqueda" value="@Model.Busqueda" placeholder="Producto o categoría" maxlength="100" /></label>
+            <label>Marca<select name="marcaId"><option value="">Todas</option>
+                @foreach (var marca in Model.Marcas)
+                {
+                    <option value="@marca.Id" selected="@(Model.MarcaId == marca.Id)">@marca.Nombre</option>
+                }
+            </select></label>
+            <label>Publicación<select name="estado">
+                <option value="">Todos</option>
+                <option value="publicado" selected="@(Model.Estado == "publicado")">Publicado</option>
+                <option value="borrador" selected="@(Model.Estado == "borrador")">Borrador</option>
+                <option value="desactivado" selected="@(Model.Estado == "desactivado")">Desactivado</option>
+            </select></label>
+            <button type="submit">Filtrar</button><a asp-action="Index">Limpiar</a>
+        </form>
         <section class="category-admin">
             <div>
                 <h2>Categorías</h2>
@@ -36,10 +54,10 @@
         <div class="inventory-table-wrap">
             <table class="inventory-table">
                 <thead>
-                    <tr><th>Producto</th><th>Marca</th><th>Categoría</th><th>Precio</th><th>Variantes</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr>
+                    <tr><th>Producto</th><th>Marca</th><th>Categoría</th><th>Precio</th><th>Variantes</th><th>Stock</th><th>Publicación</th><th>Acciones</th></tr>
                 </thead>
                 <tbody>
-                    @foreach (var producto in Model)
+                    @foreach (var producto in Model.Productos)
                     {
                         <tr>
                             <td>
@@ -53,10 +71,20 @@
                             <td>₡@producto.Precio.ToString("N0")</td>
                             <td>@producto.CantidadVariantes</td>
                             <td>@producto.Stock</td>
-                            <td>@(producto.Activo ? "Activo" : "Inactivo")</td>
+                            <td>
+                                @if (!producto.Activo) { <span>Desactivado</span> }
+                                else if (producto.Publicado) { <span>Publicado</span> }
+                                else { <span>Borrador</span> }
+                                @if (producto.Destacado) { <small class="featured-label"> · Destacado</small> }
+                            </td>
                             <td class="inventory-actions">
                                 <a asp-action="Editar" asp-route-id="@producto.ProductoId">Editar</a>
                                 <a asp-action="Variantes" asp-route-id="@producto.ProductoId">Variantes / stock</a>
+                                <form asp-action="Duplicar" method="post" onsubmit="return confirm('Se creará una copia como borrador, con las variantes sin stock. ¿Continuar?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@producto.ProductoId" />
+                                    <button class="button-link" type="submit">Duplicar</button>
+                                </form>
                                 @if (producto.Activo)
                                 {
                                     <form asp-action="Desactivar" method="post" onsubmit="return confirm('¿Desactivar este producto? Se conservarán su historial y pedidos.');">
@@ -65,13 +93,22 @@
                                         <button class="button-link danger" type="submit">Desactivar</button>
                                     </form>
                                 }
+                                else
+                                {
+                                    <form asp-action="Reactivar" method="post" onsubmit="return confirm('¿Reactivar este producto? Si estaba publicado, volverá a mostrarse en la tienda.');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@producto.ProductoId" />
+                                        <button class="button-link" type="submit">Reactivar</button>
+                                    </form>
+                                }
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
-            @if (!Model.Any()) { <p class="empty-state">Todavía no hay productos. Agregá el primero para comenzar.</p> }
+            @if (Model.Productos.Count == 0) { <p class="empty-state">No hay productos con estos filtros.</p> }
         </div>
     </main>
+    </div>
 </body>
 </html>

@@ -2,6 +2,7 @@ using Abstracciones;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Data.SqlClient;
 using Web.Models;
 
 namespace Web.Controllers;
@@ -10,10 +11,87 @@ namespace Web.Controllers;
 public sealed class InventarioController(IInventarioBL inventario) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int? marcaId, string? estado, string? busqueda)
     {
+        var estados = new[] { "publicado", "borrador", "desactivado" };
+        if (marcaId is < 1 || (!string.IsNullOrWhiteSpace(estado) && !estados.Contains(estado, StringComparer.Ordinal)))
+            return BadRequest("El filtro de inventario no es válido.");
+        busqueda = string.IsNullOrWhiteSpace(busqueda) ? null : busqueda.Trim();
+        if (busqueda?.Length > 100)
+            return BadRequest("La búsqueda no puede superar 100 caracteres.");
+
+        var marcas = (await inventario.ListarMarcasAsync()).ToList();
+        if (marcaId.HasValue && !marcas.Any(marca => marca.Id == marcaId.Value))
+            return BadRequest("La marca seleccionada no existe.");
+
         ViewBag.Categorias = await inventario.ListarCategoriasAsync();
-        return View(await inventario.ListarProductosAsync());
+        return View(new InventarioIndexViewModel
+        {
+            Productos = (await inventario.ListarProductosAsync(marcaId, estado, busqueda)).ToList(),
+            Marcas = marcas,
+            MarcaId = marcaId,
+            Estado = estado,
+            Busqueda = busqueda
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> VentaPresencial()
+    {
+        var modelo = new VentaPresencialViewModel
+        {
+            Variantes = (await inventario.ListarVariantesParaVentaAsync()).ToList()
+        };
+        return View(modelo);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> VentaPresencial(VentaPresencialViewModel modelo)
+    {
+        modelo.Items ??= [];
+        modelo.Variantes = (await inventario.ListarVariantesParaVentaAsync()).ToList();
+
+        var lineas = modelo.Items;
+        if (lineas.Count is < 1 or > 30)
+            ModelState.AddModelError(nameof(modelo.Items), "La venta debe incluir entre 1 y 30 prendas.");
+        if (lineas.Any(item => item.Cantidad > 0) && lineas
+                .Where(item => item.VarianteId > 0 && item.Cantidad > 0)
+                .GroupBy(item => item.VarianteId)
+                .Any(grupo => grupo.Sum(item => (long)item.Cantidad) > 100))
+        {
+            ModelState.AddModelError(nameof(modelo.Items), "La cantidad total de una variante no puede superar 100 por venta.");
+        }
+
+        var variantesDisponibles = modelo.Variantes.Select(variante => variante.VarianteId).ToHashSet();
+        if (lineas.Any(item => item.VarianteId > 0 && !variantesDisponibles.Contains(item.VarianteId)))
+            ModelState.AddModelError(nameof(modelo.Items), "Una de las variantes seleccionadas ya no está disponible.");
+
+        if (!ModelState.IsValid)
+            return View(modelo);
+
+        var itemsAgrupados = lineas
+            .GroupBy(item => item.VarianteId)
+            .Select(grupo => new ItemVentaInventario
+            {
+                VarianteId = grupo.Key,
+                Cantidad = grupo.Sum(item => item.Cantidad)
+            })
+            .ToList();
+
+        try
+        {
+            await inventario.RegistrarVentaPresencialAsync(modelo.MetodoPago, itemsAgrupados);
+        }
+        catch (SqlException exception) when (exception.Number == 50002)
+        {
+            ModelState.AddModelError(string.Empty, "No hay stock suficiente para completar la venta. Revisá las cantidades e intentá de nuevo.");
+            modelo.Variantes = (await inventario.ListarVariantesParaVentaAsync()).ToList();
+            return View(modelo);
+        }
+
+        TempData["Mensaje"] = "Venta presencial registrada y stock actualizado correctamente.";
+        return RedirectToAction(nameof(VentaPresencial));
     }
 
     [HttpPost]
@@ -75,7 +153,9 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             Nombre = producto.Nombre,
             Descripcion = producto.Descripcion,
             Precio = producto.Precio,
-            Imagen = producto.Imagen
+            Publicado = producto.Publicado,
+            Destacado = producto.Destacado,
+            Imagenes = string.Join(Environment.NewLine, await inventario.ListarImagenesProductoAsync(id))
         });
     }
 
@@ -83,11 +163,20 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Guardar(ProductoInventarioViewModel modelo)
     {
-        if (!string.IsNullOrWhiteSpace(modelo.Imagen) &&
-            (!Uri.TryCreate(modelo.Imagen, UriKind.Absolute, out var imagenUri) ||
-             (imagenUri.Scheme != Uri.UriSchemeHttps && imagenUri.Scheme != Uri.UriSchemeHttp)))
+        var imagenes = (modelo.Imagenes ?? "")
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(imagen => !string.IsNullOrWhiteSpace(imagen))
+            .ToList();
+        if (imagenes.Count > 10)
+            ModelState.AddModelError(nameof(modelo.Imagenes), "Podés agregar hasta 10 imágenes por producto.");
+        foreach (var imagen in imagenes)
         {
-            ModelState.AddModelError(nameof(modelo.Imagen), "Usá una URL completa que empiece con http:// o https://.");
+            if (imagen.Length > 400 || !Uri.TryCreate(imagen, UriKind.Absolute, out var imagenUri) ||
+                (imagenUri.Scheme != Uri.UriSchemeHttps && imagenUri.Scheme != Uri.UriSchemeHttp))
+            {
+                ModelState.AddModelError(nameof(modelo.Imagenes), "Cada imagen debe tener una URL de hasta 400 caracteres que empiece con http:// o https://.");
+                break;
+            }
         }
 
         var marcas = await inventario.ListarMarcasAsync();
@@ -96,6 +185,8 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             ModelState.AddModelError(nameof(modelo.MarcaId), "Seleccioná una marca válida.");
         if (!categorias.Any(x => x.Id == modelo.CategoriaId))
             ModelState.AddModelError(nameof(modelo.CategoriaId), "Seleccioná una categoría válida.");
+        if (modelo.Destacado && !modelo.Publicado)
+            ModelState.AddModelError(nameof(modelo.Destacado), "Publicá el producto antes de marcarlo como destacado.");
 
         if (!ModelState.IsValid)
         {
@@ -111,13 +202,17 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             Nombre = modelo.Nombre.Trim(),
             Descripcion = string.IsNullOrWhiteSpace(modelo.Descripcion) ? null : modelo.Descripcion.Trim(),
             Precio = modelo.Precio,
-            Imagen = string.IsNullOrWhiteSpace(modelo.Imagen) ? null : modelo.Imagen.Trim()
+            Publicado = modelo.Publicado,
+            Destacado = modelo.Destacado,
+            Imagenes = string.Join(Environment.NewLine, imagenes)
         });
 
         if (productoId == 0)
             return NotFound();
 
-        TempData["Mensaje"] = "Producto guardado. Ahora podés administrar sus variantes y stock.";
+        TempData["Mensaje"] = modelo.Publicado
+            ? "Producto publicado y guardado. Ahora podés administrar sus variantes y stock."
+            : "Borrador guardado; no aparece en la tienda ni se puede comprar.";
         return RedirectToAction(nameof(Variantes), new { id = productoId });
     }
 
@@ -178,6 +273,29 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
 
         TempData["Mensaje"] = "Producto desactivado; se conserva su historial y sus pedidos.";
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reactivar(int id)
+    {
+        if (!await inventario.ReactivarProductoAsync(id))
+            return NotFound();
+
+        TempData["Mensaje"] = "Producto reactivado. Su estado de publicación y stock se conservaron.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Duplicar(int id)
+    {
+        var nuevoId = await inventario.DuplicarProductoAsync(id);
+        if (nuevoId == 0)
+            return NotFound();
+
+        TempData["Mensaje"] = "Producto duplicado como borrador; las variantes se copiaron con stock cero.";
+        return RedirectToAction(nameof(Editar), new { id = nuevoId });
     }
 
     private async Task CargarOpcionesAsync()

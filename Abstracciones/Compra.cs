@@ -6,6 +6,7 @@ public sealed class VarianteCompra
     public int ProductoId { get; set; }
     public string Marca { get; set; } = "";
     public string Producto { get; set; } = "";
+    public string? Descripcion { get; set; }
     public string Talla { get; set; } = "";
     public string Color { get; set; } = "";
     public int Stock { get; set; }
@@ -39,10 +40,37 @@ public sealed class PedidoPublico
     public string Estado { get; set; } = "";
     public DateTime CreadoEn { get; set; }
     public DateTime VenceEn { get; set; }
-    public bool TieneComprobante { get; set; }
     public string? NumeroGuia { get; set; }
     public DateTime? EnviadoEn { get; set; }
     public DateTime? EntregadoEn { get; set; }
+}
+
+public sealed class ResumenAdministrativo
+{
+    public int PagosPorVerificar { get; set; }
+    public int PedidosPendientes { get; set; }
+    public int PedidosPagados { get; set; }
+    public int PedidosPorEnviar { get; set; }
+    public int VariantesStockBajo { get; set; }
+    public decimal VentasAprobadas { get; set; }
+}
+
+public sealed class VentaDiaria
+{
+    public DateTime Fecha { get; set; }
+    public int Pedidos { get; set; }
+    public decimal Total { get; set; }
+}
+
+public sealed class VarianteStockBajo
+{
+    public int VarianteId { get; set; }
+    public int ProductoId { get; set; }
+    public string Producto { get; set; } = "";
+    public string Marca { get; set; } = "";
+    public string Talla { get; set; } = "";
+    public string Color { get; set; } = "";
+    public int Stock { get; set; }
 }
 
 public sealed class PedidoEnvio
@@ -69,54 +97,110 @@ public sealed class ItemPedidoPublico
     public decimal PrecioUnitario { get; set; }
 }
 
-public sealed class ComprobanteRevision
+public sealed class PedidoPagoPendiente
 {
-    public int ComprobanteId { get; set; }
     public int PedidoId { get; set; }
     public string NombreCliente { get; set; } = "";
-    public string Referencia { get; set; } = "";
-    public string Archivo { get; set; } = "";
+    public string Telefono { get; set; } = "";
     public string MetodoEntrega { get; set; } = "";
+    public string Zona { get; set; } = "";
     public decimal Total { get; set; }
-    public DateTime SubidoEn { get; set; }
+    public string Estado { get; set; } = "";
+    public DateTime CreadoEn { get; set; }
+    public DateTime VenceEn { get; set; }
+}
+
+public sealed class PedidoAdministrativo
+{
+    public int PedidoId { get; set; }
+    public Guid Codigo { get; set; }
+    public string NombreCliente { get; set; } = "";
+    public string Telefono { get; set; } = "";
+    public string MetodoEntrega { get; set; } = "";
+    public string Zona { get; set; } = "";
+    public string Direccion { get; set; } = "";
+    public decimal Total { get; set; }
+    public string Estado { get; set; } = "";
+    public string Articulos { get; set; } = "";
+    public DateTime CreadoEn { get; set; }
+    public DateTime VenceEn { get; set; }
+    public string? NumeroGuia { get; set; }
+    public DateTime? EnviadoEn { get; set; }
+}
+
+public sealed class AlertaOperativa
+{
+    public int PedidoId { get; set; }
+    public string Tipo { get; set; } = "";
+    public string NombreCliente { get; set; } = "";
+    public string Estado { get; set; } = "";
+    public DateTime CreadoEn { get; set; }
+    public DateTime? VenceEn { get; set; }
+}
+
+public sealed class ProductoMasVendido
+{
+    public string Producto { get; set; } = "";
+    public string Marca { get; set; } = "";
+    public int Unidades { get; set; }
+    public decimal Total { get; set; }
+}
+
+public sealed class ReporteVentasResultado
+{
+    public decimal TotalPrendas { get; set; }
+    public int Transacciones { get; set; }
+    public int UnidadesVendidas { get; set; }
+    public IReadOnlyList<VentaDiaria> VentasDiarias { get; set; } = [];
+    public IReadOnlyList<ProductoMasVendido> ProductosMasVendidos { get; set; } = [];
 }
 
 public interface ICompraDA
 {
     Task<IEnumerable<VarianteCompra>> ListarVariantesProductoAsync(int productoId);
+    Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId);
     Task<IEnumerable<VarianteCompra>> ObtenerItemsCarritoAsync(IEnumerable<int> varianteIds);
     Task<IEnumerable<ZonaEnvio>> ListarZonasEnvioAsync();
     Task<IEnumerable<ZonaEnvio>> ListarTodasLasZonasEnvioAsync();
     Task<bool> GuardarTarifaEnvioAsync(int zonaId, decimal tarifa);
     Task<PedidoCreado> CrearPedidoAsync(string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, IEnumerable<(int VarianteId, int Cantidad)> items);
-    Task RegistrarComprobanteAsync(Guid codigo, string referencia, string archivo);
     Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo);
     Task<IEnumerable<ItemPedidoPublico>> ListarDetallePedidoPublicoAsync(int pedidoId);
-    Task<IEnumerable<ComprobanteRevision>> ListarComprobantesPendientesAsync();
-    Task<ComprobanteRevision?> ObtenerComprobanteAsync(int comprobanteId);
-    Task AprobarComprobanteAsync(int pedidoId, int administradorId);
-    Task RechazarComprobanteAsync(int pedidoId);
+    Task<IEnumerable<PedidoPagoPendiente>> ListarPagosPendientesAsync();
+    Task AprobarPagoAsync(int pedidoId, int administradorId);
+    Task RechazarPedidoAsync(int pedidoId);
     Task<IEnumerable<PedidoEnvio>> ListarPedidosEnvioAsync();
     Task RegistrarEnvioAsync(int pedidoId, string numeroGuia);
     Task MarcarEntregadoAsync(int pedidoId);
+    Task<ResumenAdministrativo> ObtenerResumenAdministrativoAsync();
+    Task<IEnumerable<VentaDiaria>> ListarVentasDiariasAsync(int dias);
+    Task<IEnumerable<VarianteStockBajo>> ListarVariantesStockBajoAsync(int limite);
+    Task<(IEnumerable<PedidoAdministrativo> Pedidos, int Total)> ListarPedidosAdministrativosAsync(string? estado, string? metodoEntrega, DateTime? desde, DateTime? hasta, string? busqueda, int pagina, int cantidadPorPagina);
+    Task<ReporteVentasResultado> ObtenerReporteVentasAsync(DateTime desde, DateTime hasta, int? marcaId);
+    Task<IEnumerable<AlertaOperativa>> ListarAlertasOperativasAsync();
 }
 
 public interface ICompraBL
 {
     Task<IEnumerable<VarianteCompra>> ListarVariantesProductoAsync(int productoId);
+    Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId);
     Task<IEnumerable<VarianteCompra>> ObtenerItemsCarritoAsync(IEnumerable<int> varianteIds);
     Task<IEnumerable<ZonaEnvio>> ListarZonasEnvioAsync();
     Task<IEnumerable<ZonaEnvio>> ListarTodasLasZonasEnvioAsync();
     Task<bool> GuardarTarifaEnvioAsync(int zonaId, decimal tarifa);
     Task<PedidoCreado> CrearPedidoAsync(string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, IEnumerable<(int VarianteId, int Cantidad)> items);
-    Task RegistrarComprobanteAsync(Guid codigo, string referencia, string archivo);
     Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo);
     Task<IEnumerable<ItemPedidoPublico>> ListarDetallePedidoPublicoAsync(int pedidoId);
-    Task<IEnumerable<ComprobanteRevision>> ListarComprobantesPendientesAsync();
-    Task<ComprobanteRevision?> ObtenerComprobanteAsync(int comprobanteId);
-    Task AprobarComprobanteAsync(int pedidoId, int administradorId);
-    Task RechazarComprobanteAsync(int pedidoId);
+    Task<IEnumerable<PedidoPagoPendiente>> ListarPagosPendientesAsync();
+    Task AprobarPagoAsync(int pedidoId, int administradorId);
+    Task RechazarPedidoAsync(int pedidoId);
     Task<IEnumerable<PedidoEnvio>> ListarPedidosEnvioAsync();
     Task RegistrarEnvioAsync(int pedidoId, string numeroGuia);
     Task MarcarEntregadoAsync(int pedidoId);
+    Task<ResumenAdministrativo> ObtenerResumenAdministrativoAsync();
+    Task<IEnumerable<VentaDiaria>> ListarVentasDiariasAsync(int dias);
+    Task<IEnumerable<VarianteStockBajo>> ListarVariantesStockBajoAsync(int limite);
+    Task<(IEnumerable<PedidoAdministrativo> Pedidos, int Total)> ListarPedidosAdministrativosAsync(string? estado, string? metodoEntrega, DateTime? desde, DateTime? hasta, string? busqueda, int pagina, int cantidadPorPagina);
+    Task<ReporteVentasResultado> ObtenerReporteVentasAsync(DateTime desde, DateTime hasta, int? marcaId);
+    Task<IEnumerable<AlertaOperativa>> ListarAlertasOperativasAsync();
 }

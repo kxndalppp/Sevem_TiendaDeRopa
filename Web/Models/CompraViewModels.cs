@@ -17,5 +17,7 @@ public sealed class ConfirmacionPedidoViewModel
 
 public sealed class ProductoCompraViewModel
 {
+    public VarianteCompra Producto { get; set; } = new();
+    public IReadOnlyList<string> Imagenes { get; set; } = [];
     public IReadOnlyList<VarianteCompra> Variantes { get; set; } = [];
 }

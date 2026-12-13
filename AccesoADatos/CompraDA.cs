@@ -11,16 +11,22 @@ public sealed class CompraDA(string conexion) : ICompraDA
     {
         const string sql = """
             SELECT v.VarianteId, p.ProductoId, m.Nombre AS Marca, p.Nombre AS Producto,
-                   v.Talla, v.Color, v.Stock, p.Precio,
+                   p.Descripcion, v.Talla, v.Color, v.Stock, p.Precio,
                    (SELECT TOP 1 Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
             FROM dbo.Variantes v
             JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
-            WHERE p.ProductoId = @productoId AND p.Activo = 1 AND v.Stock > 0
+            WHERE p.ProductoId = @productoId AND p.Activo = 1 AND p.Publicado = 1
             ORDER BY v.Talla, v.Color;
             """;
         using var db = new SqlConnection(conexion);
         return await db.QueryAsync<VarianteCompra>(sql, new { productoId });
+    }
+
+    public async Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<string>("SELECT Url FROM dbo.ProductoImagenes WHERE ProductoId = @productoId ORDER BY Orden, ImagenId;", new { productoId });
     }
 
     public async Task<IEnumerable<VarianteCompra>> ObtenerItemsCarritoAsync(IEnumerable<int> varianteIds)
@@ -36,7 +42,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
             FROM dbo.Variantes v
             JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
-            WHERE v.VarianteId IN @ids AND p.Activo = 1;
+            WHERE v.VarianteId IN @ids AND p.Activo = 1 AND p.Publicado = 1;
             """;
         using var db = new SqlConnection(conexion);
         return await db.QueryAsync<VarianteCompra>(sql, new { ids });
@@ -84,54 +90,36 @@ public sealed class CompraDA(string conexion) : ICompraDA
             "dbo.sp_CrearPedido", parametros, commandType: CommandType.StoredProcedure);
     }
 
-    public async Task RegistrarComprobanteAsync(Guid codigo, string referencia, string archivo)
+    public async Task<IEnumerable<PedidoPagoPendiente>> ListarPagosPendientesAsync()
     {
-        var parametros = new DynamicParameters();
-        parametros.Add("@Codigo", codigo, DbType.Guid);
-        parametros.Add("@Referencia", referencia, DbType.AnsiString, size: 50);
-        parametros.Add("@ImagenUrl", archivo, DbType.String, size: 400);
-        using var db = new SqlConnection(conexion);
-        await db.ExecuteAsync("dbo.sp_RegistrarComprobante", parametros, commandType: CommandType.StoredProcedure);
-    }
-
-    public async Task<IEnumerable<ComprobanteRevision>> ListarComprobantesPendientesAsync()
-    {
+        const string liberarVencidos = "dbo.sp_LiberarPedidosVencidos";
         const string sql = """
-            SELECT c.ComprobanteId, p.PedidoId, p.NombreCliente, c.Referencia, c.ImagenUrl AS Archivo,
-                   p.MetodoEntrega, p.CostoEnvio + SUM(d.Cantidad * d.PrecioUnitario) AS Total, c.SubidoEn
-            FROM dbo.Comprobantes c
-            JOIN dbo.Pedidos p ON p.PedidoId = c.PedidoId
-            JOIN dbo.PedidoDetalle d ON d.PedidoId = p.PedidoId
-            WHERE p.Estado = 'EnRevision' AND c.AprobadoPor IS NULL
-            GROUP BY c.ComprobanteId, p.PedidoId, p.NombreCliente, c.Referencia, c.ImagenUrl,
-                     p.MetodoEntrega, p.CostoEnvio, c.SubidoEn
-            ORDER BY c.SubidoEn, c.ComprobanteId;
+            SELECT p.PedidoId, p.NombreCliente, p.Telefono, p.MetodoEntrega,
+                   COALESCE(z.Nombre, N'Por coordinar por WhatsApp') AS Zona,
+                   p.CostoEnvio + COALESCE(detalle.Subtotal, 0) AS Total,
+                   p.Estado, p.CreadoEn, p.VenceEn
+            FROM dbo.Pedidos p
+            LEFT JOIN dbo.ZonasEnvio z ON z.ZonaId = p.ZonaId
+            LEFT JOIN (
+                SELECT PedidoId, SUM(Cantidad * PrecioUnitario) AS Subtotal
+                FROM dbo.PedidoDetalle
+                GROUP BY PedidoId
+            ) detalle ON detalle.PedidoId = p.PedidoId
+            WHERE p.Estado IN ('Pendiente', 'EnRevision')
+            ORDER BY p.CreadoEn;
             """;
         using var db = new SqlConnection(conexion);
-        return await db.QueryAsync<ComprobanteRevision>(sql);
+        await db.ExecuteAsync(liberarVencidos, commandType: CommandType.StoredProcedure);
+        return await db.QueryAsync<PedidoPagoPendiente>(sql);
     }
 
-    public async Task<ComprobanteRevision?> ObtenerComprobanteAsync(int comprobanteId)
-    {
-        const string sql = """
-            SELECT c.ComprobanteId, p.PedidoId, p.NombreCliente, c.Referencia, c.ImagenUrl AS Archivo,
-                   p.MetodoEntrega, p.CostoEnvio + ISNULL((SELECT SUM(d.Cantidad * d.PrecioUnitario)
-                       FROM dbo.PedidoDetalle d WHERE d.PedidoId = p.PedidoId), 0) AS Total, c.SubidoEn
-            FROM dbo.Comprobantes c
-            JOIN dbo.Pedidos p ON p.PedidoId = c.PedidoId
-            WHERE c.ComprobanteId = @comprobanteId;
-            """;
-        using var db = new SqlConnection(conexion);
-        return await db.QuerySingleOrDefaultAsync<ComprobanteRevision>(sql, new { comprobanteId });
-    }
-
-    public async Task AprobarComprobanteAsync(int pedidoId, int administradorId)
+    public async Task AprobarPagoAsync(int pedidoId, int administradorId)
     {
         using var db = new SqlConnection(conexion);
         await db.ExecuteAsync("dbo.sp_AprobarPago", new { pedidoId, adminId = administradorId }, commandType: CommandType.StoredProcedure);
     }
 
-    public async Task RechazarComprobanteAsync(int pedidoId)
+    public async Task RechazarPedidoAsync(int pedidoId)
     {
         using var db = new SqlConnection(conexion);
         await db.ExecuteAsync("dbo.sp_CancelarPedido", new { pedidoId }, commandType: CommandType.StoredProcedure);
@@ -163,18 +151,222 @@ public sealed class CompraDA(string conexion) : ICompraDA
         await db.ExecuteAsync("dbo.sp_MarcarEntregado", new { pedidoId }, commandType: CommandType.StoredProcedure);
     }
 
+    public async Task<IEnumerable<VentaDiaria>> ListarVentasDiariasAsync(int dias)
+    {
+        const string sql = """
+            DECLARE @Hoy DATE = CONVERT(date, SYSUTCDATETIME());
+            DECLARE @Desde DATE = DATEADD(day, 1 - @Dias, @Hoy);
+            SELECT CONVERT(date, p.CreadoEn) AS Fecha, COUNT(*) AS Pedidos,
+                   SUM(p.CostoEnvio + COALESCE(detalle.Subtotal, 0)) AS Total
+            FROM dbo.Pedidos p
+            LEFT JOIN (
+                SELECT PedidoId, SUM(Cantidad * PrecioUnitario) AS Subtotal
+                FROM dbo.PedidoDetalle
+                GROUP BY PedidoId
+            ) detalle ON detalle.PedidoId = p.PedidoId
+            WHERE p.Estado IN ('Pagado', 'Entregado')
+              AND p.CreadoEn >= @Desde
+              AND p.CreadoEn < DATEADD(day, 1, @Hoy)
+            GROUP BY CONVERT(date, p.CreadoEn)
+            ORDER BY Fecha;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<VentaDiaria>(sql, new { dias });
+    }
+
+    public async Task<IEnumerable<VarianteStockBajo>> ListarVariantesStockBajoAsync(int limite)
+    {
+        const string sql = """
+            SELECT TOP (@limite) v.VarianteId, p.ProductoId, p.Nombre AS Producto,
+                   m.Nombre AS Marca, v.Talla, v.Color, v.Stock
+            FROM dbo.Variantes v
+            JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
+            JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
+            WHERE p.Activo = 1 AND v.Stock <= 2
+            ORDER BY v.Stock, p.Nombre, v.Talla, v.Color;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<VarianteStockBajo>(sql, new { limite });
+    }
+
+    public async Task<ResumenAdministrativo> ObtenerResumenAdministrativoAsync()
+    {
+        const string sql = """
+            SELECT
+                (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado IN ('Pendiente', 'EnRevision')) AS PagosPorVerificar,
+                (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pendiente') AS PedidosPendientes,
+                (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pagado') AS PedidosPagados,
+                (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pagado' AND EnviadoEn IS NULL) AS PedidosPorEnviar,
+                (SELECT COUNT(*) FROM dbo.Variantes v JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
+                 WHERE p.Activo = 1 AND v.Stock <= 2) AS VariantesStockBajo,
+                COALESCE((SELECT SUM(p.CostoEnvio + COALESCE(detalle.Subtotal, 0))
+                    FROM dbo.Pedidos p
+                    LEFT JOIN (
+                        SELECT PedidoId, SUM(Cantidad * PrecioUnitario) AS Subtotal
+                        FROM dbo.PedidoDetalle
+                        GROUP BY PedidoId
+                    ) detalle ON detalle.PedidoId = p.PedidoId
+                    WHERE p.Estado IN ('Pagado','Entregado')), 0) AS VentasAprobadas;
+            """;
+        using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_LiberarPedidosVencidos", commandType: CommandType.StoredProcedure);
+        return await db.QuerySingleAsync<ResumenAdministrativo>(sql);
+    }
+
+    public async Task<(IEnumerable<PedidoAdministrativo> Pedidos, int Total)> ListarPedidosAdministrativosAsync(
+        string? estado, string? metodoEntrega, DateTime? desde, DateTime? hasta, string? busqueda, int pagina, int cantidadPorPagina)
+    {
+        const string sql = """
+            SELECT COUNT(*)
+            FROM dbo.Pedidos p
+            WHERE (@estado IS NULL OR p.Estado = @estado)
+              AND (@metodoEntrega IS NULL OR p.MetodoEntrega = @metodoEntrega)
+              AND (@desde IS NULL OR p.CreadoEn >= @desde)
+              AND (@hasta IS NULL OR p.CreadoEn < DATEADD(day, 1, @hasta))
+              AND (@busqueda IS NULL OR p.NombreCliente LIKE '%' + @busqueda + '%'
+                   OR p.Telefono LIKE '%' + @busqueda + '%'
+                   OR p.NumeroGuia LIKE '%' + @busqueda + '%'
+                   OR CONVERT(varchar(20), p.PedidoId) LIKE '%' + @busqueda + '%');
+
+            SELECT p.PedidoId, p.Codigo, p.NombreCliente, p.Telefono, p.MetodoEntrega,
+                   COALESCE(z.Nombre, N'Por coordinar por WhatsApp') AS Zona,
+                   p.Direccion, p.CostoEnvio + COALESCE(detalle.Subtotal, 0) AS Total,
+                   p.Estado, p.CreadoEn, p.VenceEn, p.NumeroGuia, p.EnviadoEn,
+                   COALESCE(articulos.Articulos, N'') AS Articulos
+            FROM dbo.Pedidos p
+            LEFT JOIN dbo.ZonasEnvio z ON z.ZonaId = p.ZonaId
+            LEFT JOIN (
+                SELECT PedidoId, SUM(Cantidad * PrecioUnitario) AS Subtotal
+                FROM dbo.PedidoDetalle GROUP BY PedidoId
+            ) detalle ON detalle.PedidoId = p.PedidoId
+            OUTER APPLY (
+                SELECT STRING_AGG(CONVERT(nvarchar(max), CONCAT(prod.Nombre, N' · ', v.Talla, N' · ', v.Color, N' × ', d.Cantidad)), N'; ') AS Articulos
+                FROM dbo.PedidoDetalle d
+                JOIN dbo.Variantes v ON v.VarianteId = d.VarianteId
+                JOIN dbo.Productos prod ON prod.ProductoId = v.ProductoId
+                WHERE d.PedidoId = p.PedidoId
+            ) articulos
+            WHERE (@estado IS NULL OR p.Estado = @estado)
+              AND (@metodoEntrega IS NULL OR p.MetodoEntrega = @metodoEntrega)
+              AND (@desde IS NULL OR p.CreadoEn >= @desde)
+              AND (@hasta IS NULL OR p.CreadoEn < DATEADD(day, 1, @hasta))
+              AND (@busqueda IS NULL OR p.NombreCliente LIKE '%' + @busqueda + '%'
+                   OR p.Telefono LIKE '%' + @busqueda + '%'
+                   OR p.NumeroGuia LIKE '%' + @busqueda + '%'
+                   OR CONVERT(varchar(20), p.PedidoId) LIKE '%' + @busqueda + '%')
+            ORDER BY p.CreadoEn DESC, p.PedidoId DESC
+            OFFSET @desplazamiento ROWS FETCH NEXT @cantidadPorPagina ROWS ONLY;
+            """;
+        using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_LiberarPedidosVencidos", commandType: CommandType.StoredProcedure);
+        using var resultados = await db.QueryMultipleAsync(sql, new
+        {
+            estado,
+            metodoEntrega,
+            desde,
+            hasta,
+            busqueda,
+            desplazamiento = (pagina - 1) * cantidadPorPagina,
+            cantidadPorPagina
+        });
+        var total = await resultados.ReadSingleAsync<int>();
+        var pedidos = await resultados.ReadAsync<PedidoAdministrativo>();
+        return (pedidos, total);
+    }
+
+    public async Task<ReporteVentasResultado> ObtenerReporteVentasAsync(DateTime desde, DateTime hasta, int? marcaId)
+    {
+        const string sql = """
+            WITH Lineas AS (
+                SELECT CAST('Web' AS varchar(10)) AS Tipo, p.PedidoId AS DocumentoId, p.CreadoEn AS Fecha,
+                       prod.ProductoId, prod.Nombre AS Producto, m.MarcaId, m.Nombre AS Marca,
+                       d.Cantidad, d.PrecioUnitario
+                FROM dbo.Pedidos p
+                JOIN dbo.PedidoDetalle d ON d.PedidoId = p.PedidoId
+                JOIN dbo.Variantes v ON v.VarianteId = d.VarianteId
+                JOIN dbo.Productos prod ON prod.ProductoId = v.ProductoId
+                JOIN dbo.Marcas m ON m.MarcaId = prod.MarcaId
+                WHERE p.Estado IN ('Pagado', 'Entregado')
+                  AND p.CreadoEn >= @desde AND p.CreadoEn < DATEADD(day, 1, @hasta)
+                UNION ALL
+                SELECT CAST('Persona' AS varchar(10)), vp.VentaId, vp.Fecha,
+                       prod.ProductoId, prod.Nombre, m.MarcaId, m.Nombre,
+                       d.Cantidad, d.PrecioUnitario
+                FROM dbo.VentasPersona vp
+                JOIN dbo.VentaPersonaDetalle d ON d.VentaId = vp.VentaId
+                JOIN dbo.Variantes v ON v.VarianteId = d.VarianteId
+                JOIN dbo.Productos prod ON prod.ProductoId = v.ProductoId
+                JOIN dbo.Marcas m ON m.MarcaId = prod.MarcaId
+                WHERE vp.Fecha >= @desde AND vp.Fecha < DATEADD(day, 1, @hasta)
+            )
+            SELECT * INTO #LineasReporte
+            FROM Lineas
+            WHERE @marcaId IS NULL OR MarcaId = @marcaId;
+
+            SELECT COALESCE(SUM(Cantidad * PrecioUnitario), 0) AS TotalPrendas,
+                   COUNT(DISTINCT CONCAT(Tipo, N':', DocumentoId)) AS Transacciones,
+                   COALESCE(SUM(Cantidad), 0) AS UnidadesVendidas
+            FROM #LineasReporte;
+
+            SELECT CONVERT(date, Fecha) AS Fecha,
+                   COUNT(DISTINCT CONCAT(Tipo, N':', DocumentoId)) AS Pedidos,
+                   SUM(Cantidad * PrecioUnitario) AS Total
+            FROM #LineasReporte
+            GROUP BY CONVERT(date, Fecha)
+            ORDER BY Fecha;
+
+            SELECT TOP (10) Producto, Marca, SUM(Cantidad) AS Unidades,
+                   SUM(Cantidad * PrecioUnitario) AS Total
+            FROM #LineasReporte
+            GROUP BY ProductoId, Producto, Marca
+            ORDER BY Unidades DESC, Total DESC, Producto;
+            """;
+        using var db = new SqlConnection(conexion);
+        using var resultados = await db.QueryMultipleAsync(sql, new { desde = desde.Date, hasta = hasta.Date, marcaId });
+        var reporte = await resultados.ReadSingleAsync<ReporteVentasResultado>();
+        reporte.VentasDiarias = (await resultados.ReadAsync<VentaDiaria>()).ToList();
+        reporte.ProductosMasVendidos = (await resultados.ReadAsync<ProductoMasVendido>()).ToList();
+        return reporte;
+    }
+
+    public async Task<IEnumerable<AlertaOperativa>> ListarAlertasOperativasAsync()
+    {
+        const string sql = """
+            DECLARE @Ahora datetime2 = SYSUTCDATETIME();
+            WITH Alertas AS (
+                SELECT PedidoId, N'Reserva vence pronto' AS Tipo, NombreCliente, Estado, CreadoEn, VenceEn
+                FROM dbo.Pedidos
+                WHERE Estado = 'Pendiente' AND VenceEn > @Ahora AND VenceEn <= DATEADD(minute, 10, @Ahora)
+                UNION ALL
+                SELECT PedidoId, N'Pago sin procesar por más de 24 horas', NombreCliente, Estado, CreadoEn, VenceEn
+                FROM dbo.Pedidos
+                WHERE Estado IN ('Pendiente', 'EnRevision') AND CreadoEn <= DATEADD(hour, -24, @Ahora)
+                UNION ALL
+                SELECT PedidoId, N'Pedido pagado sin despachar por más de 24 horas', NombreCliente, Estado, CreadoEn, VenceEn
+                FROM dbo.Pedidos
+                WHERE Estado = 'Pagado' AND EnviadoEn IS NULL AND CreadoEn <= DATEADD(hour, -24, @Ahora)
+            )
+            SELECT TOP (50) PedidoId, Tipo, NombreCliente, Estado, CreadoEn, VenceEn
+            FROM Alertas
+            ORDER BY CASE WHEN Tipo = N'Reserva vence pronto' THEN 0 ELSE 1 END, CreadoEn;
+            """;
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<AlertaOperativa>(sql);
+    }
+
     public async Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo)
     {
         const string sql = """
             SELECT p.PedidoId, p.Codigo, p.NombreCliente, p.MetodoEntrega,
-                   z.Nombre AS Zona, p.Direccion, p.CostoEnvio, p.Estado, p.CreadoEn, p.VenceEn,
-                   p.NumeroGuia, p.EnviadoEn, p.EntregadoEn,
-                   CONVERT(bit, CASE WHEN EXISTS (SELECT 1 FROM dbo.Comprobantes c WHERE c.PedidoId = p.PedidoId) THEN 1 ELSE 0 END) AS TieneComprobante
+                   COALESCE(z.Nombre, N'Por coordinar por WhatsApp') AS Zona,
+                   p.Direccion, p.CostoEnvio, p.Estado, p.CreadoEn, p.VenceEn,
+                   p.NumeroGuia, p.EnviadoEn, p.EntregadoEn
             FROM dbo.Pedidos p
             LEFT JOIN dbo.ZonasEnvio z ON z.ZonaId = p.ZonaId
             WHERE p.Codigo = @codigo;
             """;
         using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_LiberarPedidosVencidos", commandType: CommandType.StoredProcedure);
         return await db.QuerySingleOrDefaultAsync<PedidoPublico>(sql, new { codigo });
     }
 

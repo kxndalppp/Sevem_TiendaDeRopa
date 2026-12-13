@@ -1,44 +1,155 @@
 @model IEnumerable<Abstracciones.ProductoCatalogo>
+@{
+    var productos = Model.ToList();
+    var marcaActual = ViewData["Marca"] as int?;
+    var busquedaActual = ViewData["Busqueda"] as string;
+    var ordenActual = ViewData["Orden"] as string ?? "recientes";
+}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sevem y rag3sh!t</title>
+    <title>Sevem × rag3sh!t | Tienda</title>
+    <meta name="description" content="Descubrí prendas vintage y streetwear de Sevem y rag3sh!t." />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
     <link href="/css/site.css" rel="stylesheet" />
 </head>
 <body>
-    <header>
-        <h1>Sevem × rag3sh!t</h1>
-        <nav>
-            <a href="/">Todo</a>
-            <a href="/?marca=1">Sevem</a>
-            <a href="/?marca=2">rag3sh!t</a>
-            <a asp-controller="Compra" asp-action="Carrito">Carrito</a>
+    <header class="store-header">
+        <p class="store-kicker">Vintage · Streetwear · Costa Rica</p>
+        <h1>Sevem <span>×</span> rag3sh!t</h1>
+        <nav aria-label="Filtrar por marca">
+            <a asp-action="Index" asp-route-q="@busquedaActual" asp-route-orden="@ordenActual" aria-current="@(marcaActual is null ? "page" : null)">Todo</a>
+            <a asp-action="Index" asp-route-marca="1" asp-route-q="@busquedaActual" asp-route-orden="@ordenActual" aria-current="@(marcaActual == 1 ? "page" : null)">Sevem</a>
+            <a asp-action="Index" asp-route-marca="2" asp-route-q="@busquedaActual" asp-route-orden="@ordenActual" aria-current="@(marcaActual == 2 ? "page" : null)">rag3sh!t</a>
+            <a asp-controller="Catalogo" asp-action="Ayuda">Ayuda</a>
+            <a asp-controller="Admin" asp-action="Login">Administración</a>
+            <a class="store-cart-link" asp-controller="Compra" asp-action="Carrito">Carrito</a>
         </nav>
     </header>
-    <main>
-        @if (ViewData["Error"] is string error)
+    @if (marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && ViewData["Error"] is null)
+    {
+        var sevemDestacado = productos.FirstOrDefault(p => p.Marca == "Sevem" && p.Destacado && !string.IsNullOrWhiteSpace(p.Imagen))
+            ?? productos.FirstOrDefault(p => p.Marca == "Sevem" && !string.IsNullOrWhiteSpace(p.Imagen));
+        var ragDestacado = productos.FirstOrDefault(p => p.Marca == "rag3sh!t" && p.Destacado && !string.IsNullOrWhiteSpace(p.Imagen))
+            ?? productos.FirstOrDefault(p => p.Marca == "rag3sh!t" && !string.IsNullOrWhiteSpace(p.Imagen));
+        <section class="brand-landing" aria-label="Explorá nuestras marcas">
+            <p class="brand-landing-kicker">Dos marcas. Una sola tienda.</p>
+            <h2>¿Qué va con vos?</h2>
+            <div class="brand-feature-grid">
+                <a class="brand-feature brand-feature-sevem" asp-action="Index" asp-route-marca="1">
+                    @if (sevemDestacado is not null) { <img src="@sevemDestacado.Imagen" alt="" loading="lazy" /> }
+                    <span class="brand-feature-shade"></span>
+                    <span class="brand-feature-copy"><span class="brand-feature-tag">Vintage / streetwear</span><strong>Sevem</strong><span>Prendas con historia, elegidas para una nueva vuelta.</span><span class="brand-feature-cta">Explorar Sevem <span aria-hidden="true">↗</span></span></span>
+                </a>
+                <a class="brand-feature brand-feature-rag" asp-action="Index" asp-route-marca="2">
+                    @if (ragDestacado is not null) { <img src="@ragDestacado.Imagen" alt="" loading="lazy" /> }
+                    <span class="brand-feature-shade"></span>
+                    <span class="brand-feature-copy"><span class="brand-feature-tag">Streetwear</span><strong>rag3sh!t</strong><span>Una selección para vestir sin pedir permiso.</span><span class="brand-feature-cta">Explorar rag3sh!t <span aria-hidden="true">↗</span></span></span>
+                </a>
+            </div>
+            <a class="brand-all-link" href="#catalogo">Ver todas las prendas <span aria-hidden="true">↓</span></a>
+        </section>
+    }
+    <section id="catalogo" class="catalog-tools" aria-label="Buscar y ordenar productos">
+        <form asp-action="Index" method="get" class="catalog-search-form">
+            @if (marcaActual.HasValue) { <input type="hidden" name="marca" value="@marcaActual.Value" /> }
+            <label for="catalog-search">Buscar prendas</label>
+            <div class="catalog-search-controls">
+                <input id="catalog-search" type="search" name="q" value="@busquedaActual" placeholder="Nombre o marca" maxlength="100" />
+                <label class="sort-label" for="catalog-sort">Ordenar</label>
+                <select id="catalog-sort" name="orden">
+                    <option value="recientes" selected="@(ordenActual == "recientes")">Más recientes</option>
+                    <option value="precio-menor" selected="@(ordenActual == "precio-menor")">Precio: menor a mayor</option>
+                    <option value="precio-mayor" selected="@(ordenActual == "precio-mayor")">Precio: mayor a menor</option>
+                </select>
+                <button type="submit">Aplicar</button>
+            </div>
+        </form>
+        @if (!string.IsNullOrWhiteSpace(busquedaActual))
         {
-            <p class="error">@error</p>
+            <p class="catalog-result-count">@productos.Count resultado(s) para “@busquedaActual”</p>
         }
-        @foreach (var p in Model)
+        else
         {
-            <article>
-                <div class="foto">
-                    @if (p.Imagen != null) { <img src="@p.Imagen" alt="@p.Nombre" /> }
-                    @if (p.Stock == 0) { <span>Agotado</span> }
+            <p class="catalog-result-count">@productos.Count prenda(s)</p>
+        }
+    </section>
+    @if (ViewData["Error"] is string error)
+    {
+        <main class="catalog-grid"><p class="error">@error</p></main>
+    }
+    else
+    {
+        var colecciones = productos
+            .GroupBy(producto => producto.Marca)
+            .OrderBy(grupo => grupo.Key == "Sevem" ? 0 : grupo.Key == "rag3sh!t" ? 1 : 2);
+        @foreach (var coleccion in colecciones)
+        {
+            var marcaId = coleccion.Key == "Sevem" ? 1 : coleccion.Key == "rag3sh!t" ? 2 : (int?)null;
+            <section class="brand-collection">
+                <header class="brand-collection-header">
+                    <div>
+                        <p class="catalog-brand">Colección</p>
+                        <h2>@coleccion.Key</h2>
+                    </div>
+                    @if (marcaId.HasValue)
+                    {
+                        <a asp-action="Index" asp-route-marca="@marcaId" class="brand-collection-link">Ver toda la colección ↗</a>
+                    }
+                </header>
+                <div class="catalog-grid">
+                    @foreach (var p in coleccion)
+                    {
+                        <article class="catalog-card">
+                            <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId" aria-label="Ver @p.Nombre">
+                                @if (!string.IsNullOrWhiteSpace(p.Imagen))
+                                {
+                                    <img src="@p.Imagen" alt="@p.Nombre" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span class="image-placeholder">@p.Marca</span>
+                                }
+                                @if (p.Destacado) { <span class="featured-badge">Destacado</span> }
+                                @if (p.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
+                            </a>
+                            <div class="catalog-card-details">
+                                <p class="catalog-brand">@p.Marca</p>
+                                <h3>@p.Nombre</h3>
+                                <p class="catalog-price">₡@p.Precio.ToString("N0")</p>
+                                @if (p.Stock > 0)
+                                {
+                                    <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId">Ver tallas y comprar</a>
+                                }
+                                else
+                                {
+                                    <span class="sold-out-label">Agotado por ahora</span>
+                                }
+                            </div>
+                        </article>
+                    }
                 </div>
-                <h2>@p.Nombre</h2>
-                <p>@p.Marca, ₡@p.Precio.ToString("N0")</p>
-                @if (p.Stock > 0)
-                {
-                    <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId">Ver tallas y comprar</a>
-                }
-            </article>
+            </section>
         }
-    </main>
-    @if (!Model.Any()) { <p class="vacio">Todavía no hay prendas. Agregá productos en la base de datos.</p> }
+    }
+    @if (productos.Count == 0 && ViewData["Error"] is null)
+    {
+        <section class="catalog-empty">
+            @if (!string.IsNullOrWhiteSpace(busquedaActual) || marcaActual.HasValue)
+            {
+                <h2>No encontramos prendas con esos filtros</h2>
+                <p>Probá con otro nombre o revisá todas las prendas.</p>
+                <a class="product-link" asp-action="Index">Ver todo</a>
+            }
+            else
+            {
+                <h2>Estamos preparando la tienda</h2>
+                <p>Pronto vas a encontrar prendas de Sevem y rag3sh!t.</p>
+            }
+        </section>
+    }
+    <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>

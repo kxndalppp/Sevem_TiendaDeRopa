@@ -1,0 +1,32 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    bool IsCurrent(string controller, string? action = null) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+        && (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase));
+}
+<aside class="admin-sidebar">
+    <a class="admin-sidebar-brand" asp-controller="Admin" asp-action="Panel">
+        <span class="admin-brand-mark">S×R</span>
+        <span>Sevem × rag3sh!t<small>ADMINISTRACIÓN</small></span>
+    </a>
+    <nav aria-label="Navegación de administración">
+        <a class="@(IsCurrent("Admin", "Panel") ? "active" : null)" asp-controller="Admin" asp-action="Panel"><span>▦</span> Resumen</a>
+        <a class="@(IsCurrent("Inventario") ? "active" : null)" asp-controller="Inventario" asp-action="Index"><span>▤</span> Inventario</a>
+        <a asp-controller="Inventario" asp-action="Crear"><span>＋</span> Agregar producto</a>
+        <a class="@(IsCurrent("Inventario", "VentaPresencial") ? "active" : null)" asp-controller="Inventario" asp-action="VentaPresencial"><span>＄</span> Venta presencial</a>
+        <a class="@(IsCurrent("Pedidos", "Index") ? "active" : null)" asp-controller="Pedidos" asp-action="Index"><span>▣</span> Pedidos</a>
+        <a class="@(IsCurrent("Admin", "Ventas") ? "active" : null)" asp-controller="Admin" asp-action="Ventas"><span>▥</span> Reporte de ventas</a>
+        <a class="@(IsCurrent("Pedidos", "Comprobantes") ? "active" : null)" asp-controller="Pedidos" asp-action="Comprobantes"><span>◷</span> Pagos y reservas</a>
+        <a class="@(IsCurrent("Pedidos", "Envios") ? "active" : null)" asp-controller="Pedidos" asp-action="Envios"><span>↗</span> Envíos</a>
+        <a class="@(IsCurrent("Inventario", "Historial") ? "active" : null)" asp-controller="Inventario" asp-action="Historial"><span>≡</span> Historial de stock</a>
+        <a class="@(IsCurrent("Admin", "Envios") ? "active" : null)" asp-controller="Admin" asp-action="Envios"><span>⌖</span> Tarifas de envío</a>
+    </nav>
+    <div class="admin-sidebar-bottom">
+        <a href="/"><span>↙</span> Ver tienda</a>
+        <form asp-controller="Admin" asp-action="CerrarSesion" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit"><span>⇥</span> Cerrar sesión</button>
+        </form>
+    </div>
+</aside>

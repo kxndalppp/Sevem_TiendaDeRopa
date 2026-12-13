@@ -1,0 +1,118 @@
+@model Web.Models.PedidosAdministrativosViewModel
+@{
+    string UrlPedidos(int pagina) => Url.Action("Index", new { Model.Estado, Model.MetodoEntrega, desde = Model.Desde?.ToString("yyyy-MM-dd"), hasta = Model.Hasta?.ToString("yyyy-MM-dd"), busqueda = Model.Busqueda, pagina }) ?? "/Pedidos";
+    var returnUrl = UrlPedidos(Model.Pagina);
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pedidos | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
+        <header class="admin-header"><p>Panel de administración</p><h1>Pedidos</h1></header>
+        <main class="inventory-content">
+            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+            <form class="order-filters" method="get">
+                <label>Estado<select name="estado">
+                    <option value="">Todos</option>
+                    @foreach (var estado in new[] { "Pendiente", "EnRevision", "Pagado", "Entregado", "Cancelado" })
+                    {
+                        <option value="@estado" selected="@(Model.Estado == estado)">@(estado == "EnRevision" ? "En revisión" : estado)</option>
+                    }
+                </select></label>
+                <label>Entrega<select name="metodoEntrega">
+                    <option value="">Todas</option>
+                    <option value="Correos" selected="@(Model.MetodoEntrega == "Correos")">Correos</option>
+                    <option value="UberFlash" selected="@(Model.MetodoEntrega == "UberFlash")">Uber Flash</option>
+                </select></label>
+                <label>Desde<input type="date" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></label>
+                <label>Hasta<input type="date" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></label>
+                <label>Buscar<input type="search" name="busqueda" value="@Model.Busqueda" placeholder="N.º, cliente, teléfono o guía" maxlength="100" /></label>
+                <button type="submit">Filtrar</button><a asp-action="Index">Limpiar</a>
+            </form>
+            <p class="order-count">@Model.TotalPedidos pedido(s) · página @Model.Pagina de @Model.TotalPaginas</p>
+            @if (Model.Pedidos.Count == 0)
+            {
+                <section class="history-table-wrap"><p class="empty-state">No hay pedidos con esos filtros.</p></section>
+            }
+            else
+            {
+                @foreach (var pedido in Model.Pedidos)
+                {
+                    <section class="shipping-order admin-order-card">
+                        <div class="shipping-order-details">
+                            <p class="admin-eyebrow">Pedido #@pedido.PedidoId · @pedido.CreadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                            <h2>@pedido.NombreCliente</h2>
+                            <p>Contacto: <a href="tel:@pedido.Telefono">@pedido.Telefono</a></p>
+                            <p>Estado: <strong>@(pedido.Estado == "EnRevision" ? "En revisión" : pedido.Estado)</strong> · @(pedido.MetodoEntrega == "Correos" ? "Correos de Costa Rica" : "Uber Flash") · @pedido.Zona</p>
+                            <p>Artículos: @pedido.Articulos</p>
+                            <p>Total: <strong>₡@pedido.Total.ToString("N0")</strong></p>
+                            @if (pedido.Estado == "Pendiente") { <p>Reserva vence: @pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p> }
+                            @if (!string.IsNullOrWhiteSpace(pedido.Direccion)) { <p>Dirección: @pedido.Direccion</p> }
+                            @if (!string.IsNullOrWhiteSpace(pedido.NumeroGuia)) { <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p> }
+                            <a class="tracking-link" href="@Url.Action("Confirmacion", "Compra", new { codigo = pedido.Codigo }, Context.Request.Scheme)" target="_blank" rel="noopener">Abrir seguimiento privado ↗</a>
+                            @if (pedido.Estado is "Pendiente" or "EnRevision")
+                            {
+                                <div class="receipt-actions">
+                                    <form asp-controller="Pedidos" asp-action="Aprobar" method="post" onsubmit="return confirm('¿Confirmás que verificaste el pago en SINPE?');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="pedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit">Aprobar pago</button>
+                                    </form>
+                                    <form asp-controller="Pedidos" asp-action="Rechazar" method="post" onsubmit="return confirm('Se cancelará el pedido y se liberará su stock. ¿Continuar?');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="pedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button class="danger-button" type="submit">Cancelar y liberar stock</button>
+                                    </form>
+                                </div>
+                            }
+                            else if (pedido.Estado == "Pagado" && pedido.EnviadoEn is null)
+                            {
+                                <form asp-controller="Pedidos" asp-action="RegistrarEnvio" method="post">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="PedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <label for="guia-@pedido.PedidoId">Número de guía / referencia de entrega</label>
+                                    <input id="guia-@pedido.PedidoId" name="NumeroGuia" maxlength="50" required />
+                                    <button type="submit">Registrar despacho</button>
+                                </form>
+                            }
+                            else if (pedido.Estado == "Pagado" && pedido.EnviadoEn is not null)
+                            {
+                                <p>Despachado: @pedido.EnviadoEn.Value.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                                <form asp-controller="Pedidos" asp-action="MarcarEntregado" method="post" onsubmit="return confirm('¿Confirmás que el pedido fue entregado?');">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="pedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit">Marcar como entregado</button>
+                                </form>
+                            }
+                            @if (pedido.Estado is "Pagado" or "Entregado")
+                            {
+                                var digitosTelefono = new string(pedido.Telefono.Where(char.IsDigit).ToArray());
+                                var telefonoWhatsApp = digitosTelefono.Length == 8 ? "506" + digitosTelefono
+                                    : digitosTelefono.Length == 11 && digitosTelefono.StartsWith("506", StringComparison.Ordinal) ? digitosTelefono
+                                    : null;
+                                var enlaceSeguimiento = Url.Action("Confirmacion", "Compra", new { codigo = pedido.Codigo }, Context.Request.Scheme);
+                                var mensajeCliente = pedido.Estado == "Entregado"
+                                    ? $"Hola {pedido.NombreCliente}, tu pedido #{pedido.PedidoId} figura como entregado. Gracias por comprar en Sevem × rag3sh!t. Seguimiento: {enlaceSeguimiento}"
+                                    : pedido.EnviadoEn is not null
+                                        ? $"Hola {pedido.NombreCliente}, tu pedido #{pedido.PedidoId} ya fue despachado por {(pedido.MetodoEntrega == "Correos" ? "Correos de Costa Rica" : "Uber Flash")}. Guía/referencia: {pedido.NumeroGuia}. Seguimiento: {enlaceSeguimiento}"
+                                        : $"Hola {pedido.NombreCliente}, confirmamos el pago de tu pedido #{pedido.PedidoId}. Estamos preparando tu pedido. Seguimiento: {enlaceSeguimiento}";
+                                @if (telefonoWhatsApp is not null)
+                                {
+                                    <a class="whatsapp-link admin-whatsapp-link" href="https://wa.me/@telefonoWhatsApp?text=@Uri.EscapeDataString(mensajeCliente)" target="_blank" rel="noopener">@(pedido.Estado == "Entregado" ? "Avisar entrega por WhatsApp" : pedido.EnviadoEn is not null ? "Avisar despacho por WhatsApp" : "Avisar pago aprobado por WhatsApp") ↗</a>
+                                }
+                            }
+                        </div>
+                    </section>
+                }
+                <nav class="pagination" aria-label="Paginación de pedidos">
+                    @if (Model.Pagina > 1) { <a href="@UrlPedidos(Model.Pagina - 1)">← Anterior</a> } else { <span></span> }
+                    @if (Model.Pagina < Model.TotalPaginas) { <a href="@UrlPedidos(Model.Pagina + 1)">Siguiente →</a> }
+                </nav>
+            }
+        </main>
+    </div>
+</body>
+</html>

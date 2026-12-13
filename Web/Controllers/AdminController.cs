@@ -7,11 +7,16 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Web.Models;
+using Web.Services;
 
 namespace Web.Controllers;
 
 [Authorize(Roles = "Admin")]
-public class AdminController(IAutenticacionAdminBL autenticacion, ICompraBL compra) : Controller
+public class AdminController(
+    IAutenticacionAdminBL autenticacion,
+    ICompraBL compra,
+    IInventarioBL inventario,
+    ActiveStorefrontTracker storefrontTracker) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
@@ -104,7 +109,56 @@ public class AdminController(IAutenticacionAdminBL autenticacion, ICompraBL comp
 
     [Authorize(Roles = "Admin")]
     [HttpGet]
-    public IActionResult Panel() => View();
+    public async Task<IActionResult> Panel()
+    {
+        var resumen = await compra.ObtenerResumenAdministrativoAsync();
+        var ventasTask = compra.ListarVentasDiariasAsync(7);
+        var stockTask = compra.ListarVariantesStockBajoAsync(10);
+        var reservasTask = compra.ListarPagosPendientesAsync();
+        var alertasTask = compra.ListarAlertasOperativasAsync();
+        await Task.WhenAll(ventasTask, stockTask, reservasTask, alertasTask);
+        var actividad = storefrontTracker.GetSnapshot(DateTimeOffset.UtcNow);
+
+        return View(new AdminDashboardViewModel
+        {
+            Resumen = resumen,
+            VisitantesActivos = actividad.Visitors,
+            CarritosActivos = actividad.Carts,
+            VentasSieteDias = (await ventasTask).ToList(),
+            AlertasStock = (await stockTask).ToList(),
+            ReservasActivas = (await reservasTask)
+                .Where(pedido => pedido.Estado == "Pendiente" && pedido.VenceEn > DateTime.UtcNow)
+                .ToList(),
+            AlertasOperativas = (await alertasTask).ToList()
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Ventas(DateTime? desde, DateTime? hasta, int? marcaId)
+    {
+        var hoy = DateTime.UtcNow.Date;
+        var fechaDesde = (desde ?? hoy.AddDays(-29)).Date;
+        var fechaHasta = (hasta ?? hoy).Date;
+        if (fechaDesde > fechaHasta || (fechaHasta - fechaDesde).TotalDays > 365)
+            return BadRequest("El rango debe ser válido y no puede superar 366 días.");
+
+        var marcas = (await inventario.ListarMarcasAsync()).ToList();
+        if (marcaId.HasValue && !marcas.Any(marca => marca.Id == marcaId.Value))
+            return BadRequest("La marca seleccionada no existe.");
+
+        var reporte = await compra.ObtenerReporteVentasAsync(fechaDesde, fechaHasta, marcaId);
+        return View(new ReporteVentasViewModel
+        {
+            Desde = fechaDesde,
+            Hasta = fechaHasta,
+            MarcaId = marcaId,
+            Marcas = marcas,
+            Reporte = reporte
+        });
+    }
+
+    [HttpGet]
+    public IActionResult LiveStats() => Json(storefrontTracker.GetSnapshot(DateTimeOffset.UtcNow));
 
     [HttpGet]
     public async Task<IActionResult> Envios() => View(new TarifasEnvioViewModel

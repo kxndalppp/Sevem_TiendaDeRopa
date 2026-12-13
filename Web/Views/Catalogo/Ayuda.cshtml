@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ayuda y contacto | Sevem × rag3sh!t</title>
+    <meta name="description" content="Consultá cómo reservar prendas, pagar por SINPE y recibir tu pedido." />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="help-page">
+    <header class="store-header help-header">
+        <p class="store-kicker">Comprá con confianza</p>
+        <h1>Ayuda y contacto</h1>
+        <nav><a href="/">Seguir comprando</a><a asp-controller="Compra" asp-action="Carrito">Carrito</a><a asp-controller="Admin" asp-action="Login">Administración</a></nav>
+    </header>
+    <main class="help-content">
+        <section class="help-section">
+            <h2>Preguntas frecuentes</h2>
+            <details><summary>¿Cómo compro una prenda?</summary><p>Elegí talla y color, agregá la prenda al carrito y completá el checkout con tus datos y zona de envío.</p></details>
+            <details><summary>¿Cómo funciona la reserva?</summary><p>Al confirmar el pedido, el stock se aparta durante 30 minutos. Dentro de ese plazo enviá por WhatsApp el comprobante SINPE, adjuntando la imagen en el chat.</p></details>
+            <details><summary>¿Cómo pago con SINPE Móvil?</summary><p>Después de confirmar el pedido, cargá la referencia y una imagen JPG, PNG o WebP desde la confirmación. El pago queda en revisión hasta aprobación manual.</p></details>
+            <details><summary>¿Qué pasa si no subo comprobante?</summary><p>El apartado vence después de 30 minutos y el stock vuelve a estar disponible.</p></details>
+            <details><summary>¿Qué métodos de entrega ofrecen?</summary><p>La tienda permite Correos de Costa Rica y Uber Flash según la zona y tarifa configuradas por la administración.</p></details>
+            <details><summary>¿Cómo sigo mi pedido?</summary><p>Usá el enlace privado de confirmación que recibiste al crear el pedido. La página muestra el estado, el número de guía y la fecha de entrega cuando estén disponibles.</p></details>
+        </section>
+        <section class="help-section help-contact">
+            <h2>Contacto</h2>
+            @if (ViewData["WhatsApp"] is string whatsapp && !string.IsNullOrWhiteSpace(whatsapp))
+            {
+                <p><strong>WhatsApp:</strong> <a href="https://wa.me/@whatsapp" target="_blank" rel="noopener">@whatsapp</a></p>
+            }
+            @if (ViewData["Correo"] is string correo && !string.IsNullOrWhiteSpace(correo))
+            {
+                <p><strong>Correo:</strong> <a href="mailto:@correo">@correo</a></p>
+            }
+            @if (ViewData["WhatsApp"] is null && ViewData["Correo"] is null)
+            {
+                <p>Los datos de contacto se publicarán pronto.</p>
+            }
+        </section>
+    </main>
+    <script src="/js/visitor-heartbeat.js" defer></script>
+</body>
+</html>

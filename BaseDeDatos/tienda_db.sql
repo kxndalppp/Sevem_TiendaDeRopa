@@ -140,18 +140,3 @@ BEGIN
 END
 GO
 
-CREATE PROCEDURE dbo.sp_RegistrarComprobante
-    @Codigo UNIQUEIDENTIFIER, @Referencia VARCHAR(50), @ImagenUrl NVARCHAR(400)
-AS
-BEGIN
-    SET NOCOUNT ON; SET XACT_ABORT ON;
-    BEGIN TRAN;
-    UPDATE dbo.Pedidos SET Estado = 'EnRevision'
-    WHERE Codigo = @Codigo AND Estado = 'Pendiente' AND VenceEn >= SYSUTCDATETIME();
-    IF @@ROWCOUNT = 0 THROW 50003, 'El pedido venció o no admite comprobante.', 1;
-
-    INSERT INTO dbo.Comprobantes (PedidoId, Referencia, ImagenUrl)
-    SELECT PedidoId, @Referencia, @ImagenUrl FROM dbo.Pedidos WHERE Codigo = @Codigo;
-    COMMIT;
-END
-GO

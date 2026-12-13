@@ -1,4 +1,10 @@
 @model Web.Models.ConfirmacionPedidoViewModel
+@{
+    var mensajeWhatsApp = $"Hola, quiero enviar el comprobante SINPE del pedido #{Model.Pedido.PedidoId}. Adjunto la imagen del comprobante.";
+    if (Model.Pedido.MetodoEntrega == "UberFlash")
+        mensajeWhatsApp += " También quiero coordinar la entrega por Uber Flash.";
+    var whatsappComprobante = Uri.EscapeDataString(mensajeWhatsApp);
+}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -18,7 +24,7 @@
                 "Pagado" => "Pago aprobado; preparando el envío",
                 "Entregado" => "Entregado",
                 "EnRevision" => "Pago en revisión",
-                "Pendiente" => "Pendiente de comprobante",
+                "Pendiente" => "Pendiente de pago",
                 _ => Model.Pedido.Estado
             };
         }
@@ -29,6 +35,12 @@
         }
         <p>Entrega: @Model.Pedido.MetodoEntrega · @Model.Pedido.Zona</p>
         <p>Guardá este enlace privado para consultar el estado de tu pedido. No lo compartas.</p>
+        @if (Model.Pedido.MetodoEntrega == "UberFlash" && Model.Pedido.Estado != "Cancelado")
+        {
+            <section class="whatsapp-notice">
+                <p>El envío por Uber Flash se coordina por WhatsApp; el costo no está incluido en el subtotal y se acuerda directamente.</p>
+            </section>
+        }
         @if (!string.IsNullOrWhiteSpace(Model.Pedido.NumeroGuia))
         {
             <section class="tracking-details">
@@ -52,28 +64,27 @@
         }
         <hr />
         <p>Subtotal: ₡@Model.Subtotal.ToString("N0")</p>
-        <p>Envío: ₡@Model.Pedido.CostoEnvio.ToString("N0")</p>
-        <p><strong>Total: ₡@((Model.Subtotal + Model.Pedido.CostoEnvio).ToString("N0"))</strong></p>
-        @if (Model.Pedido.Estado == "Pendiente" && !Model.Pedido.TieneComprobante)
+        @if (Model.Pedido.MetodoEntrega == "UberFlash")
         {
-            <section class="receipt-upload">
-                <h2>Subí tu comprobante SINPE</h2>
-                <p>La reserva vence a la hora indicada. Aceptamos imágenes JPG, PNG o WebP de hasta 5 MB.</p>
-                @if (TempData["Error"] is string error) { <p class="error">@error</p> }
-                <form asp-action="SubirComprobante" method="post" enctype="multipart/form-data">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="Codigo" value="@Model.Pedido.Codigo" />
-                    <label for="Referencia">Referencia SINPE</label>
-                    <input id="Referencia" name="Referencia" maxlength="50" required />
-                    <label for="Archivo">Imagen del comprobante</label>
-                    <input id="Archivo" name="Archivo" type="file" accept="image/jpeg,image/png,image/webp" required />
-                    <button type="submit">Enviar comprobante</button>
-                </form>
+            <p>Envío: por coordinar por WhatsApp</p>
+            <p><strong>Total de prendas: ₡@Model.Subtotal.ToString("N0") + envío por coordinar</strong></p>
+        }
+        else
+        {
+            <p>Envío: ₡@Model.Pedido.CostoEnvio.ToString("N0")</p>
+            <p><strong>Total: ₡@((Model.Subtotal + Model.Pedido.CostoEnvio).ToString("N0"))</strong></p>
+        }
+        @if (Model.Pedido.Estado == "Pendiente")
+        {
+            <section class="whatsapp-notice">
+                <h2>Enviá tu comprobante SINPE</h2>
+                <p>En WhatsApp, adjuntá manualmente la imagen del comprobante. La reserva vence a la hora indicada; después de ese plazo el stock se libera automáticamente.</p>
+                <a class="whatsapp-link" href="https://wa.me/50660704617?text=@whatsappComprobante" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
             </section>
         }
-        else if (Model.Pedido.Estado == "EnRevision" && Model.Pedido.TieneComprobante)
+        else if (Model.Pedido.Estado == "EnRevision")
         {
-            <p class="notice">Comprobante recibido. Tu pago está pendiente de revisión.</p>
+            <p class="notice">El pago de este pedido está pendiente de verificación.</p>
         }
         else if (TempData["Mensaje"] is string mensaje)
         {
@@ -85,5 +96,6 @@
         }
         <a class="admin-panel-link" href="/">Volver a la tienda</a>
     </main>
+    <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>
