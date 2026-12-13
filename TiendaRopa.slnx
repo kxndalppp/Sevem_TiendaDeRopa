@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Abstracciones/Abstracciones.csproj" />
+  <Project Path="AccesoADatos/AccesoADatos.csproj" />
+  <Project Path="LogicaDeNegocio/LogicaDeNegocio.csproj" />
+  <Project Path="Web/Web.csproj" />
+</Solution>

@@ -1,0 +1,39 @@
+@model IEnumerable<Abstracciones.ProductoCatalogo>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sevem y rag3sh!t</title>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body>
+    <header>
+        <h1>Sevem × rag3sh!t</h1>
+        <nav>
+            <a href="/">Todo</a>
+            <a href="/?marca=1">Sevem</a>
+            <a href="/?marca=2">rag3sh!t</a>
+        </nav>
+    </header>
+    <main>
+        @if (ViewData["Error"] is string error)
+        {
+            <p class="error">@error</p>
+        }
+        @foreach (var p in Model)
+        {
+            <article>
+                <div class="foto">
+                    @if (p.Imagen != null) { <img src="@p.Imagen" alt="@p.Nombre" /> }
+                    @if (p.Stock == 0) { <span>Agotado</span> }
+                </div>
+                <h2>@p.Nombre</h2>
+                <p>@p.Marca, ₡@p.Precio.ToString("N0")</p>
+            </article>
+        }
+    </main>
+    @if (!Model.Any()) { <p class="vacio">Todavía no hay prendas. Agregá productos en la base de datos.</p> }
+</body>
+</html>
