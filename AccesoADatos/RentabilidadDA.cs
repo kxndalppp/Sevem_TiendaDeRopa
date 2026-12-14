@@ -7,6 +7,33 @@ namespace AccesoADatos;
 
 public sealed class RentabilidadDA(string conexion) : IRentabilidadDA
 {
+    public async Task<long> GuardarGastoAsync(GastoNuevo gasto, int administradorId)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleAsync<long>("dbo.sp_GuardarGasto",
+            new { gasto.IntentoId, gasto.Fecha, gasto.Categoria, gasto.Descripcion, gasto.Monto, gasto.MovimientoCajaId, administradorId },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<bool> AnularGastoAsync(long gastoId, string motivo, int administradorId)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.ExecuteAsync("""
+            UPDATE dbo.GastosOperativos SET AnuladoEnUtc=SYSUTCDATETIME(), AnuladoPor=@administradorId, MotivoAnulacion=@motivo
+            WHERE GastoId=@gastoId AND AnuladoEnUtc IS NULL
+              AND EXISTS (SELECT 1 FROM dbo.Usuarios WHERE UsuarioId=@administradorId AND Rol='Admin')
+            """, new { gastoId, motivo, administradorId }) == 1;
+    }
+
+    public async Task<IEnumerable<GastoRegistrado>> GastosAsync(DateTime desde, DateTime hasta)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<GastoRegistrado>("""
+            SELECT GastoId,Fecha,Categoria,Descripcion,Monto,MovimientoCajaId,AdministradorId,AnuladoEnUtc,AnuladoPor,MotivoAnulacion
+            FROM dbo.GastosOperativos WHERE Fecha BETWEEN @desde AND @hasta ORDER BY Fecha DESC,GastoId DESC
+            """, new { desde, hasta });
+    }
+
     public async Task RegistrarCostoAsync(int productoId, decimal costo, int administradorId)
     {
         using var db = new SqlConnection(conexion);
@@ -67,12 +94,18 @@ public sealed class RentabilidadDA(string conexion) : IRentabilidadDA
                    COALESCE(SUM(v.Stock*p.Precio),0) ValorDeVenta
             FROM dbo.Variantes v JOIN dbo.Productos p ON p.ProductoId=v.ProductoId
             WHERE @marcaId IS NULL OR p.MarcaId=@marcaId;
-            """, new { desde, previoUtc, finUtc, marcaId });
+
+            SELECT COALESCE(SUM(CASE WHEN Fecha>=@desde THEN Monto ELSE 0 END),0) Actual,
+                   COALESCE(SUM(CASE WHEN Fecha<@desde THEN Monto ELSE 0 END),0) Anterior
+            FROM dbo.GastosOperativos WHERE Fecha BETWEEN @previo AND @hasta AND AnuladoEnUtc IS NULL;
+            """, new { desde, hasta, previo = previoUtc.Date, previoUtc, finUtc, marcaId });
         var filas = (await lector.ReadAsync<MetricasVenta>()).AsList();
         MetricasVenta Total(string periodo) => filas.SingleOrDefault(x => x.Grupo == periodo)
             ?? new() { Grupo = periodo, Nombre = periodo };
+        var inventario = await lector.ReadSingleAsync<ValorInventario>();
+        var gastos = await lector.ReadSingleAsync<(decimal Actual,decimal Anterior)>();
         return new(desde, hasta, Total("Actual"), Total("Anterior"),
             filas.Where(x => x.Grupo is not ("Actual" or "Anterior")).ToList(),
-            await lector.ReadSingleAsync<ValorInventario>());
+            inventario, marcaId is null ? gastos.Actual : null, marcaId is null ? gastos.Anterior : null);
     }
 }

@@ -30,10 +30,23 @@ public sealed record CambioValor(DateTime FechaUtc, decimal? Anterior, decimal N
 public sealed record HistorialProducto(decimal Precio, decimal? CostoAdquisicion,
     IReadOnlyList<CambioValor> Precios, IReadOnlyList<CambioValor> Costos);
 public sealed record ReporteRentabilidad(DateTime Desde, DateTime Hasta, MetricasVenta Total,
-    MetricasVenta PeriodoAnterior, IReadOnlyList<MetricasVenta> Desglose, ValorInventario InventarioActual);
+    MetricasVenta PeriodoAnterior, IReadOnlyList<MetricasVenta> Desglose, ValorInventario InventarioActual,
+    decimal? GastosOperativos, decimal? GastosAnteriores)
+{
+    public decimal? ResultadoOperativo => Total.GananciaBruta - GastosOperativos;
+    public decimal? ResultadoOperativoAnterior => PeriodoAnterior.GananciaBruta - GastosAnteriores;
+}
+
+public sealed record GastoNuevo(Guid IntentoId, DateTime Fecha, string Categoria, string Descripcion,
+    decimal Monto, long? MovimientoCajaId);
+public sealed record GastoRegistrado(long GastoId, DateTime Fecha, string Categoria, string Descripcion,
+    decimal Monto, long? MovimientoCajaId, int AdministradorId, DateTime? AnuladoEnUtc, int? AnuladoPor, string? MotivoAnulacion);
 
 public interface IRentabilidadDA
 {
+    Task<long> GuardarGastoAsync(GastoNuevo gasto, int administradorId);
+    Task<bool> AnularGastoAsync(long gastoId, string motivo, int administradorId);
+    Task<IEnumerable<GastoRegistrado>> GastosAsync(DateTime desde, DateTime hasta);
     Task RegistrarCostoAsync(int productoId, decimal costo, int administradorId);
     Task<HistorialProducto?> HistorialAsync(int productoId);
     Task<ReporteRentabilidad> ReporteAsync(DateTime desde, DateTime hasta, int? marcaId);
@@ -41,6 +54,9 @@ public interface IRentabilidadDA
 
 public interface IRentabilidadBL
 {
+    Task<long> GuardarGastoAsync(GastoNuevo gasto, int administradorId);
+    Task<bool> AnularGastoAsync(long gastoId, string motivo, int administradorId);
+    Task<IEnumerable<GastoRegistrado>> GastosAsync(DateTime desde, DateTime hasta);
     Task RegistrarCostoAsync(int productoId, decimal costo, int administradorId);
     Task<HistorialProducto?> HistorialAsync(int productoId);
     Task<ReporteRentabilidad> ReporteAsync(DateTime desde, DateTime hasta, int? marcaId);

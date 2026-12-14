@@ -46,6 +46,32 @@ public sealed class ReservasTests : IAsyncLifetime
         """);
 
     [Fact]
+    public async Task GastosSonIdempotentesYAnularNoModificaLaCaja()
+    {
+        var admin = await CrearAdmin();
+        var bl = new LogicaDeNegocio.RentabilidadBL(new RentabilidadDA(conexion));
+        var fecha = new DateTime(2025,12,15);
+        var movimiento = await db.ExecuteScalarAsync<long>("""
+            INSERT dbo.MovimientosCaja(FechaCaja,Tipo,Descripcion,Monto)
+            OUTPUT inserted.MovimientoCajaId VALUES (@fecha,'Egreso','Servicios',2500)
+            """, new { fecha });
+        var gasto = new Abstracciones.GastoNuevo(Guid.NewGuid(), fecha, "Local", "Servicios", 2500, movimiento);
+        Assert.Equal(0m, (await bl.ReporteAsync(fecha,fecha,null)).GastosOperativos);
+        var ids = await Task.WhenAll(bl.GuardarGastoAsync(gasto,admin), bl.GuardarGastoAsync(gasto,admin));
+        Assert.Equal(ids[0], ids[1]);
+        await Assert.ThrowsAsync<SqlException>(() => bl.GuardarGastoAsync(gasto with { Monto=3000 },admin));
+        await Assert.ThrowsAsync<SqlException>(() => bl.GuardarGastoAsync(gasto with { IntentoId=Guid.NewGuid() },admin));
+        Assert.Equal(-2500m, (await bl.ReporteAsync(fecha,fecha,null)).ResultadoOperativo);
+        Assert.Null((await bl.ReporteAsync(fecha,fecha,1)).ResultadoOperativo);
+        Assert.Equal(2500m, (await bl.ReporteAsync(fecha.AddDays(1),fecha.AddDays(1),null)).GastosAnteriores);
+        Assert.True(await bl.AnularGastoAsync(ids[0],"Corrección",admin));
+        Assert.False(await bl.AnularGastoAsync(ids[0],"Otra vez",admin));
+        Assert.Equal("Corrección", Assert.Single(await bl.GastosAsync(fecha,fecha)).MotivoAnulacion);
+        Assert.Equal(0m, (await bl.ReporteAsync(fecha,fecha,null)).GastosOperativos);
+        Assert.Equal(2500m, await db.QuerySingleAsync<decimal>("SELECT Monto FROM dbo.MovimientosCaja"));
+    }
+
+    [Fact]
     public async Task CostosSeConservanPorVentaYElDescuentoSeDistribuyePorMarca()
     {
         var bl = new LogicaDeNegocio.RentabilidadBL(new RentabilidadDA(conexion));

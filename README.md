@@ -191,3 +191,11 @@ Aplicá la migración 25 antes de actualizar la aplicación. Los siguientes endp
 - `GET /Rentabilidad/Historial?productoId=1` devuelve el precio y costo actuales y los últimos 100 cambios de cada uno.
 
 El costo queda fijado por línea al reservar o vender presencialmente. Las ventas web se contabilizan al aprobar el pago. El importe descuenta cupones proporcionalmente antes de filtrar por marca y excluye el envío. La ganancia bruta y el margen quedan en null si falta algún costo. Los datos históricos sin costo permanecen sin completar. Los grupos de marca, categoría, talla y producto emplean la clasificación actual del catálogo. Un pedido puede figurar en varios grupos. El ticket promedio global cuenta cada documento una vez. El inventario actual valora todas las unidades en stock, incluidas las de prendas desactivadas y borradores, sin contar reservas ya descontadas.
+
+### Gastos operativos
+
+La migración 26 incorpora gastos a nivel de tienda. El resultado operativo es la ganancia bruta de prendas menos los gastos registrados y vigentes. No considera impuestos ni otros rubros sin registrar. Al filtrar por marca se omiten gastos y resultado operativo porque no hay reglas para distribuirlos.
+
+- `POST /Rentabilidad/RegistrarGasto` recibe IntentoId (GUID reutilizado al reintentar), Fecha local, Categoria, Descripcion, Monto y MovimientoCajaId opcional. Si se indica un movimiento debe ser un egreso de igual fecha e importe sin otro gasto activo asociado. Registrar un gasto no mueve efectivo.
+- `GET /Rentabilidad/Gastos?desde=2026-01-01&hasta=2026-01-31` lista gastos y anulaciones.
+- `POST /Rentabilidad/AnularGasto` recibe gastoId y motivo. Conserva el registro, el responsable y la hora. No altera movimientos ni cierres de caja.

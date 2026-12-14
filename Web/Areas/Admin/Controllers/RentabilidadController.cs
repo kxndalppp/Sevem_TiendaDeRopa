@@ -24,6 +24,35 @@ public sealed class RentabilidadController(IRentabilidadBL rentabilidad, IInvent
     }
 
     [HttpGet]
+    public async Task<IActionResult> Gastos(DateTime desde, DateTime hasta)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        try { return Ok(await rentabilidad.GastosAsync(desde, hasta)); }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegistrarGasto([FromForm] GastoNuevo gasto)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var admin)) return Forbid();
+        try { return Ok(new { gastoId = await rentabilidad.GuardarGastoAsync(gasto, admin) }); }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+        catch (SqlException ex) when (ex.Number == 51100) { return Forbid(); }
+        catch (SqlException ex) when (ex.Number is 51103 or 51104) { return BadRequest("Revisá la fecha y el egreso de caja."); }
+        catch (SqlException ex) when (ex.Number is 51102 or 2601 or 2627) { return Conflict("El intento o egreso ya está registrado."); }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AnularGasto(long gastoId, string motivo)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var admin)) return Forbid();
+        try { return await rentabilidad.AnularGastoAsync(gastoId, motivo, admin) ? NoContent() : Conflict(); }
+        catch (ArgumentException ex) { return BadRequest(ex.Message); }
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Historial(int productoId)
     {
         if (productoId < 1) return BadRequest();
