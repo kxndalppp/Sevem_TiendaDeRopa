@@ -181,3 +181,13 @@ El servidor ofrece Brotli y Gzip para CSS, JavaScript y SVG. El HTML y las respu
 Los controladores administrativos están en `Web/Areas/Admin/Controllers`. El área Admin conserva las rutas anteriores (/Admin/Panel, /Inventario, /Pedidos, /Caja, /Promociones y /ContenidoAdmin) y reutiliza las vistas en Web/Views. Los enlaces entre áreas especifican el área de destino. Inventario usa modelos tipados para categorías, opciones de edición y variantes.
 
 El servicio `ExportadorReportes` genera los archivos Excel y PDF. La exportación de inventario obtiene las variantes de todas las prendas seleccionadas en una consulta, conservando el filtro por marca.
+
+### Rentabilidad administrativa en CRC
+
+Aplicá la migración 25 antes de actualizar la aplicación. Los siguientes endpoints requieren el rol Admin. Todas las escrituras usan POST con el token antifalsificación y la sesión del panel.
+
+- `GET /Rentabilidad?desde=2026-01-01&hasta=2026-01-31&marcaId=1` devuelve las métricas del período y del intervalo anterior de igual duración. Los filtros son opcionales. El límite es 366 días y el período predeterminado es de 30 días en Costa Rica.
+- `POST /Rentabilidad/Costo` recibe productoId y costo unitario en CRC. El cero es un costo explícito. El historial guarda el administrador y la fecha UTC del cambio.
+- `GET /Rentabilidad/Historial?productoId=1` devuelve el precio y costo actuales y los últimos 100 cambios de cada uno.
+
+El costo queda fijado por línea al reservar o vender presencialmente. Las ventas web se contabilizan al aprobar el pago. El importe descuenta cupones proporcionalmente antes de filtrar por marca y excluye el envío. La ganancia bruta y el margen quedan en null si falta algún costo. Los datos históricos sin costo permanecen sin completar. Los grupos de marca, categoría, talla y producto emplean la clasificación actual del catálogo. Un pedido puede figurar en varios grupos. El ticket promedio global cuenta cada documento una vez. El inventario actual valora todas las unidades en stock, incluidas las de prendas desactivadas y borradores, sin contar reservas ya descontadas.

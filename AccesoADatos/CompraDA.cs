@@ -363,48 +363,8 @@ public sealed class CompraDA(string conexion) : ICompraDA
     public async Task<ReporteVentasResultado> ObtenerReporteVentasAsync(DateTime desde, DateTime hasta, int? marcaId)
     {
         const string sql = """
-            WITH WebLineasBase AS (
-                SELECT p.PedidoId, DATEADD(hour,-6,COALESCE(p.PagadoEn,p.CreadoEn)) AS Fecha, p.Descuento,
-                       prod.ProductoId, prod.Nombre AS Producto, m.MarcaId, m.Nombre AS Marca,
-                       d.Cantidad, d.VarianteId,
-                       CONVERT(decimal(18,2), d.Cantidad * d.PrecioUnitario) AS ImporteBruto,
-                       SUM(d.Cantidad * d.PrecioUnitario) OVER (PARTITION BY p.PedidoId) AS Subtotal,
-                       ROW_NUMBER() OVER (PARTITION BY p.PedidoId ORDER BY d.VarianteId) AS NumeroLinea,
-                       COUNT(*) OVER (PARTITION BY p.PedidoId) AS CantidadLineas
-                FROM dbo.Pedidos p
-                JOIN dbo.PedidoDetalle d ON d.PedidoId = p.PedidoId
-                JOIN dbo.Variantes v ON v.VarianteId = d.VarianteId
-                JOIN dbo.Productos prod ON prod.ProductoId = v.ProductoId
-                JOIN dbo.Marcas m ON m.MarcaId = prod.MarcaId
-                WHERE p.Estado IN ('Pagado', 'Entregado')
-                  AND COALESCE(p.PagadoEn,p.CreadoEn) >= @desde AND COALESCE(p.PagadoEn,p.CreadoEn) < @fin
-            ), WebLineasProvisionales AS (
-                SELECT *, ROUND(ImporteBruto * (Subtotal - Descuento) / NULLIF(Subtotal, 0), 2) AS ImporteProvisional
-                FROM WebLineasBase
-            ), WebLineas AS (
-                SELECT CAST('Web' AS varchar(10)) AS Tipo, PedidoId AS DocumentoId, Fecha,
-                       ProductoId, Producto, MarcaId, Marca, Cantidad,
-                       CASE WHEN NumeroLinea = CantidadLineas THEN
-                           Subtotal - Descuento - COALESCE(SUM(CASE WHEN NumeroLinea < CantidadLineas THEN ImporteProvisional END)
-                               OVER (PARTITION BY PedidoId), 0)
-                           ELSE ImporteProvisional END AS Importe
-                FROM WebLineasProvisionales
-            ), Lineas AS (
-                SELECT Tipo, DocumentoId, Fecha, ProductoId, Producto, MarcaId, Marca, Cantidad, Importe
-                FROM WebLineas
-                UNION ALL
-                SELECT CAST('Persona' AS varchar(10)), vp.VentaId, DATEADD(hour,-6,vp.Fecha),
-                       prod.ProductoId, prod.Nombre, m.MarcaId, m.Nombre,
-                       d.Cantidad, CONVERT(decimal(18,2), d.Cantidad * d.PrecioUnitario)
-                FROM dbo.VentasPersona vp
-                JOIN dbo.VentaPersonaDetalle d ON d.VentaId = vp.VentaId
-                JOIN dbo.Variantes v ON v.VarianteId = d.VarianteId
-                JOIN dbo.Productos prod ON prod.ProductoId = v.ProductoId
-                JOIN dbo.Marcas m ON m.MarcaId = prod.MarcaId
-                WHERE vp.Fecha >= @desde AND vp.Fecha < @fin
-            )
             SELECT * INTO #LineasReporte
-            FROM Lineas
+            FROM dbo.fn_VentasPrendas(@desde, @fin)
             WHERE @marcaId IS NULL OR MarcaId = @marcaId;
 
             SELECT COALESCE(SUM(Importe), 0) AS TotalPrendas,

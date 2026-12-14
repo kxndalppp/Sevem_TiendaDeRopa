@@ -40,6 +40,68 @@ public sealed class ReservasTests : IAsyncLifetime
         Migraciones.Migrador.Ejecutar(conexion, true);
     }
 
+    private Task<int> CrearAdmin() => db.ExecuteScalarAsync<int>("""
+        INSERT dbo.Usuarios(Nombre,Correo,PasswordHash,Rol)
+        OUTPUT inserted.UsuarioId VALUES ('Prueba','admin@example.invalid','no-utilizable','Admin');
+        """);
+
+    [Fact]
+    public async Task CostosSeConservanPorVentaYElDescuentoSeDistribuyePorMarca()
+    {
+        var bl = new LogicaDeNegocio.RentabilidadBL(new RentabilidadDA(conexion));
+        var admin = await CrearAdmin();
+        await bl.RegistrarCostoAsync(1, 7000, admin);
+        await bl.RegistrarCostoAsync(1, 7000, admin);
+        await bl.RegistrarCostoAsync(2, 8000, admin);
+        await db.ExecuteAsync("INSERT dbo.Cupones(Codigo,Tipo,Valor,Activo) VALUES ('AHORRO','MontoFijo',1000,1)");
+        await compra.CrearPedidoAsync(Guid.NewGuid(), null, "Prueba", "88888888", null, "UberFlash",
+            "Coordinar", 0, "AHORRO", [(1,1),(2,1)]);
+        await bl.RegistrarCostoAsync(1, 10000, admin);
+        await compra.AprobarPagoAsync(await db.QuerySingleAsync<int>("SELECT PedidoId FROM dbo.Pedidos"), admin);
+        await new InventarioDA(conexion).RegistrarVentaPresencialAsync("Efectivo",
+            [new() { VarianteId=2, Cantidad=2 }]);
+        await db.ExecuteAsync("UPDATE dbo.Productos SET Precio=17000 WHERE ProductoId=2");
+        var hoy = DateTime.UtcNow.AddHours(-6).Date;
+        var reporte = await bl.ReporteAsync(hoy.AddDays(-1), hoy.AddDays(1), null);
+        Assert.Equal(56000m, reporte.Total.Ingresos);
+        Assert.Equal(31000m, reporte.Total.CostoRegistrado);
+        Assert.Equal(25000m, reporte.Total.GananciaBruta);
+        Assert.Equal(44.64m, reporte.Total.MargenPorcentaje);
+        Assert.Equal(28000m, reporte.Total.TicketPromedio);
+        Assert.Equal(16000m, reporte.InventarioActual.ValorAlCosto);
+        Assert.Equal(34000m, reporte.InventarioActual.ValorDeVenta);
+        Assert.Equal(56000m, reporte.Desglose.Where(f => f.Grupo == "Canal").Sum(f => f.Ingresos));
+        Assert.Equal(11555.56m, reporte.Desglose.Single(f => f.Grupo == "Marca" && f.Id == 1).Ingresos);
+        var marca = await bl.ReporteAsync(hoy.AddDays(-1), hoy.AddDays(1), 2);
+        Assert.Equal(44444.44m, marca.Total.Ingresos);
+        Assert.Equal(marca.Total.Ingresos, (await compra.ObtenerReporteVentasAsync(hoy.AddDays(-1), hoy.AddDays(1), 2)).TotalPrendas);
+        Assert.Equal(2, (await bl.HistorialAsync(1))!.Costos.Count);
+        Assert.Equal(15000m, Assert.Single((await bl.HistorialAsync(2))!.Precios).Anterior);
+    }
+
+    [Fact]
+    public async Task CostosDesconocidosNoSeContabilizanComoCero()
+    {
+        var bl = new LogicaDeNegocio.RentabilidadBL(new RentabilidadDA(conexion));
+        var admin = await CrearAdmin();
+        await Assert.ThrowsAsync<ArgumentException>(() => bl.RegistrarCostoAsync(1, -1, admin));
+        await Assert.ThrowsAsync<ArgumentException>(() => bl.RegistrarCostoAsync(1, 1.234m, admin));
+        await Assert.ThrowsAsync<SqlException>(() => bl.RegistrarCostoAsync(1, 1, admin+1));
+        await Comprar(Guid.NewGuid());
+        await compra.AprobarPagoAsync(await db.QuerySingleAsync<int>("SELECT PedidoId FROM dbo.Pedidos"), admin);
+        await bl.RegistrarCostoAsync(1, 4000, admin);
+        await db.ExecuteAsync("UPDATE dbo.Pedidos SET PagadoEn='2026-05-03T06:00:00'");
+        var dia = new DateTime(2026,5,3);
+        var actual = await bl.ReporteAsync(dia, dia, null);
+        Assert.Equal(1, actual.Total.UnidadesSinCosto);
+        Assert.Null(actual.Total.GananciaBruta);
+        Assert.Null(actual.Total.MargenPorcentaje);
+        Assert.Null(actual.InventarioActual.ValorAlCosto);
+        var siguiente = await bl.ReporteAsync(dia.AddDays(1), dia.AddDays(1), null);
+        Assert.Equal(12000m, siguiente.PeriodoAnterior.Ingresos);
+        Assert.Null(siguiente.Total.TicketPromedio);
+    }
+
     [Fact]
     public async Task ExportacionDeExistenciasIncluyeVariantesYRespetaMarca()
     {
