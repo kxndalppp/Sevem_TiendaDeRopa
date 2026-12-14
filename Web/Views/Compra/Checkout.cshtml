@@ -50,7 +50,7 @@
                 </ul>
             </details>
         }
-        <form asp-action="Checkout" method="post">
+        <form asp-action="Checkout" method="post" data-confirm="Al confirmar, reservaremos tus prendas durante 30 minutos para que completés el pago." data-accept="Confirmar pedido">
             <input asp-for="IntentoId" type="hidden" />
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="admin-validation"></div>

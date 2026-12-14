@@ -23,14 +23,12 @@
         </nav>
     </header>
     <main class="inventory-content">
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
         <section class="variant-list">
             <h2>Stock por talla y color</h2>
             @if (!variantes.Any()) { <p class="empty-state">Este producto todavía no tiene variantes.</p> }
             @foreach (var variante in variantes)
             {
-                <form class="variant-row" asp-action="AjustarStock" method="post">
+                <form class="variant-row" asp-action="AjustarStock" method="post" data-confirm="Vas a actualizar las existencias de la talla @variante.Talla, color @variante.Color." data-accept="Guardar stock">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ProductoId" value="@Model.Producto.ProductoId" />
                     <input type="hidden" name="VarianteId" value="@variante.VarianteId" />

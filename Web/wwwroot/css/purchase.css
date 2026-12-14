@@ -215,12 +215,9 @@ body.purchase-flow .order-confirmation .admin-panel-link{width:100%}
 @media(max-width:699px){
     body.cart-page .floating-whatsapp,
     body.checkout-flow .floating-whatsapp{bottom:calc(var(--flow-bar-h) + .75rem + env(safe-area-inset-bottom,0px))}
-    body.cart-page .store-toast,
-    body.checkout-flow .store-toast{bottom:calc(var(--flow-bar-h) + .75rem)}
 }
 @media(max-width:899px){
     body.cart-page .floating-whatsapp{bottom:calc(var(--flow-bar-h) + .75rem + env(safe-area-inset-bottom,0px))}
-    body.cart-page .store-toast{bottom:calc(var(--flow-bar-h) + .75rem)}
 }
 
 @media(prefers-reduced-motion:reduce){

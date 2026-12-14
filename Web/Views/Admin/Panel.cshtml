@@ -31,8 +31,6 @@
             <a class="dashboard-primary-action" asp-controller="Inventario" asp-action="Crear">＋ Agregar producto</a>
         </header>
         <main class="dashboard-content">
-            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
 
             <section class="dashboard-metrics" aria-label="Actividad en vivo y pedidos">
                 <article class="dashboard-metric live-metric">
@@ -134,7 +132,7 @@
                                     <tr>
                                         <td><strong>#@reserva.PedidoId</strong></td><td><span>@reserva.NombreCliente</span><small>@reserva.Telefono</small></td>
                                         <td>@reserva.MetodoEntrega · @reserva.Zona</td><td>₡@reserva.Total.ToString("N0")</td><td>@reserva.VenceEn.ToString("HH:mm 'UTC'")</td>
-                                        <td><form asp-controller="Pedidos" asp-action="Rechazar" method="post" onsubmit="return confirm('¿Cancelar el pedido #@reserva.PedidoId y liberar su stock?');">
+                                        <td><form asp-controller="Pedidos" asp-action="Rechazar" method="post" data-confirm="¿Cancelar el pedido #@reserva.PedidoId y liberar su stock?" data-accept="Cancelar pedido" data-danger>
                                             @Html.AntiForgeryToken()<input type="hidden" name="pedidoId" value="@reserva.PedidoId" /><button class="dashboard-cancel-button" type="submit">Cancelar reserva</button>
                                         </form></td>
                                     </tr>

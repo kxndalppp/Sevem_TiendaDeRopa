@@ -83,6 +83,15 @@ public sealed partial class ReservasTests
             }
             var clave = Guid.NewGuid().ToString("N") + "aA!3";
             const string correo = "admin@example.org";
+            await Enviar("/Compra/Agregar",producto,new() { ["varianteId"]="1", ["cantidad"]="1" },HttpStatusCode.Redirect);
+            var cesta = await cliente.GetStringAsync("/Compra/Carrito");
+            Assert.Single(Regex.Matches(cesta,"id=\"sv-confirm\"").Cast<Match>());
+            Assert.Contains("data-accept=\"Quitar del carrito\"",cesta);
+            Assert.Contains("data-kind=\"success\"",cesta);
+            Assert.Contains("Prenda agregada al carrito.",cesta);
+            Assert.DoesNotContain("Prenda agregada al carrito.",await cliente.GetStringAsync("/Compra/Carrito"));
+            await Enviar("/Compra/Quitar","/Compra/Carrito",new(){ ["varianteId"]="1" },HttpStatusCode.Redirect);
+            Assert.Contains("Prenda quitada del carrito.",await cliente.GetStringAsync("/Compra/Carrito"));
             using var retomar = await cliente.GetAsync("/Cuenta/RetomarCarrito");
             Assert.Equal(HttpStatusCode.Redirect,retomar.StatusCode);
             Assert.Contains("/Cuenta/Ingresar?returnUrl=/Cuenta/RetomarCarrito",
@@ -97,6 +106,9 @@ public sealed partial class ReservasTests
             Assert.Equal("image/png", Web.Services.ImagenSubida.Validar(etiqueta).Tipo);
             Assert.Contains("\"disponible\":true",await cliente.GetStringAsync("/Codigos/Consultar?codigo=SV0000000001"));
             Assert.Contains("href=\"/Inventario\"", panel);
+            Assert.Contains("id=\"sv-toasts\"",panel);
+            Assert.Contains("id=\"sv-confirm\"",panel);
+            Assert.DoesNotContain("return confirm(",panel);
             foreach (var ruta in new[] { "/Inventario", "/Inventario/Crear", "/Inventario/Editar/1",
                          "/Inventario/Variantes/1", "/Admin/Ventas", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones",
                          "/Admin/Clientes", "/Admin/Segmentos", "/Admin/Exportar?tipo=clientes&formato=xlsx" })

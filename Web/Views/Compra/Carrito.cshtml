@@ -36,8 +36,6 @@
                 <a class="flow-link" asp-controller="Cuenta" asp-action="Ingresar">Mi cuenta</a>
             }
         </div>
-        @if (TempData["Error"] is string error) { <p class="store-toast store-toast-error" role="alert">@error</p> }
-        @if (TempData["Mensaje"] is string mensaje) { <p class="store-toast" role="status" aria-live="polite">@mensaje</p> }
         @if (Model.Items.Count == 0)
         {
             <section class="cart-empty">
@@ -89,7 +87,7 @@
                                         </form>
                                     }
                                     <p class="line-total">₡@((item.Cantidad * item.Precio).ToString("N0"))</p>
-                                    <form asp-action="Quitar" method="post" class="line-remove-form">
+                                    <form asp-action="Quitar" method="post" class="line-remove-form" data-confirm="¿Querés quitar @item.Producto, talla @item.Talla y color @item.Color, de tu carrito?" data-accept="Quitar del carrito" data-danger>
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="varianteId" value="@item.VarianteId" />
                                         <button class="button-link line-remove" type="submit" aria-label="Quitar @item.Producto del carrito">Quitar</button>

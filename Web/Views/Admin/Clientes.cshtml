@@ -13,7 +13,6 @@
     <div class="admin-main">
         <header class="admin-header"><div><p>Clientes</p><h1>Gestión de clientes</h1></div></header>
         <main class="inventory-content">
-            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
             <section class="dashboard-metrics report-metrics" aria-label="Segmentos de clientes">
                 <article class="dashboard-metric"><span class="metric-label">Nuevos · 30 días</span><strong>@Model.ClientesNuevos</strong></article>
                 <article class="dashboard-metric"><span class="metric-label">Frecuentes · 12 meses</span><strong>@Model.ClientesFrecuentes</strong></article>

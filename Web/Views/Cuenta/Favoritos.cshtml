@@ -13,8 +13,6 @@
         <partial name="_NavegacionCuenta" />
         <p class="admin-eyebrow">Mi cuenta</p>
         <h1>Mis favoritos</h1>
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
         @if (Model.Productos.Count == 0)
         {
             <section class="catalog-empty">

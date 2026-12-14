@@ -20,8 +20,6 @@
         </nav>
     </header>
     <main class="inventory-content">
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
         @if (!Model.Any())
         {
             <section class="history-table-wrap"><p class="empty-state">No hay pedidos pendientes de verificar.</p></section>
@@ -50,12 +48,12 @@
                         }
                         <p>Verificá el comprobante recibido por WhatsApp antes de aprobar.</p>
                         <div class="receipt-actions">
-                            <form asp-action="Aprobar" method="post" onsubmit="return confirm('¿Confirmás que verificaste el pago en SINPE?');">
+                            <form asp-action="Aprobar" method="post" data-confirm="¿Confirmás que verificaste el pago en SINPE?" data-accept="Aprobar pago">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />
                                 <button type="submit">Aprobar pago</button>
                             </form>
-                            <form asp-action="Rechazar" method="post" onsubmit="return confirm('Se cancelará el pedido y se liberará su stock. ¿Continuar?');">
+                            <form asp-action="Rechazar" method="post" data-confirm="Se cancelará el pedido y se liberará su stock. ¿Continuar?" data-accept="Cancelar pedido" data-danger>
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />
                                 <button class="danger-button" type="submit">Cancelar pedido</button>

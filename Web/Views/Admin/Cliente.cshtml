@@ -13,10 +13,9 @@
     <div class="admin-main">
         <header class="admin-header"><div><p>Cliente #@Model.Cliente.UsuarioId</p><h1>@Model.Cliente.Nombre</h1></div><a class="dashboard-primary-action" asp-action="Clientes">← Todos los clientes</a></header>
         <main class="inventory-content">
-            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
             <section class="dashboard-panel customer-suspension-panel">
                 <p>Estado de cuenta: <strong>@(Model.Cliente.Suspendida ? "Suspendida" : "Activa")</strong></p>
-                <form asp-action="CambiarSuspensionCliente" method="post" onsubmit="return confirm('@(Model.Cliente.Suspendida ? "¿Reactivar esta cuenta?" : "¿Suspender el inicio de sesión de esta cuenta?")');">
+                <form asp-action="CambiarSuspensionCliente" method="post" data-confirm="@(Model.Cliente.Suspendida ? "¿Reactivar esta cuenta?" : "¿Suspender el inicio de sesión de esta cuenta?")" data-accept="@(Model.Cliente.Suspendida ? "Reactivar cuenta" : "Suspender cuenta")">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="usuarioId" value="@Model.Cliente.UsuarioId" />
                     <input type="hidden" name="suspendida" value="@(!Model.Cliente.Suspendida)" />

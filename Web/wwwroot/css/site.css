@@ -492,8 +492,6 @@ html { scroll-behavior:smooth; }
 .checkout-page { min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:0 1rem; }
 .checkout-page .storefront-nav, .checkout-page .storefront-footer { align-self:stretch; }
 .checkout-page .admin-card { width:min(100%,760px); margin:1.5rem auto; }
-.store-toast { position:fixed; right:1rem; bottom:1rem; z-index:60; max-width:min(420px,calc(100% - 2rem)); border:2px solid var(--negro); background:var(--amarillo); box-shadow:4px 4px 0 var(--negro); color:var(--negro); padding:.9rem 1.1rem; font-weight:700; animation:toast-enter .2s ease-out both; }
-.store-toast-error { background:#ffd5d5; }
 @keyframes toast-enter { from { opacity:0; transform:translateY(12px); } }
 
 body[data-theme="dark"] { background:#211C1B; color:#F3EFEA; --color-ivory:#211C1B; --color-charcoal:#F3EFEA; --color-surface:#302829; --color-muted:#C3B8B2; --color-border:#55494A; --azul:var(--color-ivory); --amarillo:#C8745B; --negro:#171313; --blanco:var(--color-surface); }
@@ -802,8 +800,6 @@ body[data-theme="dark"] .dashboard-panel a, body[data-theme="dark"] .dashboard-m
 .product-rating-form button, .variant-add-form button, .cart-quantity-form button, .receipt-upload button, .receipt-actions button, .shipping-order button { min-height:44px; }
 .customer-account-card { width:min(100%,760px); }
 .policy-content { overflow-wrap:anywhere; }
-.store-toast { border:1px solid var(--color-border); border-radius:12px; background:var(--color-burgundy); box-shadow:0 12px 32px #211c1b30; color:#fff; }
-.store-toast-error { background:#6E1029; color:#fff; }
 [data-reveal-pending], [data-revealed="true"] { transition:opacity .45s ease, transform .45s ease; }
 [data-reveal-pending] { opacity:0; transform:translateY(14px); }
 [data-revealed="true"] { opacity:1; transform:translateY(0); }

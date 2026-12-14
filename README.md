@@ -314,3 +314,9 @@ Cada cliente activo puede solicitar un aviso para una variante agotada de un pro
 La notificación identifica producto, talla y color. Se genera al pasar de cero a existencias positivas, incluso al liberar una reserva. Si el producto está oculto, la solicitud queda pendiente hasta que vuelva a estar publicado y activo con stock. Las cuentas suspendidas se omiten y se vuelven a evaluar en la próxima reposición o republicación. Al eliminar la cuenta se eliminan sus solicitudes.
 
 Para cancelar, enviar `POST /Compra/CancelarAvisoReposicion` con `varianteId`, sesión de cliente y token antifalsificación. Devuelve 204 al retirar la solicitud propia y 404 si no hay una pendiente para esa cuenta. El control visual queda pendiente. Los avisos se entregan en la sección de notificaciones de la cuenta, sin correo ni reserva automática.
+
+### Avisos y confirmaciones compartidas
+
+El Tag Helper de `body` incluye `_Feedback` una vez por documento. Usá `TempData["Mensaje"]` para éxitos, `TempData["Aviso"]` para información y `TempData["Error"]` para errores. Los mensajes se muestran como texto. Los éxitos se ocultan a los seis segundos y el temporizador se pausa con el puntero, el foco o la pestaña oculta. Los demás avisos se descartan manualmente. Desde JavaScript se puede emitir el evento `sevem:toast` en `document` con `detail.message` y `detail.kind` (`success`, `info` o `error`).
+
+Para confirmar una acción, agregá `data-confirm` con la explicación y `data-accept` con el nombre de la acción al formulario. Usá `data-danger` si es destructiva. El diálogo permite volver con Escape y conserva la validación del formulario. El checkout consulta `/Compra/Cotizar` antes de habilitar la confirmación. El servidor sigue validando la compra al crear el pedido.

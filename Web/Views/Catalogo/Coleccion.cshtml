@@ -32,8 +32,6 @@
                 </form>
             }
         }
-        @if (TempData["MensajeSuscripcion"] is string mensaje) { <p class="notice">@mensaje</p> }
-        @if (TempData["ErrorSuscripcion"] is string error) { <p class="error">@error</p> }
         <a asp-action="Index">Volver a la tienda</a>
     </header>
     <main class="catalog-grid">

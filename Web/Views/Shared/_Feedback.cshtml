@@ -1,0 +1,27 @@
+<link rel="stylesheet" href="~/css/feedback.css" asp-append-version="true" />
+<script src="~/js/feedback.js" asp-append-version="true" defer></script>
+<div id="sv-toasts" aria-label="Notificaciones" role="region">
+    @foreach (var key in new[] { "Error", "ErrorCalificacion", "ErrorSuscripcion", "Aviso", "Mensaje", "MensajeCalificacion", "MensajeSuscripcion" })
+    {
+        if (TempData[key] is string text && !string.IsNullOrWhiteSpace(text))
+        {
+            var kind = key.StartsWith("Error") ? "error" : key == "Aviso" ? "info" : "success";
+            <div class="sv-toast" data-kind="@kind" role="@(kind == "error" ? "alert" : "status")">@text</div>
+        }
+    }
+</div>
+<dialog id="sv-confirm" aria-labelledby="sv-title" aria-describedby="sv-description sv-context">
+    <div class="sv-panel">
+        <div class="sv-header">
+            <span class="sv-icon" aria-hidden="true"></span>
+            <button type="button" class="sv-dismiss" aria-label="Cerrar" data-close></button>
+        </div>
+        <h2 id="sv-title"></h2>
+        <p id="sv-description"></p>
+        <div id="sv-context" aria-live="polite" hidden></div>
+        <div class="sv-buttons">
+            <button type="button" data-close autofocus>Volver</button>
+            <button type="button" id="sv-accept"></button>
+        </div>
+    </div>
+</dialog>

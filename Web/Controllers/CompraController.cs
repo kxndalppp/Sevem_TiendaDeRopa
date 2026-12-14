@@ -187,8 +187,9 @@ public sealed class CompraController(
     public async Task<IActionResult> Quitar(int varianteId)
     {
         var carrito = await cesta.LeerAsync();
-        carrito.Remove(varianteId);
+        var quitada = carrito.Remove(varianteId);
         await cesta.GuardarAsync(carrito);
+        if (quitada) TempData["Mensaje"] = "Prenda quitada del carrito.";
         return RedirectToAction(nameof(Carrito));
     }
 
@@ -387,6 +388,7 @@ public sealed class CompraController(
                 }
             }
 
+            if (!pedido.Repetido) TempData["Mensaje"] = $"Pedido #{pedido.PedidoId} reservado. El pago está pendiente.";
             return RedirectToAction(nameof(Confirmacion), new { codigo = pedido.Codigo });
         }
         catch (SqlException ex) when (ex.Number is 50001 or 50002 or 50004 or 50010)

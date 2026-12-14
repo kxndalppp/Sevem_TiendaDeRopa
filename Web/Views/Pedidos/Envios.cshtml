@@ -21,8 +21,6 @@
         </nav>
     </header>
     <main class="inventory-content">
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
         @if (!Model.Any())
         {
             <section class="history-table-wrap"><p class="empty-state">No hay pedidos pagados pendientes de envío o entrega.</p></section>
@@ -44,7 +42,7 @@
                             <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p>
                             <p>Enviado: @enviadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
                             <a asp-area="" asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo" target="_blank" rel="noopener">Ver seguimiento del cliente</a>
-                            <form asp-action="MarcarEntregado" method="post" onsubmit="return confirm('¿Confirmás que el pedido fue entregado?');">
+                            <form asp-action="MarcarEntregado" method="post" data-confirm="¿Confirmás que el pedido fue entregado?" data-accept="Confirmar entrega">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />
                                 <button type="submit">Marcar como entregado</button>
@@ -53,7 +51,7 @@
                         else
                         {
                             <p>Estado: <strong>Pagado, pendiente de envío</strong></p>
-                            <form asp-action="RegistrarEnvio" method="post">
+                            <form asp-action="RegistrarEnvio" method="post" data-confirm="Verificá el número de guía. El pedido quedará marcado como enviado." data-accept="Registrar despacho">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="PedidoId" value="@pedido.PedidoId" />
                                 <label for="guia-@pedido.PedidoId">Número de guía</label>

@@ -17,8 +17,6 @@
     <div class="admin-main">
         <header class="admin-header"><p>Panel de administración</p><h1>Pedidos</h1></header>
         <main class="inventory-content">
-            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
             <form class="order-filters" method="get">
                 <label>Estado<select name="estado">
                     <option value="">Todos</option>
@@ -61,11 +59,11 @@
                             @if (pedido.Estado is "Pendiente" or "EnRevision")
                             {
                                 <div class="receipt-actions">
-                                    <form asp-controller="Pedidos" asp-action="Aprobar" method="post" onsubmit="return confirm('¿Confirmás que verificaste el pago en SINPE?');">
+                                    <form asp-controller="Pedidos" asp-action="Aprobar" method="post" data-confirm="¿Confirmás que verificaste el pago en SINPE?" data-accept="Aprobar pago">
                                         @Html.AntiForgeryToken()<input type="hidden" name="pedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
                                         <button type="submit">Aprobar pago</button>
                                     </form>
-                                    <form asp-controller="Pedidos" asp-action="Rechazar" method="post" onsubmit="return confirm('Se cancelará el pedido y se liberará su stock. ¿Continuar?');">
+                                    <form asp-controller="Pedidos" asp-action="Rechazar" method="post" data-confirm="Se cancelará el pedido y se liberará su stock. ¿Continuar?" data-accept="Cancelar pedido" data-danger>
                                         @Html.AntiForgeryToken()<input type="hidden" name="pedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
                                         <button class="danger-button" type="submit">Cancelar y liberar stock</button>
                                     </form>
@@ -73,7 +71,7 @@
                             }
                             else if (pedido.Estado == "Pagado" && pedido.EnviadoEn is null)
                             {
-                                <form asp-controller="Pedidos" asp-action="RegistrarEnvio" method="post">
+                                <form asp-controller="Pedidos" asp-action="RegistrarEnvio" method="post" data-confirm="Verificá el número de guía. El pedido quedará marcado como enviado." data-accept="Registrar despacho">
                                     @Html.AntiForgeryToken()<input type="hidden" name="PedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
                                     <label for="guia-@pedido.PedidoId">Número de guía / referencia de entrega</label>
                                     <input id="guia-@pedido.PedidoId" name="NumeroGuia" maxlength="50" required />
@@ -83,7 +81,7 @@
                             else if (pedido.Estado == "Pagado" && pedido.EnviadoEn is not null)
                             {
                                 <p>Despachado: @pedido.EnviadoEn.Value.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
-                                <form asp-controller="Pedidos" asp-action="MarcarEntregado" method="post" onsubmit="return confirm('¿Confirmás que el pedido fue entregado?');">
+                                <form asp-controller="Pedidos" asp-action="MarcarEntregado" method="post" data-confirm="¿Confirmás que el pedido fue entregado?" data-accept="Confirmar entrega">
                                     @Html.AntiForgeryToken()<input type="hidden" name="pedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
                                     <button type="submit">Marcar como entregado</button>
                                 </form>

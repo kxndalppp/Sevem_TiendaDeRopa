@@ -13,8 +13,6 @@
         <partial name="_NavegacionCuenta" />
         <p class="admin-eyebrow">Mi cuenta</p>
         <h1>Mis direcciones</h1>
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
         <p class="admin-help">Guardá hasta cinco direcciones con una etiqueta, como Casa o Trabajo. Una dirección guardada siempre será la predeterminada hasta que elijas otra. Cada pedido conserva la dirección usada al comprar.</p>
 
         @if (Model.Direcciones.Count > 0)
@@ -37,7 +35,7 @@
                                 <button type="submit">Usar como predeterminada</button>
                             </form>
                         }
-                        <form asp-action="EliminarDireccion" method="post" onsubmit="return confirm('¿Eliminar esta dirección guardada?');">
+                        <form asp-action="EliminarDireccion" method="post" data-confirm="¿Eliminar esta dirección guardada?" data-accept="Eliminar dirección" data-danger>
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="direccionId" value="@direccion.DireccionId" />
                             <button type="submit">Eliminar</button>

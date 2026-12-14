@@ -13,8 +13,6 @@
     <div class="admin-main">
         <header class="admin-header"><p>Ventas presenciales</p><h1>Cierre diario de caja</h1></header>
         <main class="dashboard-content">
-            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
             <form class="order-filters" method="get">
                 <label>Fecha de caja<input type="date" name="fecha" value="@Model.FechaCaja.ToString("yyyy-MM-dd")" required /></label>
                 <button type="submit">Consultar día</button>
@@ -39,7 +37,7 @@
                 {
                     <h2>Contar y cerrar</h2>
                     <p>Ingresá los montos reales contados o recibidos por SINPE. El sistema guarda esperado, contado y diferencia. Un cierre guardado no se puede editar ni repetir.</p>
-                    <form asp-action="Cerrar" method="post">
+                    <form asp-action="Cerrar" method="post" data-confirm="Revisá los montos antes de registrar el cierre de caja." data-accept="Cerrar caja">
                         @Html.AntiForgeryToken()
                         <div asp-validation-summary="All" class="admin-validation"></div>
                         <input asp-for="FechaCaja" type="hidden" />
@@ -55,7 +53,7 @@
                         <button type="submit">Guardar cierre del día</button>
                     </form>
                     <h2>Registrar ingreso o egreso</h2>
-                    <form asp-action="RegistrarMovimiento" method="post">
+                    <form asp-action="RegistrarMovimiento" method="post" data-confirm="Verificá el tipo de movimiento y el monto antes de registrarlo en caja." data-accept="Registrar movimiento">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="FechaCaja" value="@Model.FechaCaja.ToString("yyyy-MM-dd")" />
                         <label for="Tipo">Tipo</label>

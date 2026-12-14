@@ -16,7 +16,6 @@
         <a class="storefront-brand auth-logo" href="/"><img src="/img/hero/logo-sevem.png" alt="Sevem, volver a la tienda" /></a>
         <h1>Iniciar sesión</h1>
         <p class="auth-lead">Entrá para ver tus pedidos y comprar más rápido.</p>
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
         <form asp-action="Ingresar" method="post">
             @Html.AntiForgeryToken()
             <input asp-for="ReturnUrl" type="hidden" />

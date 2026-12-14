@@ -110,14 +110,6 @@
                     {
                         <p>Aún no hay calificaciones.</p>
                     }
-                    @if (TempData["MensajeCalificacion"] is string mensajeCalificacion)
-                    {
-                        <p class="notice">@mensajeCalificacion</p>
-                    }
-                    @if (TempData["ErrorCalificacion"] is string errorCalificacion)
-                    {
-                        <p class="error">@errorCalificacion</p>
-                    }
                     @if (Model.Calificacion.PuedeCalificar)
                     {
                         <form asp-controller="Cuenta" asp-action="CalificarProducto" method="post" enctype="multipart/form-data" class="product-rating-form">
@@ -188,8 +180,6 @@
                 {
                     <p class="product-description">@producto.Descripcion</p>
                 }
-                @if (TempData["Error"] is string error) { <p class="error">@error</p> }
-                @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
                 <h3 class="variant-heading">Elegí tu talla y color</h3>
                 <div class="product-variants">
                     @foreach (var variante in Model.Variantes)

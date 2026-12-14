@@ -321,7 +321,7 @@ public class AdminController(
     {
         if (!ModelState.IsValid)
         {
-            TempData["Mensaje"] = "La tarifa debe ser cero o mayor.";
+            TempData["Error"] = "La tarifa debe ser cero o mayor.";
             return RedirectToAction(nameof(Envios));
         }
 

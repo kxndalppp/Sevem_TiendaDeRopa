@@ -15,7 +15,6 @@
         <p class="admin-eyebrow">Panel privado</p>
         <h1>Tarifas de envío</h1>
         <p>Estas tarifas se aplican a Correos de Costa Rica. Uber Flash se coordina por WhatsApp y su costo se acuerda directamente.</p>
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
         @foreach (var zona in Model.Zonas)
         {
             <form asp-action="GuardarTarifa" method="post">

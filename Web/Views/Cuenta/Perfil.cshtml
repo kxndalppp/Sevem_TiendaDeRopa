@@ -13,7 +13,6 @@
         <partial name="_NavegacionCuenta" />
         <p class="admin-eyebrow">Mi cuenta</p>
         <h1>Mis datos</h1>
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
         <form asp-action="Perfil" method="post">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="admin-validation"></div>

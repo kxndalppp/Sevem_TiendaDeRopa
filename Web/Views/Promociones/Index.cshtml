@@ -13,8 +13,6 @@
     <div class="admin-main">
         <header class="admin-header"><p>Promociones</p><h1>Cupones de descuento</h1></header>
         <main class="dashboard-content">
-            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
             <section class="dashboard-panel">
                 <h2>Crear cupón</h2>
                 <p>Los cupones se aplican al subtotal de prendas de pedidos web, no al envío. Cada compra admite un solo cupón. Podés activar o desactivar códigos manualmente.</p>
@@ -60,7 +58,7 @@
                             </td>
                             <td>@(cupon.Activo ? "Activo" : "Inactivo")</td>
                             <td>@cupon.CreadoEnUtc.ToString("yyyy-MM-dd HH:mm 'UTC'")</td>
-                            <td><form asp-action="CambiarEstado" method="post">
+                            <td><form asp-action="CambiarEstado" method="post" data-confirm="El cambio se aplicará de inmediato al cupón @cupon.Codigo." data-accept="@(cupon.Activo ? "Desactivar cupón" : "Activar cupón")">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@cupon.CuponId" />
                                 <input type="hidden" name="activo" value="@(!cupon.Activo)" />

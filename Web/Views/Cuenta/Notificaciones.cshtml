@@ -13,7 +13,6 @@
         <partial name="_NavegacionCuenta" />
         <p class="admin-eyebrow">Mi cuenta</p>
         <h1>Historial de notificaciones</h1>
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
 
         @if (Model.Notificaciones.Count == 0)
         {

@@ -41,10 +41,6 @@
             <h1>Pedido recibido</h1>
             <p class="flow-count">Pedido #@Model.Pedido.PedidoId · @estadoVisible</p>
         </div>
-        @if (TempData["Aviso"] is string aviso)
-        {
-            <p class="notice">@aviso</p>
-        }
         @if (Model.Pedido.Estado == "Pendiente")
         {
             <section class="whatsapp-notice pay-step">
@@ -64,14 +60,6 @@
         else if (Model.Pedido.Estado == "EnRevision")
         {
             <p class="notice">El pago de este pedido está pendiente de verificación.</p>
-        }
-        else if (TempData["Mensaje"] is string mensaje)
-        {
-            <p class="notice">@mensaje</p>
-        }
-        else if (TempData["Error"] is string error)
-        {
-            <p class="error">@error</p>
         }
         @if (Model.Pedido.MetodoEntrega == "UberFlash" && Model.Pedido.Estado != "Cancelado")
         {

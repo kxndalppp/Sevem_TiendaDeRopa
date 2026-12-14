@@ -13,11 +13,9 @@
     <div class="admin-main">
         <header class="admin-header"><p>Inventario</p><h1>Venta presencial</h1></header>
         <main class="inventory-content">
-            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
             <section class="in-person-sale-card">
                 <p>Registrá prendas vendidas en persona. El sistema usará los precios actuales, descontará el inventario en la misma transacción y guardará el movimiento en el historial.</p>
-                <form asp-action="VentaPresencial" method="post" id="in-person-sale-form">
+                <form asp-action="VentaPresencial" method="post" id="in-person-sale-form" data-confirm="Se registrará el pago y se descontarán las prendas del inventario." data-accept="Registrar venta">
                     <input type="hidden" asp-for="IntentoId" />
                     @Html.AntiForgeryToken()
                     <div asp-validation-summary="All" class="admin-validation"></div>

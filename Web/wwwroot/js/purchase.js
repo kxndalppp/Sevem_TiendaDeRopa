@@ -102,8 +102,10 @@
             try {
                 await navigator.clipboard.writeText(window.location.href);
                 button.textContent = "Enlace copiado";
+                document.dispatchEvent(new CustomEvent("sevem:toast", { detail: { kind: "success", message: "Enlace copiado." } }));
             } catch {
                 button.textContent = "No se pudo copiar";
+                document.dispatchEvent(new CustomEvent("sevem:toast", { detail: { kind: "error", message: "No se pudo copiar el enlace. Copialo desde la barra de direcciones." } }));
             }
             window.setTimeout(() => { button.textContent = original; }, reduceMotion ? 1500 : 2000);
         });

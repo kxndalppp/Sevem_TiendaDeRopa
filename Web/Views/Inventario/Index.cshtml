@@ -22,8 +22,6 @@
         </nav>
     </header>
     <main class="inventory-content">
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
-        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
         <form class="order-filters inventory-filters" method="get">
             <label>Buscar<input type="search" name="busqueda" value="@Model.Busqueda" placeholder="Producto o categoría" maxlength="100" /></label>
             <label>Marca<select name="marcaId"><option value="">Todas</option>
@@ -81,14 +79,14 @@
                             <td class="inventory-actions">
                                 <a asp-action="Editar" asp-route-id="@producto.ProductoId">Editar</a>
                                 <a asp-action="Variantes" asp-route-id="@producto.ProductoId">Variantes / stock</a>
-                                <form asp-action="Duplicar" method="post" onsubmit="return confirm('Se creará una copia como borrador, con las variantes sin stock. ¿Continuar?');">
+                                <form asp-action="Duplicar" method="post" data-confirm="Se creará una copia como borrador, con las variantes sin stock. ¿Continuar?" data-accept="Crear borrador">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@producto.ProductoId" />
                                     <button class="button-link" type="submit">Duplicar</button>
                                 </form>
                                 @if (producto.Activo)
                                 {
-                                    <form asp-action="Desactivar" method="post" onsubmit="return confirm('¿Desactivar este producto? Se conservarán su historial y pedidos.');">
+                                    <form asp-action="Desactivar" method="post" data-confirm="¿Desactivar este producto? Se conservarán su historial y pedidos." data-accept="Desactivar producto" data-danger>
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@producto.ProductoId" />
                                         <button class="button-link danger" type="submit">Desactivar</button>
@@ -96,7 +94,7 @@
                                 }
                                 else
                                 {
-                                    <form asp-action="Reactivar" method="post" onsubmit="return confirm('¿Reactivar este producto? Si estaba publicado, volverá a mostrarse en la tienda.');">
+                                    <form asp-action="Reactivar" method="post" data-confirm="¿Reactivar este producto? Si estaba publicado, volverá a mostrarse en la tienda." data-accept="Reactivar producto">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@producto.ProductoId" />
                                         <button class="button-link" type="submit">Reactivar</button>

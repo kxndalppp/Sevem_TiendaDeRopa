@@ -138,18 +138,24 @@
     document.querySelectorAll('form').forEach(form => {
         form.addEventListener('submit', event => {
             if (!form.checkValidity()) return;
-            const submit = form.querySelector('[type="submit"]');
-            if (!(submit instanceof HTMLButtonElement) || submit.disabled) return;
+            const submit = event.submitter ?? form.querySelector('[type="submit"]');
+            if (!(submit instanceof HTMLButtonElement) || submit.disabled || submit.id === "checkout-submit" || submit.name) return;
             submit.disabled = true;
             submit.dataset.loadingLabel = submit.textContent?.trim() || 'Guardar';
             submit.classList.add('is-loading');
             submit.setAttribute('aria-busy', 'true');
             submit.textContent = 'Procesando…';
-        }, { once: true });
+        });
     });
 
-    document.querySelectorAll('.store-toast').forEach(toast => {
-        window.setTimeout(() => toast.remove(), 5000);
+    window.addEventListener("pageshow", event => {
+        if (!event.persisted) return;
+        document.querySelectorAll("button[data-loading-label]").forEach(button => {
+            button.textContent = button.dataset.loadingLabel;
+            button.removeAttribute("aria-busy");
+            button.classList.remove("is-loading");
+            button.disabled = false;
+        });
     });
 })();
 

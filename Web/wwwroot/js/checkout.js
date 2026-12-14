@@ -24,7 +24,7 @@ const cantonSelect = document.getElementById("Canton");
 const districtSelect = document.getElementById("Distrito");
 const otherAddressDetails = document.getElementById("OtrasSenas");
 const formError = document.getElementById("checkout-form-error");
-const form = checkoutScript.closest("body")?.querySelector("form");
+const form = document.getElementById("checkout-submit")?.form;
 const submitButton = document.getElementById("checkout-submit");
 
 if (!(zoneContainer instanceof HTMLElement)
