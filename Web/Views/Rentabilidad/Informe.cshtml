@@ -57,6 +57,47 @@
                     </article>
                 }
             </section>
+            <section class="dashboard-metrics report-metrics">
+                <article class="dashboard-metric">
+                    <span class="metric-label">Pedidos web pagados</span>
+                    <strong>@(Model.PorcentajePagado is decimal tasa ? $"{tasa:N1} %" : "Sin pedidos")</strong>
+                    <small>@Model.PagadosWeb de @Model.PedidosWeb creados en el período</small>
+                </article>
+                <article class="dashboard-metric">
+                    <span class="metric-label">Ticket promedio</span>
+                    <strong>@Monto(Model.Total.TicketPromedio)</strong>
+                    <small>Por transacción · Solo prendas del filtro</small>
+                </article>
+                <article class="dashboard-metric">
+                    <span class="metric-label">Mejor día por ingresos</span>
+                    @if (Model.Dias.MaxBy(d => d.Ingresos) is { } mejor)
+                    {
+                        <strong>@mejor.Fecha.ToString("dd/MM/yyyy")</strong>
+                        <small>@Monto(mejor.Ingresos) · @mejor.Unidades unidades</small>
+                    }
+                    else { <strong>Sin ventas</strong> }
+                </article>
+            </section>
+            @if (Model.Dias.Count > 0)
+            {
+                var maximo = Math.Max(1m,Model.Dias.Max(d => d.Ingresos));
+                <details class="dashboard-panel">
+                    <summary>Ingresos por día · @Model.Dias.Count días con ventas</summary>
+                    @foreach (var dia in Model.Dias)
+                    {
+                        <p>@dia.Fecha.ToString("dd/MM/yyyy") · @dia.Unidades unidades · <b>@Monto(dia.Ingresos)</b></p>
+                        <meter aria-label="Ingresos frente al mejor día" max="100" value="@((100m*dia.Ingresos/maximo).ToString(System.Globalization.CultureInfo.InvariantCulture))" style="width:100%"></meter>
+                    }
+                </details>
+            }
+            <details class="dashboard-panel">
+                <summary>Productos con stock actual sin ventas en el período (@Model.SinVenta.Count)</summary>
+                @foreach (var producto in Model.SinVenta)
+                {
+                    <p><a href="/Inventario/Variantes/@producto.Id">@producto.Nombre</a> · @producto.Stock unidades</p>
+                }
+                @if (Model.SinVenta.Count == 0) { <p>No hay productos en este grupo.</p> }
+            </details>
             @if (Model.Total.UnidadesSinCosto > 0)
             {
                 <p class="ap-warning">Falta registrar el costo de @Model.Total.UnidadesSinCosto unidades vendidas. La ganancia y el margen quedan pendientes.</p>

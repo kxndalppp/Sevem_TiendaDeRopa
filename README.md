@@ -338,3 +338,11 @@ Gastos permite registrar y anular egresos con motivo. El registro del gasto no m
 En Inventario, Variantes ofrece las etiquetas de barras y QR. En Venta presencial, un lector que emule teclado puede ingresar el código y Enter. La cantidad se acumula hasta el menor entre 100 y la disponibilidad mostrada. SQL vuelve a verificar las existencias al confirmar.
 
 El carrito lateral consulta el estado de la sesión y los cambios de cantidad actualizan el contenido sin navegar. El checkout valida el cupón al aplicarlo y antes de confirmar. La página de reserva usa la hora del servidor para calcular el tiempo restante. Para habilitar la copia de SINPE configurá `Contacto__Sinpe` con los ocho dígitos de la cuenta de cobro. El monto de Uber Flash excluye el envío.
+
+### Beneficios de clientes y análisis comercial
+
+La migración 36 habilita /Beneficios. El saldo incluye el historial de pedidos web pagados o entregados de la cuenta. Cada ₡1 000 acumulados en prendas después de descuentos genera un punto. El envío queda fuera. Los niveles Plata y Oro se alcanzan con 100 y 250 puntos ganados.
+
+El canje está deshabilitado de forma predeterminada. Para activarlo, configurá Fidelidad__PremioPor100Puntos con el valor entero en colones del cupón de un solo uso. Solo sirve para el titular. Reintentar la misma operación devuelve el mismo código. El panel conserva los canjes como registros de solo lectura. La cuenta también permite administrar recordatorios del carrito y avisos de reposición.
+
+En /Rentabilidad/Informe el porcentaje pagado usa todos los pedidos web creados durante el período y su estado actual. Los ingresos diarios se asignan por fecha de venta o pago en Costa Rica. El listado sin ventas utiliza existencias actuales y respeta la marca seleccionada.

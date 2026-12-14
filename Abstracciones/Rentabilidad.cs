@@ -29,10 +29,17 @@ public sealed class ValorInventario
 public sealed record CambioValor(DateTime FechaUtc, decimal? Anterior, decimal Nuevo, int? AdministradorId);
 public sealed record HistorialProducto(decimal Precio, decimal? CostoAdquisicion,
     IReadOnlyList<CambioValor> Precios, IReadOnlyList<CambioValor> Costos);
+public sealed record DiaComercial(DateTime Fecha, long Unidades, decimal Ingresos);
+public sealed record ProductoSinVenta(int Id, string Nombre, long Stock);
 public sealed record ReporteRentabilidad(DateTime Desde, DateTime Hasta, MetricasVenta Total,
     MetricasVenta PeriodoAnterior, IReadOnlyList<MetricasVenta> Desglose, ValorInventario InventarioActual,
     decimal? GastosOperativos, decimal? GastosAnteriores)
 {
+    public long PedidosWeb { get; init; }
+    public long PagadosWeb { get; init; }
+    public decimal? PorcentajePagado => PedidosWeb == 0 ? null : 100m * PagadosWeb / PedidosWeb;
+    public IReadOnlyList<DiaComercial> Dias { get; init; } = [];
+    public IReadOnlyList<ProductoSinVenta> SinVenta { get; init; } = [];
     public decimal? ResultadoOperativo => Total.GananciaBruta - GastosOperativos;
     public decimal? ResultadoOperativoAnterior => PeriodoAnterior.GananciaBruta - GastosAnteriores;
 }

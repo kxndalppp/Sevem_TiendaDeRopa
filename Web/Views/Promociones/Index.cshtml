@@ -60,6 +60,12 @@
                                 <p>@cupon.Usos usos · @(cupon.ValidoHasta?.ToString("dd/MM/yyyy") is string fecha ? $"Válido hasta {fecha}" : "Sin vencimiento")</p>
                                 <small>Creado @cupon.CreadoEnUtc.ToString("dd/MM/yyyy HH:mm 'UTC'")</small>
                             </div>
+                            @if (cupon.EsCanje)
+                            {
+                                <span>Canje de puntos · Uso personal</span>
+                            }
+                            else
+                            {
                             <div class="ap-actions">
                                 <button type="button" class="ap-secondary" data-ap-open="edit-@cupon.CuponId">Editar</button>
                                 <button type="button" class="ap-secondary" data-ap-open="rules-@cupon.CuponId">Reglas</button>
@@ -96,6 +102,7 @@
                                     <button type="submit">Guardar reglas</button>
                                 </form>
                             </dialog>
+                            }
                         </article>
                     }
                     </div>

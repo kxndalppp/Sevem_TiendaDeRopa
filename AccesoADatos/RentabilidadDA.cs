@@ -68,7 +68,7 @@ public sealed class RentabilidadDA(string conexion) : IRentabilidadDA
         using var lector = await db.QueryMultipleAsync("""
             SELECT CASE WHEN Fecha < @desde THEN 'Anterior' ELSE 'Actual' END Periodo,
                    Tipo,DocumentoId,ProductoId,Producto,MarcaId,Marca,CategoriaId,Categoria,Talla,
-                   Cantidad,Importe,Costo
+                   Fecha,Cantidad,Importe,Costo
             INTO #ventas
             FROM dbo.fn_VentasPrendas(@previoUtc,@finUtc)
             WHERE @marcaId IS NULL OR MarcaId=@marcaId;
@@ -98,14 +98,36 @@ public sealed class RentabilidadDA(string conexion) : IRentabilidadDA
             SELECT COALESCE(SUM(CASE WHEN Fecha>=@desde THEN Monto ELSE 0 END),0) Actual,
                    COALESCE(SUM(CASE WHEN Fecha<@desde THEN Monto ELSE 0 END),0) Anterior
             FROM dbo.GastosOperativos WHERE Fecha BETWEEN @previo AND @hasta AND AnuladoEnUtc IS NULL;
-            """, new { desde, hasta, previo = previoUtc.Date, previoUtc, finUtc, marcaId });
+
+            SELECT COUNT_BIG(*),COUNT_BIG(CASE WHEN p.Estado IN ('Pagado','Entregado') THEN 1 END)
+            FROM dbo.Pedidos p WHERE p.CreadoEn>=@inicioUtc AND p.CreadoEn<@finUtc
+              AND (@marcaId IS NULL OR EXISTS (
+                SELECT 1 FROM dbo.PedidoDetalle d JOIN dbo.Variantes v ON v.VarianteId=d.VarianteId
+                JOIN dbo.Productos pr ON pr.ProductoId=v.ProductoId
+                WHERE d.PedidoId=p.PedidoId AND pr.MarcaId=@marcaId));
+
+            SELECT Fecha,SUM(CONVERT(bigint,Cantidad)) Unidades,SUM(Importe) Ingresos
+            FROM #ventas WHERE Periodo='Actual' GROUP BY Fecha ORDER BY Fecha DESC;
+
+            SELECT p.ProductoId Id,p.Nombre,SUM(CONVERT(bigint,v.Stock)) Stock
+            FROM dbo.Productos p JOIN dbo.Variantes v ON v.ProductoId=p.ProductoId
+            WHERE (@marcaId IS NULL OR p.MarcaId=@marcaId) AND v.Stock>0
+              AND NOT EXISTS (SELECT 1 FROM #ventas s WHERE s.Periodo='Actual' AND s.ProductoId=p.ProductoId)
+            GROUP BY p.ProductoId,p.Nombre ORDER BY Stock DESC,p.Nombre,p.ProductoId;
+            """, new { desde, hasta, previo = previoUtc.Date, previoUtc, inicioUtc, finUtc, marcaId });
         var filas = (await lector.ReadAsync<MetricasVenta>()).AsList();
         MetricasVenta Total(string periodo) => filas.SingleOrDefault(x => x.Grupo == periodo)
             ?? new() { Grupo = periodo, Nombre = periodo };
         var inventario = await lector.ReadSingleAsync<ValorInventario>();
         var gastos = await lector.ReadSingleAsync<(decimal Actual,decimal Anterior)>();
+        var web = await lector.ReadSingleAsync<(long Pedidos,long Pagados)>();
         return new(desde, hasta, Total("Actual"), Total("Anterior"),
             filas.Where(x => x.Grupo is not ("Actual" or "Anterior")).ToList(),
-            inventario, marcaId is null ? gastos.Actual : null, marcaId is null ? gastos.Anterior : null);
+            inventario, marcaId is null ? gastos.Actual : null, marcaId is null ? gastos.Anterior : null)
+        {
+            PedidosWeb = web.Pedidos, PagadosWeb = web.Pagados,
+            Dias = (await lector.ReadAsync<DiaComercial>()).AsList(),
+            SinVenta = (await lector.ReadAsync<ProductoSinVenta>()).AsList()
+        };
     }
 }

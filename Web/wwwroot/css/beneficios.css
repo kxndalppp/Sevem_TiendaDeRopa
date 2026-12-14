@@ -1,0 +1,9 @@
+.benefits { overflow-wrap:anywhere; }
+.benefits .points { background:linear-gradient(120deg,#142639,#075748); color:#fff; display:grid; gap:10px; padding:24px; border-radius:16px; }
+.benefits .points strong { font-size:2rem; line-height:1.2; }
+.benefits progress { width:100%; accent-color:#80edc9; }
+.benefits p { line-height:1.55; }
+.benefits h2 { font-size:1.2rem; margin-top:22px; }
+.benefits .benefit-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:14px 0; border-top:1px solid var(--color-border); }
+.benefits .benefit-row button { width:auto; }
+.benefits code { user-select:all; }

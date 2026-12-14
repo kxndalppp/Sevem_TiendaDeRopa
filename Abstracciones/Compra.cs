@@ -176,6 +176,7 @@ public sealed record ReglasCupon(DateTime? ValidoHasta, int? LimiteUsos, int? Li
 
 public sealed class CuponDescuento
 {
+    public bool EsCanje { get; set; }
     public DateTime? ValidoHasta { get; set; }
     public int? LimiteUsos { get; set; }
     public int? LimitePorCliente { get; set; }

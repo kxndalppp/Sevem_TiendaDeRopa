@@ -90,7 +90,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
         using var db = new SqlConnection(conexion);
         return await db.QueryAsync<CuponDescuento>("""
             SELECT c.CuponId, Codigo, Tipo, Valor, Activo, CreadoEnUtc, ValidoHasta, LimiteUsos,
-                   LimitePorCliente, PrimeraCompra, Personalizado, DestinatarioId,
+                   LimitePorCliente, PrimeraCompra, Personalizado, DestinatarioId, EsCanje,
                    (SELECT COUNT_BIG(*) FROM dbo.Pedidos p WHERE p.CuponId=c.CuponId AND p.Estado<>'Cancelado'
                     AND (p.Estado<>'Pendiente' OR p.VenceEn>=SYSUTCDATETIME())) Usos
             FROM dbo.Cupones c ORDER BY CreadoEnUtc DESC, c.CuponId DESC;
@@ -122,7 +122,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
             UPDATE dbo.Cupones
             SET ValidoHasta=@ValidoHasta, LimiteUsos=@LimiteUsos, LimitePorCliente=@LimitePorCliente,
                 PrimeraCompra=@PrimeraCompra, Personalizado=IIF(@DestinatarioId IS NULL,0,1), DestinatarioId=@DestinatarioId
-            WHERE CuponId=@cuponId AND (@DestinatarioId IS NULL OR EXISTS
+            WHERE EsCanje=0 AND CuponId=@cuponId AND (@DestinatarioId IS NULL OR EXISTS
                 (SELECT 1 FROM dbo.Usuarios WITH(HOLDLOCK) WHERE UsuarioId=@DestinatarioId AND Rol='Cliente' AND Suspendida=0));
             """, new { cuponId, reglas.ValidoHasta, reglas.LimiteUsos, reglas.LimitePorCliente,
                 reglas.PrimeraCompra, reglas.DestinatarioId }) == 1;
@@ -147,7 +147,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
 
         var actualizados = await db.ExecuteAsync("""
             UPDATE dbo.Cupones SET Codigo = @Codigo, Tipo = @Tipo, Valor = @Valor
-            WHERE CuponId = @CuponId;
+            WHERE CuponId = @CuponId AND EsCanje=0;
             """, cupon, transaction);
         transaction.Commit();
         return actualizados > 0;
@@ -157,7 +157,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
     {
         using var db = new SqlConnection(conexion);
         return await db.ExecuteAsync(
-            "UPDATE dbo.Cupones SET Activo = @activo WHERE CuponId = @cuponId;",
+            "UPDATE dbo.Cupones SET Activo = @activo WHERE CuponId = @cuponId AND EsCanje=0;",
             new { cuponId, activo }) > 0;
     }
 

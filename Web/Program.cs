@@ -60,6 +60,7 @@ builder.Services.AddScoped<ICompraBL, CompraBL>();
 builder.Services.AddScoped<IAdministracionDA>(_ => new AdministracionDA(conexion));
 builder.Services.AddScoped<IAutenticacionAdminBL, AutenticacionAdminBL>();
 builder.Services.AddScoped<IPasswordHasher<CuentaAdministrador>, PasswordHasher<CuentaAdministrador>>();
+builder.Services.AddScoped<IFidelidadDA>(_ => new FidelidadDA(conexion));
 builder.Services.AddScoped<ICuentaClienteDA>(_ => new CuentaClienteDA(conexion));
 builder.Services.AddScoped<ICuentaClienteBL, CuentaClienteBL>();
 builder.Services.AddScoped<IPasswordHasher<CuentaCliente>, PasswordHasher<CuentaCliente>>();

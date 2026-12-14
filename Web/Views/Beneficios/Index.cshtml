@@ -1,0 +1,66 @@
+@model Abstracciones.BeneficiosCliente
+@{
+    var premio=(int)ViewData["Premio"]!;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Mis beneficios | Sevem</title>
+    <link href="/css/site.css" rel="stylesheet" />
+    <link href="/css/theme.css" rel="stylesheet" />
+    <link href="~/css/beneficios.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body class="admin-page">
+    <main class="admin-card customer-account-card benefits">
+        <partial name="_NavegacionCuenta" />
+        <h1>Mis beneficios</h1>
+        <section class="points">
+            <span>Nivel @Model.Saldo.Nivel</span>
+            <strong>@Model.Saldo.Disponibles puntos</strong>
+            <small>@Model.Saldo.Ganados acumulados · @Model.Saldo.Canjeados canjeados</small>
+            @if(Model.Saldo.Siguiente is long meta)
+            {
+                <progress max="@meta" value="@Model.Saldo.Ganados" aria-label="Progreso al próximo nivel"></progress>
+                <small>Te faltan @(meta-Model.Saldo.Ganados) puntos para el siguiente nivel.</small>
+            }
+        </section>
+        <p>Sumás 1 punto por cada ₡1 000 acumulados en prendas pagadas con tu cuenta en la tienda web. Se descuentan los cupones y se excluye el envío. Plata desde 100 puntos y Oro desde 250.</p>
+        @if(premio>0)
+        {
+            <form asp-action="Canjear" method="post" data-confirm="Usarás 100 puntos para obtener un cupón personal de ₡@premio.ToString("N0") de un solo uso. El saldo no utilizado del cupón no se acumula." data-accept="Canjear puntos">
+                <input name="intentoId" type="hidden" value="@Guid.NewGuid()" />
+                <input name="valor" type="hidden" value="@premio" />
+                <button type="submit" disabled="@(Model.Saldo.Disponibles<100)">Canjear 100 puntos por ₡@premio.ToString("N0")</button>
+            </form>
+        }
+        @if(Model.Premios.Count>0)
+        {
+            <h2>Mis cupones de puntos</h2>
+            @foreach(var bono in Model.Premios)
+            {
+                <div class="benefit-row"><code>@bono.Codigo</code><span>₡@bono.Valor.ToString("N0") · @(bono.Disponible ? "Disponible" : "No disponible")</span></div>
+            }
+        }
+        <h2>Recordatorio del carrito</h2>
+        <form asp-action="Recordatorio" method="post">
+            <p>Podés recibir un correo si tu carrito lleva 24 horas sin cambios. Tu preferencia actual es @(Model.Recordatorio ? "recibir avisos" : "no recibir avisos").</p>
+            @if(ViewData["Correo"] is not true){<small>El envío de estos correos está desactivado en la tienda.</small>}
+            <input type="hidden" name="habilitar" value="@(Model.Recordatorio ? "false" : "true")" />
+            <button type="submit">@(Model.Recordatorio ? "Dejar de recibir correos" : "Autorizar recordatorio por correo")</button>
+        </form>
+        <h2>Avisos de reposición</h2>
+        @if(Model.Esperas.Count==0){<p>No tenés avisos pendientes.</p>}
+        @foreach(var item in Model.Esperas)
+        {
+            <form class="benefit-row" asp-action="Cancelar" method="post" data-confirm="Dejarás de recibir el aviso para @item.Producto, talla @item.Talla." data-accept="Cancelar aviso" data-danger>
+                <input name="varianteId" type="hidden" value="@item.VarianteId" />
+                <span>@item.Producto · @item.Talla · @item.Color</span>
+                <button type="submit">Cancelar aviso</button>
+            </form>
+        }
+    </main>
+</body>
+</html>
