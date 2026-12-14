@@ -1,4 +1,4 @@
-@model IEnumerable<Abstracciones.ProductoCatalogo>
+﻿@model IEnumerable<Abstracciones.ProductoCatalogo>
 @{
     var productos = Model.ToList();
     var marcaActual = ViewData["Marca"] as int?;
@@ -40,10 +40,20 @@
     <meta property="og:type" content="website" />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
     <link href="/css/site.css" rel="stylesheet" />
+    <link href="/css/theme.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=IBM+Plex+Mono&family=Inter:wght@400;600&family=Inter+Tight:wght@400&display=swap" rel="stylesheet" />
+    <link href="/css/hero.css" rel="stylesheet" asp-append-version="true" />
     <script src="/js/storefront.js" defer></script>
 </head>
 <body>
     <partial name="_StorefrontNav" />
+    @if (marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && categoriaActual is null && !soloAgotados && paginaActual == 1 && marcas.Count >= 2)
+    {
+        <partial name="_Intro" />
+        <partial name="_HomeHero" model="marcas" />
+    }
+    else
+    {
     <header class="store-header home-hero">
         <p class="store-kicker">Vintage · Streetwear · Costa Rica</p>
         <h1>@(marcaActual.HasValue ? tituloCatalogo : "Sevem × rag3sh!t")</h1>
@@ -64,6 +74,7 @@
             <a class="store-cart-link" asp-controller="Compra" asp-action="Carrito">Carrito</a>
         </nav>
     </header>
+    }
     @if (marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && bannersInicio.Count > 0)
     {
         <section class="store-banners" aria-label="Promociones">

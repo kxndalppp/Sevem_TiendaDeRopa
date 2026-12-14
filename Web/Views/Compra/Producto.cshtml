@@ -15,6 +15,7 @@
     @if (Model.Imagenes.Count > 0) { <meta property="og:image" content="@Model.Imagenes[0]" /> }
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
     <link href="/css/site.css" rel="stylesheet" />
+    <link href="/css/theme.css" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
     <script type="application/ld+json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @context = "https://schema.org", @type = "Product", name = producto.Producto, description = producto.Descripcion, brand = new { @type = "Brand", name = producto.Marca }, image = Model.Imagenes, offers = new { @type = "Offer", priceCurrency = "CRC", price = producto.Precio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), availability = producto.Stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", url = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}" } }))</script>
 </head>

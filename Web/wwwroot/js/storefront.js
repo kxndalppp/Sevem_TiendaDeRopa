@@ -152,3 +152,15 @@
         window.setTimeout(() => toast.remove(), 5000);
     });
 })();
+
+// Filtros del catálogo plegados hasta que se pidan
+(() => {
+    const box = document.querySelector('.catalog-search-controls');
+    if (!box) return;
+    const active = [...new URLSearchParams(location.search)].some(([k, v]) => v && v !== 'False' && !['q', 'orden', 'pagina', 'marca'].includes(k));
+    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'filters-btn', textContent: 'Filtros' });
+    const set = open => { box.classList.toggle('filters-off', !open); btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', () => set(box.classList.contains('filters-off')));
+    box.querySelector('[type="submit"]').before(btn);
+    set(active);
+})();

@@ -1,0 +1,29 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap");
+:root,body{--color-ivory:#f4f4f2;--color-charcoal:#0d0d0d;--color-surface:#fff;--color-muted:#666;--color-border:#e2e2df;--color-carmine:#0d0d0d;--color-burgundy:#333;--color-oxide:#c20f22;--amarillo:#0d0d0d}
+body[data-theme="dark"]{--color-ivory:#0d0d0d;--color-charcoal:#f4f4f2;--color-surface:#171717;--color-muted:#aaa;--color-border:#2e2e2e;--color-carmine:#c20f22;--color-burgundy:#f4f4f2}
+body,h1,h2,h3,h4,button,input,select,textarea,.storefront-nav a,.storefront-nav summary,.favorite-toggle{font-family:"Inter Tight",system-ui,sans-serif!important}
+h1,h2,.admin-card h1{font-weight:500!important;letter-spacing:-.03em;text-transform:none}
+h1,.store-header h1,.admin-header h1,.home-hero h1{font-size:clamp(2rem,5vw,3.5rem)!important}
+.store-kicker,.catalog-brand,.admin-eyebrow,.brand-landing-kicker{text-transform:none;letter-spacing:0;color:var(--color-muted)}
+article,.catalog-card,.admin-card,.purchase-card,.cart-list,.policy-content,.help-section,.dashboard-panel,.dashboard-metric,.order-filters,.admin-order-card,.inventory-table-wrap,.history-table-wrap,.variant-list,.variant-add,.category-admin,.catalog-search-form,.checkout-summary,.customer-order,.receipt-review,.shipping-order,.in-person-sale-card,.error{border:1px solid var(--color-border)!important;border-radius:4px!important;box-shadow:none!important;background:var(--color-surface);color:var(--color-charcoal)}
+.catalog-card{border-color:transparent!important;background:transparent}
+.catalog-card:hover{transform:none;box-shadow:none}
+.catalog-card-details{padding:.75rem 0}
+button:not(.button-link):not(.mobile-nav-toggle),.product-link,input,select,textarea,.admin-panel-link,.product-badge,.featured-badge,.sold-out-badge,.discount-badge,nav a{border-radius:2px!important}
+button:active{transform:scale(.97)}
+.product-link,.admin-panel-link{color:#fff!important}
+.catalog-product-image{background:#ececea}
+.storefront-nav,body:has(.a) .storefront-nav{background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.storefront-nav :is(a,summary,.theme-toggle,.mobile-nav-toggle){color:var(--color-charcoal)!important;background:transparent!important;border-color:transparent!important}
+.storefront-brand{gap:.6rem;font-size:0!important}
+.storefront-brand img{height:30px;width:auto}
+body[data-theme="dark"] :is(.storefront-brand,.admin-card) img[src*="logo-"]{filter:invert(1)}
+.storefront-footer{background:#0d0d0d;color:#fff}
+.store-header nav,.product-header nav{display:none}
+.admin-sidebar{background:#0d0d0d}
+.admin-brand-mark{background:#fff url(/img/hero/logo-rag.png) center/80% no-repeat!important;font-size:0}
+.admin-page:not(.admin-layout) .admin-card::before{content:"";height:56px;background:url(/img/hero/logo-sevem.png) left/contain no-repeat}
+body[data-theme="dark"] .admin-card::before{filter:invert(1)}
+.history-table th{background:var(--color-ivory);color:var(--color-charcoal)}
+.filters-off :is(input[name=talla],input[name=color],input[name=marcaOriginal],input[name=epocaEstilo],input[type=number],select[name=tipoProducto],select[name=estadoPrenda],.catalog-check){display:none}
+.catalog-search-controls .filters-btn{background:transparent!important;color:var(--color-charcoal)!important}
