@@ -149,3 +149,19 @@ SMTP requiere TLS por defecto y las credenciales se configuran en pareja. Solo s
 ### Respaldo diario local
 
 Con PowerShell 7 ejecutá una vez `./scripts/ProgramarRespaldo.ps1`. Registra la tarea de Windows **Sevem - Respaldo diario TiendaRopa** a las 21:00 locales para la instancia MSSQLSERVER01. Requiere sesión iniciada, acceso al repositorio en su ubicación actual, sqlcmd y permisos de respaldo en SQL Server. Intenta recuperar ejecuciones omitidas cuando esté disponible. Consultá el último resultado con `Get-ScheduledTaskInfo -TaskName 'Sevem - Respaldo diario TiendaRopa'`. El código 0 indica éxito. No elimina copias antiguas. Revisá el espacio libre y mantené una copia fuera del equipo.
+
+### Migraciones con DbUp a partir del script 24
+
+Para una instalación nueva prepará primero la base con los scripts históricos hasta el 23. El 03 contiene datos de prueba. En una base existente respaldá y revisá el esquema antes de actualizar. DbUp comprueba requisitos de los scripts 22 y 23 y solo incluye los archivos de `BaseDeDatos/Incrementales`. La web no ejecuta migraciones al iniciar.
+
+Para usar la conexión local de Windows desde la raíz del repositorio en PowerShell:
+
+```powershell
+$env:ConnectionStrings__Tienda = (Get-Content Web/appsettings.json -Raw | ConvertFrom-Json).ConnectionStrings.Tienda
+dotnet run --project Migraciones
+# Revisá destino y pendientes antes de aplicar.
+dotnet run --project Migraciones -- --aplicar
+dotnet run --project Migraciones
+```
+
+El último comando debe mostrar cero pendientes. En otros ambientes definí la variable con la conexión del destino correspondiente. El ejecutor registra cada script en `dbo.SevemMigraciones` dentro de su transacción. Usa bloqueo exclusivo por sesión para serializar actualizaciones. No edites ni renombres scripts registrados. Agregá nuevos archivos numerados sin USE ni CREATE DATABASE. El 24 agrega un índice filtrado de vencimiento para pedidos pendientes.

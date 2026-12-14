@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Migraciones/Migraciones.csproj" />
   <Project Path="Abstracciones/Abstracciones.csproj" />
   <Project Path="AccesoADatos/AccesoADatos.csproj" />
   <Project Path="LogicaDeNegocio/LogicaDeNegocio.csproj" />

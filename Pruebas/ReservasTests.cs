@@ -37,6 +37,17 @@ public sealed class ReservasTests : IAsyncLifetime
                 catch (SqlException ex) { throw new Exception($"{Path.GetFileName(archivo)}: {ex.Message}", ex); }
             }
         }
+        Migraciones.Migrador.Ejecutar(conexion, true);
+    }
+
+    [Fact]
+    public async Task MigracionDeReservasSeRegistraUnaSolaVez()
+    {
+        Assert.Equal(0, Migraciones.Migrador.Ejecutar(conexion, true));
+        Assert.Equal(1, await db.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.SevemMigraciones WHERE ScriptName LIKE '%tienda_db_24_reservas_pendientes.sql'"));
+        Assert.Equal(1, await db.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.Pedidos') AND name='IX_Pedidos_Pendientes_VenceEn' AND has_filter=1"));
     }
 
     public async Task DisposeAsync()
