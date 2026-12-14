@@ -12,6 +12,16 @@ using System.Text.Json;
 public sealed partial class ReservasTests
 {
     [Fact]
+    public async Task RelacionadosExcluyeAgotados()
+    {
+        var catalogo = new AccesoADatos.CatalogoDA(conexion);
+        await db.ExecuteAsync("UPDATE dbo.Productos SET MarcaId=(SELECT MarcaId FROM dbo.Productos WHERE ProductoId=1),Publicado=1 WHERE ProductoId=2");
+        Assert.Contains(await catalogo.ListarRelacionados(1,12), p=>p.ProductoId==2);
+        await db.ExecuteAsync("UPDATE dbo.Variantes SET Stock=0 WHERE ProductoId=2");
+        Assert.DoesNotContain(await catalogo.ListarRelacionados(1,12), p=>p.ProductoId==2);
+    }
+
+    [Fact]
     public async Task PanelConSesionRealYBaseAislada()
     {
         var destino = new SqlConnectionStringBuilder(conexion);
@@ -63,6 +73,7 @@ public sealed partial class ReservasTests
                 Assert.True(respuesta.IsSuccessStatusCode, $"{url}: {respuesta.StatusCode}");
             }
             var anterior = await cliente.GetStringAsync("/Compra/Producto/1");
+            Assert.Contains("id=\"guia-modal\"", anterior);
             Assert.Contains($"rel=\"canonical\" href=\"{producto}\"", anterior);
             Assert.Contains("\"@type\":\"Product\"", await cliente.GetStringAsync(producto));
             async Task<string> Token(string ruta)

@@ -346,3 +346,7 @@ La migración 36 habilita /Beneficios. El saldo incluye el historial de pedidos 
 El canje está deshabilitado de forma predeterminada. Para activarlo, configurá Fidelidad__PremioPor100Puntos con el valor entero en colones del cupón de un solo uso. Solo sirve para el titular. Reintentar la misma operación devuelve el mismo código. El panel conserva los canjes como registros de solo lectura. La cuenta también permite administrar recordatorios del carrito y avisos de reposición.
 
 En /Rentabilidad/Informe el porcentaje pagado usa todos los pedidos web creados durante el período y su estado actual. Los ingresos diarios se asignan por fecha de venta o pago en Costa Rica. El listado sin ventas utiliza existencias actuales y respeta la marca seleccionada.
+
+### Ficha de producto
+
+La guía reúne las medidas reales y la guía configurada cuando existen. Incluye instrucciones para comparar el calce y funciona como sección desplegable sin JavaScript. Con varias variantes se pueden filtrar talla y color. Las recomendaciones requieren stock y priorizan categoría, marca y cercanía de precio.

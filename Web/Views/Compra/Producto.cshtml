@@ -20,6 +20,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="~/css/tallas.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/tallas.js" asp-append-version="true" defer></script>
     <script src="/js/storefront.js" defer></script>
     <script type="application/ld+json">@Html.Raw(Web.Services.SeoCatalogo.DatosProducto(Model, canonical))</script>
 </head>
@@ -181,10 +183,54 @@
                     <p class="product-description">@producto.Descripcion</p>
                 }
                 <h3 class="variant-heading">Elegí tu talla y color</h3>
+                <details id="guia-prenda">
+                    <summary>Guía de tallas</summary>
+                    <div id="medidas-prenda">
+                        @if (!string.IsNullOrWhiteSpace(producto.MedidasReales))
+                        {
+                            <h3>Medidas de esta prenda</h3>
+                            <p class="informative-copy">@producto.MedidasReales</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.GuiaTallas))
+                        {
+                            <h3>Referencia de tallas</h3>
+                            <p class="informative-copy">@Model.GuiaTallas</p>
+                        }
+                        <h3>Cómo comparar el calce</h3>
+                        <p>Extendé una prenda que te quede bien sobre una superficie plana, sin estirarla.</p>
+                        <dl>
+                            <dt>Pecho</dt><dd>Medí de axila a axila.</dd>
+                            <dt>Cintura</dt><dd>Medí de lado a lado en la pretina.</dd>
+                            <dt>Largo</dt><dd>Desde el hombro o la pretina hasta el borde inferior.</dd>
+                        </dl>
+                        <p>Si la guía indica contorno, duplicá el ancho de pecho o cintura. Las tallas pueden variar según la marca.</p>
+                    </div>
+                </details>
+                <dialog id="guia-modal" aria-labelledby="titulo-guia">
+                    <form method="dialog"><h2 id="titulo-guia">Guía de tallas</h2><button aria-label="Cerrar guía" autofocus>×</button></form>
+                </dialog>
+                @if (Model.Variantes.Count() > 1)
+                {
+                    <div id="filtro-prenda" hidden>
+                        <label>Talla<select id="filtro-talla"><option value="">Todas</option>
+                            @foreach (var talla in Model.Variantes.Select(v=>v.Talla).Distinct())
+                            {
+                                <option value="@talla">@talla</option>
+                            }
+                        </select></label>
+                        <label>Color<select id="filtro-color"><option value="">Todos</option>
+                            @foreach (var color in Model.Variantes.Select(v=>v.Color).Distinct())
+                            {
+                                <option value="@color">@color</option>
+                            }
+                        </select></label>
+                        <span role="status"></span><button type="button">Ver todas</button>
+                    </div>
+                }
                 <div class="product-variants">
                     @foreach (var variante in Model.Variantes)
                     {
-                        <div class="product-variant-option">
+                        <div class="product-variant-option" data-talla="@variante.Talla" data-color="@variante.Color" data-stock="@variante.Stock">
                             <div class="variant-option-details">
                                 <strong>@variante.Talla</strong>
                                 <span>@variante.Color</span>
@@ -226,13 +272,6 @@
                         </div>
                     }
                 </div>
-                @if (!string.IsNullOrWhiteSpace(Model.GuiaTallas))
-                {
-                    <details class="size-guide">
-                        <summary>Guía de tallas</summary>
-                        <div class="informative-copy">@Model.GuiaTallas</div>
-                    </details>
-                }
                 <p class="variant-help">El stock se confirma al completar el pedido.</p>
             </div>
         </section>

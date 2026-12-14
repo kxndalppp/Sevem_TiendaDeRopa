@@ -114,7 +114,7 @@ public class CatalogoDA(string conexion) : ICatalogoDA
         limite = Math.Clamp(limite, 1, 12);
         const string sql = """
             WITH Actual AS (
-                SELECT MarcaId, CategoriaId
+                SELECT MarcaId, CategoriaId, Precio
                 FROM dbo.Productos
                 WHERE ProductoId = @productoId AND Activo = 1
             )
@@ -128,10 +128,11 @@ public class CatalogoDA(string conexion) : ICatalogoDA
             CROSS JOIN Actual actual
             WHERE p.Activo = 1 AND p.Publicado = 1
               AND p.ProductoId <> @productoId
+              AND EXISTS (SELECT 1 FROM dbo.Variantes v WHERE v.ProductoId=p.ProductoId AND v.Stock>0)
               AND (p.CategoriaId = actual.CategoriaId OR p.MarcaId = actual.MarcaId)
             ORDER BY CASE WHEN p.CategoriaId = actual.CategoriaId THEN 0 ELSE 1 END,
                      CASE WHEN p.MarcaId = actual.MarcaId THEN 0 ELSE 1 END,
-                     p.Destacado DESC, p.ProductoId DESC;
+                     ABS(p.Precio-actual.Precio), p.Destacado DESC, p.ProductoId DESC;
             """;
         using var db = new SqlConnection(conexion);
         return await db.QueryAsync<ProductoCatalogo>(sql, new { productoId, limite });
