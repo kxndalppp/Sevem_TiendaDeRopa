@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using System.Text.Json;
+using Web.Services;
 using Abstracciones;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -8,24 +8,14 @@ using Web.Models;
 namespace Web.Controllers;
 
 public sealed class CompraController(
+    ServicioCarrito cesta,
+    ServicioCheckout checkout,
     ICompraBL compra,
     ICuentaClienteBL cuentas,
     ICatalogoBL catalogo,
     IContenidoTiendaBL contenido,
     ILogger<CompraController> logger) : Controller
 {
-    private const string IntentoKey = "Checkout.Intento";
-    private const string ConfirmadoKey = "Checkout.Confirmado";
-
-    private static string FirmaCarrito(CarritoViewModel carrito, int? usuarioId) =>
-        JsonSerializer.Serialize(new
-        {
-            usuarioId,
-            items = carrito.Items.OrderBy(i => i.VarianteId).Select(i => new { i.VarianteId, i.Cantidad, i.Precio })
-        });
-
-    private const string CarritoKey = "Carrito";
-    private const string CarritoUsuarioKey = "CarritoUsuarioId";
     private const int CantidadMaximaPorVariante = 20;
 
     [HttpGet]
@@ -107,7 +97,7 @@ public sealed class CompraController(
     [HttpGet]
     public async Task<IActionResult> Carrito()
     {
-        var modelo = await CargarCarritoAsync();
+        var modelo = await cesta.CargarAsync();
         return View(modelo);
     }
 
@@ -122,7 +112,7 @@ public sealed class CompraController(
         if (variante is null)
             return NotFound();
 
-        var carrito = await LeerCarritoAsync();
+        var carrito = await cesta.LeerAsync();
         carrito.TryGetValue(varianteId, out var cantidadEnCarrito);
         if (cantidadEnCarrito + cantidad > Math.Min(variante.Stock, CantidadMaximaPorVariante))
         {
@@ -131,7 +121,7 @@ public sealed class CompraController(
         }
 
         carrito[varianteId] = cantidadEnCarrito + cantidad;
-        await GuardarCarritoAsync(carrito);
+        await cesta.GuardarAsync(carrito);
         TempData["Mensaje"] = "Prenda agregada al carrito.";
         return RedirectToAction(nameof(Carrito));
     }
@@ -143,7 +133,7 @@ public sealed class CompraController(
         if (varianteId < 1 || cantidad < 1 || cantidad > CantidadMaximaPorVariante)
             return BadRequest();
 
-        var carrito = await LeerCarritoAsync();
+        var carrito = await cesta.LeerAsync();
         if (!carrito.ContainsKey(varianteId))
             return NotFound();
 
@@ -151,7 +141,7 @@ public sealed class CompraController(
         if (variante is null)
         {
             carrito.Remove(varianteId);
-            await GuardarCarritoAsync(carrito);
+            await cesta.GuardarAsync(carrito);
             TempData["Error"] = "Una prenda dejó de estar disponible y se quitó del carrito.";
             return RedirectToAction(nameof(Carrito));
         }
@@ -169,7 +159,7 @@ public sealed class CompraController(
         }
 
         carrito[varianteId] = cantidad;
-        await GuardarCarritoAsync(carrito);
+        await cesta.GuardarAsync(carrito);
         TempData["Mensaje"] = "Cantidad actualizada.";
         return RedirectToAction(nameof(Carrito));
     }
@@ -178,9 +168,9 @@ public sealed class CompraController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Quitar(int varianteId)
     {
-        var carrito = await LeerCarritoAsync();
+        var carrito = await cesta.LeerAsync();
         carrito.Remove(varianteId);
-        await GuardarCarritoAsync(carrito);
+        await cesta.GuardarAsync(carrito);
         return RedirectToAction(nameof(Carrito));
     }
 
@@ -189,7 +179,7 @@ public sealed class CompraController(
     public async Task<IActionResult> Cotizar(string metodoEntrega, int zonaId, string? codigoCupon)
     {
         if (!ModelState.IsValid) return BadRequest(new { error = "Revisá los datos de envío." });
-        var carrito = await LeerCarritoAsync();
+        var carrito = await cesta.LeerAsync();
         try
         {
             return Ok(await compra.CotizarAsync(carrito, metodoEntrega, zonaId, codigoCupon));
@@ -203,7 +193,7 @@ public sealed class CompraController(
     [HttpGet]
     public async Task<IActionResult> Checkout()
     {
-        var carrito = await CargarCarritoAsync();
+        var carrito = await cesta.CargarAsync();
         if (carrito.Items.Count == 0)
             return RedirectToAction(nameof(Carrito));
 
@@ -218,15 +208,7 @@ public sealed class CompraController(
             : await cuentas.ListarDireccionesAsync(cuenta.UsuarioId);
         ViewBag.Direcciones = direcciones;
         var predeterminada = direcciones.SingleOrDefault(direccion => direccion.EsPredeterminada);
-        var firma = FirmaCarrito(carrito, cuenta?.UsuarioId);
-        var sesion = HttpContext.Session;
-        if (!Guid.TryParse(sesion.GetString(IntentoKey), out var intento)
-            || sesion.GetString("Checkout.Firma") != firma)
-        {
-            intento = Guid.NewGuid();
-            sesion.SetString(IntentoKey, intento.ToString());
-            sesion.SetString("Checkout.Firma", firma);
-        }
+        var intento = checkout.Iniciar(carrito, cuenta?.UsuarioId);
         return View(new CheckoutViewModel
         {
             IntentoId = intento,
@@ -247,10 +229,7 @@ public sealed class CompraController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout(CheckoutViewModel modelo)
     {
-        var sesion = HttpContext.Session;
-        var intento = modelo.IntentoId.ToString();
-        if (modelo.IntentoId == Guid.Empty ||
-            (sesion.GetString(IntentoKey) != intento && sesion.GetString(ConfirmadoKey) != intento))
+        if (!checkout.Reconoce(modelo.IntentoId))
             return RedirectToAction(nameof(Carrito));
 
         var cuenta = await ObtenerCuentaAutenticadaAsync();
@@ -260,14 +239,12 @@ public sealed class CompraController(
         // Un reintento puede llegar cuando ya se vació el carrito.
         if (await compra.BuscarConfirmacionAsync(modelo.IntentoId, cuenta?.UsuarioId) is Guid codigo)
         {
-            if (sesion.GetString(IntentoKey) == intento)
-                FinalizarIntento(intento);
+            checkout.Finalizar(modelo.IntentoId);
             return RedirectToAction(nameof(Confirmacion), new { codigo });
         }
 
-        var carrito = await CargarCarritoAsync();
-        if (sesion.GetString(IntentoKey) != intento || carrito.Items.Count == 0 ||
-            sesion.GetString("Checkout.Firma") != FirmaCarrito(carrito, cuenta?.UsuarioId))
+        var carrito = await cesta.CargarAsync();
+        if (!checkout.Vigente(modelo.IntentoId, carrito, cuenta?.UsuarioId))
         {
             TempData["Error"] = "Tu carrito cambió. Revisalo antes de confirmar.";
             return RedirectToAction(nameof(Carrito));
@@ -360,7 +337,7 @@ public sealed class CompraController(
                 string.IsNullOrWhiteSpace(modelo.CodigoCupon) ? null : modelo.CodigoCupon.Trim(),
                 carrito.Items.Select(item => (item.VarianteId, item.Cantidad)));
 
-            FinalizarIntento(intento);
+            checkout.Finalizar(modelo.IntentoId);
             if (!pedido.Repetido && modelo.GuardarDireccionPredeterminada && cuenta is not null && modelo.MetodoEntrega == "Correos"
                 && modelo.DireccionGuardadaId is null)
             {
@@ -404,7 +381,7 @@ public sealed class CompraController(
                 50010 => "El cupón no existe o está inactivo. Revisá el código o quitálo para continuar.",
                 _ => "No se pudo completar el pedido."
             });
-            carrito = await CargarCarritoAsync();
+            carrito = await cesta.CargarAsync();
             ViewBag.Carrito = carrito;
             ViewBag.Zonas = (await compra.ListarZonasEnvioAsync()).ToList();
             ViewBag.Direcciones = direcciones;
@@ -415,7 +392,7 @@ public sealed class CompraController(
             logger.LogError(exception, "La base de datos no tiene el esquema o procedimiento requerido para crear pedidos con cupones.");
             ModelState.AddModelError(string.Empty,
                 "La base de datos de la tienda está desactualizada. Ejecutá BaseDeDatos\\tienda_db_22_reservas.sql y volvé a intentar.");
-            ViewBag.Carrito = await CargarCarritoAsync();
+            ViewBag.Carrito = await cesta.CargarAsync();
             ViewBag.Zonas = (await compra.ListarZonasEnvioAsync()).ToList();
             ViewBag.Direcciones = direcciones;
             return View(modelo);
@@ -438,89 +415,10 @@ public sealed class CompraController(
         });
     }
 
-    private async Task<CarritoViewModel> CargarCarritoAsync()
-    {
-        var carrito = await LeerCarritoAsync();
-        var variantes = (await compra.ObtenerItemsCarritoAsync(carrito.Keys)).ToDictionary(item => item.VarianteId);
-        var variantesNoDisponibles = carrito.Keys.Where(id => !variantes.ContainsKey(id)).ToList();
-        foreach (var id in variantesNoDisponibles)
-            carrito.Remove(id);
-        if (variantesNoDisponibles.Count > 0)
-            await GuardarCarritoAsync(carrito);
-
-        var items = carrito.Select(kvp =>
-        {
-            var variante = variantes[kvp.Key];
-            return new ItemCarritoViewModel
-            {
-                VarianteId = variante.VarianteId,
-                ProductoId = variante.ProductoId,
-                Marca = variante.Marca,
-                Producto = variante.Producto,
-                Talla = variante.Talla,
-                Color = variante.Color,
-                Cantidad = kvp.Value,
-                Stock = variante.Stock,
-                Precio = variante.Precio,
-                Imagen = variante.Imagen
-            };
-        }).ToList();
-
-        return new CarritoViewModel { Items = items, Subtotal = items.Sum(item => item.Cantidad * item.Precio) };
-    }
-
-    private async Task CargarZonasAsync() => ViewBag.Zonas = await compra.ListarZonasEnvioAsync();
-
     private async Task<CuentaCliente?> ObtenerCuentaAutenticadaAsync()
     {
         if (!User.IsInRole("Cliente") || !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
             return null;
         return await cuentas.ObtenerAsync(usuarioId);
-    }
-
-    private async Task<Dictionary<int, int>> LeerCarritoAsync()
-    {
-        if (User.IsInRole("Cliente") && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
-        {
-            var carritoPersistente = (await cuentas.ObtenerCarritoPersistenteAsync(usuarioId))
-                .ToDictionary(item => item.Key, item => item.Value);
-            HttpContext.Session.SetString(CarritoKey, JsonSerializer.Serialize(carritoPersistente));
-            HttpContext.Session.SetString(CarritoUsuarioKey, usuarioId.ToString());
-            return carritoPersistente;
-        }
-
-        if (HttpContext.Session.GetString(CarritoUsuarioKey) is not null)
-        {
-            HttpContext.Session.Remove(CarritoKey);
-            HttpContext.Session.Remove(CarritoUsuarioKey);
-        }
-
-        var json = HttpContext.Session.GetString(CarritoKey);
-        return string.IsNullOrWhiteSpace(json)
-            ? []
-            : JsonSerializer.Deserialize<Dictionary<int, int>>(json) ?? [];
-    }
-
-    private void FinalizarIntento(string intento)
-    {
-        HttpContext.Session.SetString(ConfirmadoKey, intento);
-        HttpContext.Session.Remove(IntentoKey);
-        HttpContext.Session.Remove("Checkout.Firma");
-        HttpContext.Session.Remove(CarritoKey);
-    }
-
-    private async Task GuardarCarritoAsync(Dictionary<int, int> carrito)
-    {
-        HttpContext.Session.Remove(IntentoKey);
-        HttpContext.Session.SetString(CarritoKey, JsonSerializer.Serialize(carrito));
-        if (User.IsInRole("Cliente") && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
-        {
-            HttpContext.Session.SetString(CarritoUsuarioKey, usuarioId.ToString());
-            await cuentas.GuardarCarritoPersistenteAsync(usuarioId, carrito);
-        }
-        else
-        {
-            HttpContext.Session.Remove(CarritoUsuarioKey);
-        }
     }
 }

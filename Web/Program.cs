@@ -19,6 +19,12 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 var conexion = builder.Configuration.GetConnectionString("Tienda")
     ?? throw new InvalidOperationException("Falta ConnectionStrings:Tienda.");
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ISession>(sp =>
+    sp.GetRequiredService<IHttpContextAccessor>().HttpContext?.Session
+    ?? throw new InvalidOperationException("La sesión requiere una solicitud activa."));
+builder.Services.AddScoped<ServicioCarrito>();
+builder.Services.AddScoped<ServicioCheckout>();
 builder.Services.AddHostedService<LiberadorReservas>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>

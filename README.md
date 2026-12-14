@@ -165,3 +165,7 @@ dotnet run --project Migraciones
 ```
 
 El último comando debe mostrar cero pendientes. En otros ambientes definí la variable con la conexión del destino correspondiente. El ejecutor registra cada script en `dbo.SevemMigraciones` dentro de su transacción. Usa bloqueo exclusivo por sesión para serializar actualizaciones. No edites ni renombres scripts registrados. Agregá nuevos archivos numerados sin USE ni CREATE DATABASE. El 24 agrega un índice filtrado de vencimiento para pedidos pendientes.
+
+### Carrito e intentos de compra
+
+`ServicioCarrito` carga las variantes vigentes, guarda el carrito en sesión y sincroniza el de clientes registrados. `ServicioCheckout` vincula cada intento al usuario, las variantes, las cantidades y los precios. Un reintento de una compra ya confirmada no vacía un carrito nuevo. Ambos servicios viven durante una solicitud HTTP.
