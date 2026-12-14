@@ -29,12 +29,31 @@ public sealed class SmtpEmailSender(IConfiguration configuration) : IEmailSender
         }
     }
 
+    private bool? Cifrado => configuration["Email:EnableSsl"] switch
+    {
+        null => true,
+        var valor when bool.TryParse(valor, out var habilitado) => habilitado,
+        _ => null
+    };
+
+    private bool TransporteValido()
+    {
+        var usuario = !string.IsNullOrWhiteSpace(configuration["Email:Username"]);
+        var clave = !string.IsNullOrWhiteSpace(configuration["Email:Password"]);
+        if (usuario != clave) return false;
+        if (Cifrado == true) return true;
+        var host = configuration["Email:SmtpHost"];
+        return Cifrado == false && !usuario &&
+            (string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+             || (IPAddress.TryParse(host, out var ip) && IPAddress.IsLoopback(ip)));
+    }
+
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(configuration["Email:SmtpHost"])
         && EsDireccionValida(configuration["Email:FromAddress"])
         && PublicBaseUri is not null
         && PuertoValido(configuration["Email:SmtpPort"])
-        && (string.IsNullOrWhiteSpace(configuration["Email:Username"]) || !string.IsNullOrEmpty(configuration["Email:Password"]));
+        && TransporteValido();
 
     public async Task SendAsync(string recipient, string subject, string message)
     {
@@ -44,7 +63,7 @@ public sealed class SmtpEmailSender(IConfiguration configuration) : IEmailSender
             throw new InvalidOperationException("La configuración SMTP o Email:PublicBaseUrl está incompleta o no es válida.");
 
         var port = int.TryParse(configuration["Email:SmtpPort"], out var configuredPort) ? configuredPort : 587;
-        var enableSsl = configuration.GetValue<bool?>("Email:EnableSsl") ?? true;
+        var enableSsl = Cifrado ?? true;
         using var email = new MailMessage
         {
             From = new MailAddress(fromAddress, configuration["Email:FromName"] ?? "Sevem × rag3sh!t"),

@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <PropertyGroup>
+    <UserSecretsId>Sevem-TiendaRopa-bbaf8880-2599-41ab-bdd0-80c408033b64</UserSecretsId>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../AccesoADatos/AccesoADatos.csproj" />
     <ProjectReference Include="../LogicaDeNegocio/LogicaDeNegocio.csproj" />

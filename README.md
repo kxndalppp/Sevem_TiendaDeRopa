@@ -139,3 +139,9 @@ El flujo de GitHub Actions compila en Release y ejecuta las pruebas en Windows c
 ### Archivos de reseñas y banners
 
 Los archivos nuevos se decodifican con SkiaSharp antes de contactar a Azure. Se aceptan JPG, PNG y WebP estáticos de hasta 5 MiB, 16 megapíxeles y 8192 píxeles por lado. El límite de la solicitud es 6 MiB. Se conserva el original, incluidos sus metadatos. Las pruebas locales son para Windows. Verificá los componentes nativos de SkiaSharp si desplegás en Linux.
+
+### Secretos y correo
+
+En Development el proyecto Web carga User Secrets. En Visual Studio usá Administrar secretos sobre Web para guardar `Email:Password` y `BlobStorage:ConnectionString` fuera de Git. Para producción usá el almacén de secretos del alojamiento.
+
+SMTP requiere TLS por defecto y las credenciales se configuran en pareja. Solo se admite `Email__EnableSsl=false` para un servidor de prueba local (localhost o IP de loopback) sin usuario ni contraseña. Una configuración inválida deshabilita el envío.
