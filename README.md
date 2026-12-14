@@ -145,3 +145,7 @@ Los archivos nuevos se decodifican con SkiaSharp antes de contactar a Azure. Se 
 En Development el proyecto Web carga User Secrets. En Visual Studio usá Administrar secretos sobre Web para guardar `Email:Password` y `BlobStorage:ConnectionString` fuera de Git. Para producción usá el almacén de secretos del alojamiento.
 
 SMTP requiere TLS por defecto y las credenciales se configuran en pareja. Solo se admite `Email__EnableSsl=false` para un servidor de prueba local (localhost o IP de loopback) sin usuario ni contraseña. Una configuración inválida deshabilita el envío.
+
+### Respaldo diario local
+
+Con PowerShell 7 ejecutá una vez `./scripts/ProgramarRespaldo.ps1`. Registra la tarea de Windows **Sevem - Respaldo diario TiendaRopa** a las 21:00 locales para la instancia MSSQLSERVER01. Requiere sesión iniciada, acceso al repositorio en su ubicación actual, sqlcmd y permisos de respaldo en SQL Server. Intenta recuperar ejecuciones omitidas cuando esté disponible. Consultá el último resultado con `Get-ScheduledTaskInfo -TaskName 'Sevem - Respaldo diario TiendaRopa'`. El código 0 indica éxito. No elimina copias antiguas. Revisá el espacio libre y mantené una copia fuera del equipo.
