@@ -197,7 +197,7 @@ public interface ICuentaClienteDA
     Task<ResultadoEliminarCuenta> EliminarCuentaAsync(int usuarioId);
     Task<bool> SolicitarAvisoReposicionAsync(int usuarioId, int varianteId);
     Task RegistrarRecordatorioCarritoAsync(int usuarioId);
-    Task<(IEnumerable<ClienteAdministrativo> Clientes, int Total)> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento);
+    Task<PaginaClientes> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento);
     Task<bool> CambiarSuspensionClienteAsync(int usuarioId, bool suspendida);
     Task<CuentaCliente?> ObtenerClienteAdministrativoAsync(int usuarioId);
     Task<IEnumerable<PedidoClienteAdministrativo>> ListarPedidosClienteAdministrativoAsync(int usuarioId);
@@ -236,9 +236,14 @@ public interface ICuentaClienteBL
     Task<ResultadoEliminarCuenta> EliminarCuentaAsync(int usuarioId);
     Task<bool> SolicitarAvisoReposicionAsync(int usuarioId, int varianteId);
     Task RegistrarRecordatorioCarritoAsync(int usuarioId);
-    Task<(IEnumerable<ClienteAdministrativo> Clientes, int Total)> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento);
+    Task<PaginaClientes> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento);
     Task<bool> CambiarSuspensionClienteAsync(int usuarioId, bool suspendida);
     Task<CuentaCliente?> ObtenerClienteAdministrativoAsync(int usuarioId);
     Task<IEnumerable<PedidoClienteAdministrativo>> ListarPedidosClienteAdministrativoAsync(int usuarioId);
     Task<int> ContarClientesAsync();
 }
+
+public sealed record SegmentosClientes(int Nuevos, int Frecuentes, int Inactivos, int Recurrentes,
+    int ConCarrito, int CarritosSinCambios24h, int TotalClientes);
+public sealed record PaginaClientes(IReadOnlyList<ClienteAdministrativo> Clientes, int Total,
+    SegmentosClientes Segmentos);

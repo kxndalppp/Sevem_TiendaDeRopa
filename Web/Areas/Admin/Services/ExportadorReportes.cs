@@ -15,7 +15,7 @@ public sealed class ExportadorReportes(ICompraBL compra, IInventarioBL inventari
         var detalle = new List<string[]>();
         var lineasPdf = new List<string>();
         ReporteVentasResultado? reporteProductos = null;
-        List<ClienteAdministrativo>? clientesExport = null;
+        SegmentosClientes? segmentos = null;
         if (tipo == "ventas")
         {
             var reporte = await compra.ObtenerReporteVentasAsync(desdeFecha, hastaFecha, marcaId);
@@ -49,19 +49,15 @@ public sealed class ExportadorReportes(ICompraBL compra, IInventarioBL inventari
         {
             var pagina = 1;
             var clientes = new List<ClienteAdministrativo>();
-            (IEnumerable<ClienteAdministrativo> Clientes, int Total) resultado;
+            PaginaClientes resultado;
             do
             {
                 resultado = await cuentas.ListarClientesAdministrativosAsync(null, pagina, 100, "todos");
                 clientes.AddRange(resultado.Clientes);
                 pagina++;
             } while (resultado.Clientes.Any() && clientes.Count < resultado.Total);
-            clientesExport = clientes;
-            var ahoraUtc = DateTime.UtcNow;
-            var nuevos = clientes.Count(cliente => cliente.CreadoEn >= ahoraUtc.AddDays(-30));
-            var frecuentes = clientes.Count(cliente => cliente.PedidosAprobados12Meses >= 3);
-            var inactivos = clientes.Count(cliente => cliente.UltimoPedidoEn is null || cliente.UltimoPedidoEn < ahoraUtc.AddDays(-180));
-            lineasPdf.Add($"Clientes nuevos (30 dias): {nuevos}; frecuentes (3+ compras/12 meses): {frecuentes}; inactivos (180 dias): {inactivos}");
+            segmentos = resultado.Segmentos;
+            lineasPdf.Add($"Clientes nuevos (30 dias): {segmentos.Nuevos}; frecuentes (3+ compras/12 meses): {segmentos.Frecuentes}; inactivos (180 dias): {segmentos.Inactivos}");
             encabezados.Add(["ID", "Nombre", "Correo", "Teléfono", "Pedidos", "Aprobados últimos 12 meses", "Gastado CRC", "Última compra", "Cuenta"]);
             detalle.AddRange(clientes.Select(cliente => new[] { cliente.UsuarioId.ToString(), cliente.Nombre, cliente.Correo, cliente.Telefono, cliente.PedidosCount.ToString(), cliente.PedidosAprobados12Meses.ToString(), cliente.Gastado.ToString("N2"), cliente.UltimoPedidoEn?.ToString("yyyy-MM-dd") ?? "Sin compras", cliente.Suspendida ? "Suspendida" : "Activa" }));
             lineasPdf.AddRange(clientes.Select(cliente => $"{cliente.Nombre}, {cliente.Correo}; pedidos {cliente.PedidosCount}; gastado CRC {cliente.Gastado:N2}"));
@@ -79,16 +75,15 @@ public sealed class ExportadorReportes(ICompraBL compra, IInventarioBL inventari
         foreach (var fila in detalle) tabla.Rows.Add(fila.Cast<object>().ToArray());
         hoja.Cell(1, 1).InsertTable(tabla);
         hoja.Columns().AdjustToContents();
-        if (clientesExport is not null)
+        if (segmentos is not null)
         {
             var resumenClientes = workbook.Worksheets.Add("Resumen");
             var tablaResumenClientes = new DataTable("Resumen");
             tablaResumenClientes.Columns.Add("Segmento");
             tablaResumenClientes.Columns.Add("Cantidad");
-            var ahoraUtc = DateTime.UtcNow;
-            tablaResumenClientes.Rows.Add("Nuevos (30 días)", clientesExport.Count(cliente => cliente.CreadoEn >= ahoraUtc.AddDays(-30)));
-            tablaResumenClientes.Rows.Add("Frecuentes (3+ compras en 12 meses)", clientesExport.Count(cliente => cliente.PedidosAprobados12Meses >= 3));
-            tablaResumenClientes.Rows.Add("Inactivos (180 días sin compra aprobada)", clientesExport.Count(cliente => cliente.UltimoPedidoEn is null || cliente.UltimoPedidoEn < ahoraUtc.AddDays(-180)));
+            tablaResumenClientes.Rows.Add("Nuevos (30 días)", segmentos.Nuevos);
+            tablaResumenClientes.Rows.Add("Frecuentes (3+ compras en 12 meses)", segmentos.Frecuentes);
+            tablaResumenClientes.Rows.Add("Inactivos (180 días sin compra aprobada)", segmentos.Inactivos);
             resumenClientes.Cell(1, 1).InsertTable(tablaResumenClientes);
             resumenClientes.Columns().AdjustToContents();
         }

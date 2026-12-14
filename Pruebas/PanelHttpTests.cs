@@ -72,7 +72,8 @@ public sealed partial class ReservasTests
             var panel = await cliente.GetStringAsync("/Admin/Panel");
             Assert.Contains("href=\"/Inventario\"", panel);
             foreach (var ruta in new[] { "/Inventario", "/Inventario/Crear", "/Inventario/Editar/1",
-                         "/Inventario/Variantes/1", "/Admin/Ventas", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones" })
+                         "/Inventario/Variantes/1", "/Admin/Ventas", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones",
+                         "/Admin/Clientes", "/Admin/Segmentos", "/Admin/Exportar?tipo=clientes&formato=xlsx" })
             {
                 using var pagina = await cliente.GetAsync(ruta);
                 Assert.True(pagina.IsSuccessStatusCode, $"{ruta}: {pagina.StatusCode}");

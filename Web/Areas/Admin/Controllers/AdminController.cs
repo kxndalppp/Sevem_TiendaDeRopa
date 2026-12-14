@@ -141,6 +141,11 @@ public class AdminController(
     }
 
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Segmentos()
+        => Ok((await cuentas.ListarClientesAdministrativosAsync(null, 1, 1, "todos")).Segmentos);
+
+    [HttpGet]
     public async Task<IActionResult> Clientes(string? busqueda, string? segmento, int pagina = 1)
     {
         const int cantidadPorPagina = 25;
@@ -149,14 +154,7 @@ public class AdminController(
         if (busqueda?.Length > 100)
             return BadRequest("La búsqueda no puede superar 100 caracteres.");
 
-        var resultadoTask = cuentas.ListarClientesAdministrativosAsync(busqueda, pagina, cantidadPorPagina, segmento);
-        var resumenSegmentosTask = Task.WhenAll(
-            cuentas.ListarClientesAdministrativosAsync(null, 1, 1, "nuevos"),
-            cuentas.ListarClientesAdministrativosAsync(null, 1, 1, "frecuentes"),
-            cuentas.ListarClientesAdministrativosAsync(null, 1, 1, "inactivos"));
-        await Task.WhenAll(resultadoTask, resumenSegmentosTask);
-        var resultado = await resultadoTask;
-        var resumenSegmentos = await resumenSegmentosTask;
+        var resultado = await cuentas.ListarClientesAdministrativosAsync(busqueda, pagina, cantidadPorPagina, segmento);
         var totalPaginas = Math.Max(1, (int)Math.Ceiling(resultado.Total / (double)cantidadPorPagina));
         var paginaCorregida = Math.Clamp(pagina, 1, totalPaginas);
         if (paginaCorregida != pagina)
@@ -173,9 +171,9 @@ public class AdminController(
             Pagina = pagina,
             TotalPaginas = totalPaginas,
             TotalClientes = resultado.Total,
-            ClientesNuevos = resumenSegmentos[0].Total,
-            ClientesFrecuentes = resumenSegmentos[1].Total,
-            ClientesInactivos = resumenSegmentos[2].Total
+            ClientesNuevos = resultado.Segmentos.Nuevos,
+            ClientesFrecuentes = resultado.Segmentos.Frecuentes,
+            ClientesInactivos = resultado.Segmentos.Inactivos
         });
     }
 

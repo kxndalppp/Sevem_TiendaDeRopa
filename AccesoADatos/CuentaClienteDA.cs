@@ -608,70 +608,58 @@ public sealed class CuentaClienteDA(string conexion) : ICuentaClienteDA
             """, new { usuarioId });
     }
 
-    public async Task<(IEnumerable<ClienteAdministrativo> Clientes, int Total)> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento)
+    public async Task<PaginaClientes> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento)
     {
-        pagina = Math.Max(1, pagina);
         cantidadPorPagina = Math.Clamp(cantidadPorPagina, 1, 100);
-        var desplazamiento = (pagina - 1) * cantidadPorPagina;
-        const string sqlConteo = """
-            WITH Conteos AS (
-                SELECT p.UsuarioId,
-                       SUM(CASE WHEN p.Estado IN ('Pagado', 'Entregado') AND p.CreadoEn >= DATEADD(month, -12, SYSUTCDATETIME()) THEN 1 ELSE 0 END) AS PedidosAprobados12Meses,
-                       MAX(CASE WHEN p.Estado IN ('Pagado', 'Entregado') THEN p.CreadoEn END) AS UltimoPedidoEn
+        var desplazamiento = (long)(Math.Max(1,pagina)-1)*cantidadPorPagina;
+        const string sql = """
+            DECLARE @ahora datetime2=SYSUTCDATETIME();
+            WITH Pedidos AS (
+                SELECT p.UsuarioId,COUNT(*) PedidosCount,
+                       COUNT(CASE WHEN p.Estado IN ('Pagado','Entregado') THEN 1 END) Aprobados,
+                       COUNT(CASE WHEN p.Estado IN ('Pagado','Entregado') AND COALESCE(p.PagadoEn,p.CreadoEn)>=DATEADD(month,-12,@ahora)
+                                  THEN 1 END) PedidosAprobados12Meses,
+                       MAX(CASE WHEN p.Estado IN ('Pagado','Entregado') THEN COALESCE(p.PagadoEn,p.CreadoEn) END) UltimoPedidoEn,
+                       SUM(CASE WHEN p.Estado IN ('Pagado','Entregado')
+                                THEN p.CostoEnvio+COALESCE(d.Subtotal,0)-p.Descuento ELSE 0 END) Gastado
                 FROM dbo.Pedidos p
-                GROUP BY p.UsuarioId
+                LEFT JOIN (SELECT PedidoId,SUM(Cantidad*PrecioUnitario) Subtotal FROM dbo.PedidoDetalle GROUP BY PedidoId) d
+                  ON d.PedidoId=p.PedidoId
+                WHERE p.UsuarioId IS NOT NULL GROUP BY p.UsuarioId
+            ), Carritos AS (
+                SELECT UsuarioId,MAX(ActualizadoEnUtc) UltimoCambio FROM dbo.CarritoCliente GROUP BY UsuarioId
             )
-            SELECT COUNT(*)
-            FROM dbo.Usuarios u
-            LEFT JOIN Conteos c ON c.UsuarioId = u.UsuarioId
-            WHERE u.Rol = 'Cliente'
-              AND (@busqueda IS NULL OR u.Nombre LIKE '%' + @busqueda + '%'
-                                   OR u.Correo LIKE '%' + @busqueda + '%'
-                                   OR COALESCE(u.Telefono, N'') LIKE '%' + @busqueda + '%')
-              AND (@segmento IS NULL OR @segmento = 'todos'
-                   OR (@segmento = 'frecuentes' AND ISNULL(c.PedidosAprobados12Meses, 0) >= 3)
-                   OR (@segmento = 'inactivos' AND (c.UltimoPedidoEn IS NULL OR c.UltimoPedidoEn < DATEADD(day, -180, SYSUTCDATETIME())))
-                   OR (@segmento = 'nuevos' AND u.CreadoEn >= DATEADD(day, -30, SYSUTCDATETIME())));
-            """;
-        const string sqlClientes = """
-            WITH Conteos AS (
-                SELECT u.UsuarioId,
-                       COUNT(p.PedidoId) AS PedidosCount,
-                       SUM(CASE WHEN p.Estado IN ('Pagado', 'Entregado') AND p.CreadoEn >= DATEADD(month, -12, SYSUTCDATETIME()) THEN 1 ELSE 0 END) AS PedidosAprobados12Meses,
-                       COALESCE(SUM(CASE WHEN p.Estado IN ('Pagado', 'Entregado') THEN
-                           p.CostoEnvio + COALESCE(detalle.Subtotal, 0) - p.Descuento ELSE 0 END), 0) AS Gastado,
-                       MAX(CASE WHEN p.Estado IN ('Pagado', 'Entregado') THEN p.CreadoEn END) AS UltimoPedidoEn
-                FROM dbo.Usuarios u
-                LEFT JOIN dbo.Pedidos p ON p.UsuarioId = u.UsuarioId
-                LEFT JOIN (
-                    SELECT PedidoId, SUM(Cantidad * PrecioUnitario) AS Subtotal
-                    FROM dbo.PedidoDetalle
-                    GROUP BY PedidoId
-                ) detalle ON detalle.PedidoId = p.PedidoId
-                WHERE u.Rol = 'Cliente'
-                GROUP BY u.UsuarioId
-            )
-            SELECT u.UsuarioId, u.Nombre, u.Correo, COALESCE(u.Telefono, N'') AS Telefono,
-                   u.CreadoEn, ISNULL(conteos.PedidosCount, 0) AS PedidosCount,
-                   ISNULL(conteos.PedidosAprobados12Meses, 0) AS PedidosAprobados12Meses,
-                   ISNULL(conteos.Gastado, 0) AS Gastado, conteos.UltimoPedidoEn, u.Suspendida
-            FROM dbo.Usuarios u
-            LEFT JOIN Conteos conteos ON conteos.UsuarioId = u.UsuarioId
-            WHERE u.Rol = 'Cliente'
-              AND (@busqueda IS NULL OR u.Nombre LIKE '%' + @busqueda + '%'
-                                   OR u.Correo LIKE '%' + @busqueda + '%'
-                                   OR COALESCE(u.Telefono, N'') LIKE '%' + @busqueda + '%')
-              AND (@segmento IS NULL OR @segmento = 'todos'
-                   OR (@segmento = 'frecuentes' AND ISNULL(conteos.PedidosAprobados12Meses, 0) >= 3)
-                   OR (@segmento = 'inactivos' AND (conteos.UltimoPedidoEn IS NULL OR conteos.UltimoPedidoEn < DATEADD(day, -180, SYSUTCDATETIME())))
-                   OR (@segmento = 'nuevos' AND u.CreadoEn >= DATEADD(day, -30, SYSUTCDATETIME())))
-            ORDER BY u.CreadoEn DESC, u.UsuarioId DESC
+            SELECT u.UsuarioId,u.Nombre,u.Correo,COALESCE(u.Telefono,N'') Telefono,u.CreadoEn,u.Suspendida,
+                   COALESCE(p.PedidosCount,0) PedidosCount,COALESCE(p.PedidosAprobados12Meses,0) PedidosAprobados12Meses,
+                   COALESCE(p.Gastado,0) Gastado,p.UltimoPedidoEn,c.UltimoCambio,
+                   CASE WHEN p.Aprobados>=2 THEN 1 END Recurrente,
+                   CASE WHEN p.PedidosAprobados12Meses>=3 THEN 1 END Frecuente,
+                   CASE WHEN p.UltimoPedidoEn IS NULL OR p.UltimoPedidoEn<DATEADD(day,-180,@ahora) THEN 1 END Inactivo,
+                   CASE WHEN u.CreadoEn>=DATEADD(day,-30,@ahora) THEN 1 END Nuevo
+            INTO #clientes
+            FROM dbo.Usuarios u LEFT JOIN Pedidos p ON p.UsuarioId=u.UsuarioId
+            LEFT JOIN Carritos c ON c.UsuarioId=u.UsuarioId WHERE u.Rol='Cliente';
+
+            SELECT COUNT(Nuevo) Nuevos,COUNT(Frecuente) Frecuentes,COUNT(Inactivo) Inactivos,
+                   COUNT(Recurrente) Recurrentes,COUNT(UltimoCambio) ConCarrito,
+                   COUNT(CASE WHEN UltimoCambio<=DATEADD(hour,-24,@ahora) THEN 1 END) CarritosSinCambios24h,
+                   COUNT(*) TotalClientes FROM #clientes;
+
+            SELECT UsuarioId,Nombre,Correo,Telefono,CreadoEn,Suspendida,PedidosCount,
+                   PedidosAprobados12Meses,Gastado,UltimoPedidoEn
+            INTO #filtrados FROM #clientes
+            WHERE (@busqueda IS NULL OR Nombre LIKE '%'+@busqueda+'%' OR Correo LIKE '%'+@busqueda+'%' OR Telefono LIKE '%'+@busqueda+'%')
+              AND (@segmento IS NULL OR @segmento='todos' OR (@segmento='frecuentes' AND Frecuente=1)
+                   OR (@segmento='inactivos' AND Inactivo=1) OR (@segmento='nuevos' AND Nuevo=1));
+            SELECT COUNT(*) FROM #filtrados;
+            SELECT * FROM #filtrados ORDER BY CreadoEn DESC,UsuarioId DESC
             OFFSET @desplazamiento ROWS FETCH NEXT @cantidadPorPagina ROWS ONLY;
             """;
         using var db = new SqlConnection(conexion);
-        var total = await db.ExecuteScalarAsync<int>(sqlConteo, new { busqueda, segmento });
-        var clientes = (await db.QueryAsync<ClienteAdministrativo>(sqlClientes, new { busqueda, segmento, desplazamiento, cantidadPorPagina })).ToList();
-        return (clientes, total);
+        using var lector = await db.QueryMultipleAsync(sql, new { busqueda, segmento, desplazamiento, cantidadPorPagina });
+        var resumen = await lector.ReadSingleAsync<SegmentosClientes>();
+        var total = await lector.ReadSingleAsync<int>();
+        return new((await lector.ReadAsync<ClienteAdministrativo>()).AsList(), total, resumen);
     }
 
     public async Task<bool> CambiarSuspensionClienteAsync(int usuarioId, bool suspendida)

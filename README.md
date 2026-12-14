@@ -219,3 +219,7 @@ Al agregar variantes, ajustar stock o marcar una prenda como pieza única, la va
 ### Ventas presenciales
 
 Aplicá la migración 28 antes de actualizar la web y recargá los formularios de venta abiertos. Cada nueva venta recibe un intento oculto. El procedimiento sp_ConfirmarVentaPersona guarda el vendedor y evita repetir una venta ante doble envío. Si cambia el detalle, vendedor o método de pago con el mismo intento, devuelve conflicto. El procedimiento anterior permanece disponible para compatibilidad. La protección se aplica al flujo nuevo. Los productos inactivos y cierres de caja impiden nuevas ventas.
+
+### Segmentos de clientes
+
+`GET /Admin/Segmentos` devuelve conteos agregados de cuentas de clientes. Los recurrentes tienen al menos dos pedidos aprobados en su historial y los frecuentes al menos tres durante los últimos 12 meses. Se usa la fecha de pago cuando existe. Un carrito persistente se cuenta como inactivo al pasar 24 horas sin cambios en ninguna de sus líneas. Esto no identifica invitados ni confirma que se abandonara la compra. No se envían mensajes automáticos.
