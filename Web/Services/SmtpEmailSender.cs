@@ -86,7 +86,15 @@ public sealed class SmtpEmailSender(IConfiguration configuration) : IEmailSender
         if (!string.IsNullOrWhiteSpace(username))
             client.Credentials = new NetworkCredential(username, password);
 
-        await client.SendMailAsync(email);
+        using var limite = new CancellationTokenSource(TimeSpan.FromMilliseconds(client.Timeout));
+        try
+        {
+            await client.SendMailAsync(email, limite.Token);
+        }
+        catch (OperationCanceledException ex) when (limite.IsCancellationRequested)
+        {
+            throw new SmtpException("Se agotó el tiempo de envío del correo.", ex);
+        }
     }
 
     private static bool PuertoValido(string? valor) =>

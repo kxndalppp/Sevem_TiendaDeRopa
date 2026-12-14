@@ -290,3 +290,11 @@ Con permiso de Promociones, `GET /Promociones/Reglas` lista condiciones y usos. 
 ```
 
 El alta admite esos mismos campos opcionales con el prefijo `Nuevo.` en el formulario. La edición de código, tipo y valor conserva las reglas. La interfaz para administrarlas queda pendiente.
+
+### Correos transaccionales de pedidos (migración 33)
+
+El servicio está desactivado por defecto. Para habilitarlo, configurá SMTP y fijá `Email:PedidosDesdeUtc` (variable `Email__PedidosDesdeUtc`) al instante de activación en UTC con formato `yyyy-MM-ddTHH:mm:ssZ`. Conservá ese valor al reiniciar. Para desactivarlo, quitá la clave y reiniciá la aplicación.
+
+Mientras Web está en ejecución, cada minuto se procesan hasta 30 avisos para pedidos creados desde ese instante con correo de contacto válido. Solo se consideran eventos de las últimas 24 horas. Una reserva pendiente recibe confirmación si quedan más de diez minutos y un recordatorio durante los últimos diez. Si el servicio arranca en ese tramo solo se envía el recordatorio. En revisión se omiten ambos. Se notifica el pago aprobado y el despacho con guía mientras el pedido siga en tránsito.
+
+`dbo.AvisosPedido` registra los intentos por pedido y tipo. Un fallo permite reintentar después de tres minutos, hasta tres intentos mientras el estado siga siendo aplicable. Revisá las filas con `Intentos = 3 AND EnviadoEn IS NULL AND DisponibleDesde <= SYSUTCDATETIME()` para detectar fallos agotados. Si SMTP acepta el mensaje y el proceso se interrumpe antes de registrar el éxito, el reintento puede duplicarlo.
