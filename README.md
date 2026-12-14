@@ -298,3 +298,11 @@ El servicio está desactivado por defecto. Para habilitarlo, configurá SMTP y f
 Mientras Web está en ejecución, cada minuto se procesan hasta 30 avisos para pedidos creados desde ese instante con correo de contacto válido. Solo se consideran eventos de las últimas 24 horas. Una reserva pendiente recibe confirmación si quedan más de diez minutos y un recordatorio durante los últimos diez. Si el servicio arranca en ese tramo solo se envía el recordatorio. En revisión se omiten ambos. Se notifica el pago aprobado y el despacho con guía mientras el pedido siga en tránsito.
 
 `dbo.AvisosPedido` registra los intentos por pedido y tipo. Un fallo permite reintentar después de tres minutos, hasta tres intentos mientras el estado siga siendo aplicable. Revisá las filas con `Intentos = 3 AND EnviadoEn IS NULL AND DisponibleDesde <= SYSUTCDATETIME()` para detectar fallos agotados. Si SMTP acepta el mensaje y el proceso se interrumpe antes de registrar el éxito, el reintento puede duplicarlo.
+
+### Recuperación de carritos (migración 34)
+
+Con Web en ejecución, cada 15 minutos se procesan hasta 100 carritos de clientes activos con entre 24 horas y 7 días sin cambios. Debe quedar al menos una variante publicada, activa y con existencias suficientes para la cantidad solicitada. Se registra un aviso interno por carrito hasta que vuelva a modificarse. Iniciar sesión sin agregar prendas conserva la fecha del último cambio. El servicio no reserva stock ni altera cantidades.
+
+El correo es opcional y está apagado por defecto. Requiere SMTP, `Email__RecuperarCarritos=true` y autorización del cliente anterior al último cambio del carrito. Para autorizar o revocar, el cliente autenticado puede usar `POST /Cuenta/RecordatorioCarrito` con token antifalsificación y campo de formulario `habilitar=true` o `habilitar=false`. El control visual queda pendiente. La autorización para otros correos es independiente.
+
+Solo se intenta enviar al crear el aviso interno. Se vuelve a comprobar la preferencia y la vigencia del carrito antes del envío. La entrega por correo no se reintenta si falla. El enlace `/Cuenta/RetomarCarrito` requiere iniciar sesión y abre el carrito de la propia cuenta. No contiene datos del cliente ni credenciales.

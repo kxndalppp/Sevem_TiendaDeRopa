@@ -21,6 +21,17 @@ public sealed class CuentaController(
     IReviewImageStorage reviewImageStorage,
     ILogger<CuentaController> logger) : Controller
 {
+    [Authorize(Roles = "Cliente"), HttpGet]
+    public IActionResult RetomarCarrito() => RedirectToAction("Carrito", "Compra");
+
+    [Authorize(Roles = "Cliente"), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RecordatorioCarrito([FromForm] bool? habilitar)
+    {
+        if (!ModelState.IsValid || habilitar is null) return BadRequest();
+        return await cuentas.ConfigurarRecordatorioAsync(ObtenerUsuarioId(), habilitar.Value)
+            ? NoContent() : BadRequest();
+    }
+
     [AllowAnonymous]
     [HttpGet]
     public IActionResult Registro() => View(new RegistroClienteViewModel());
@@ -44,7 +55,6 @@ public sealed class CuentaController(
         var cuenta = await cuentas.ValidarCredencialesAsync(modelo.Correo, modelo.Password)
             ?? throw new InvalidOperationException("La cuenta recién registrada no pudo validarse.");
         await CombinarCarritosAsync(cuenta.UsuarioId);
-        await cuentas.RegistrarRecordatorioCarritoAsync(cuenta.UsuarioId);
         await IniciarSesionAsync(cuenta);
         return RedirectToAction(nameof(Pedidos));
     }
@@ -70,7 +80,6 @@ public sealed class CuentaController(
         }
 
         await CombinarCarritosAsync(cuenta.UsuarioId);
-        await cuentas.RegistrarRecordatorioCarritoAsync(cuenta.UsuarioId);
         await IniciarSesionAsync(cuenta);
         if (!string.IsNullOrWhiteSpace(modelo.ReturnUrl) && Url.IsLocalUrl(modelo.ReturnUrl))
             return LocalRedirect(modelo.ReturnUrl);
@@ -609,7 +618,8 @@ public sealed class CuentaController(
             combinado[varianteId] = (int)Math.Min(20L, (long)cantidadGuardada + cantidad);
         }
 
-        await cuentas.GuardarCarritoPersistenteAsync(usuarioId, combinado);
+        if (carritoSesion.Count > 0)
+            await cuentas.GuardarCarritoPersistenteAsync(usuarioId, combinado);
         HttpContext.Session.SetString("Carrito", System.Text.Json.JsonSerializer.Serialize(combinado));
         HttpContext.Session.SetString("CarritoUsuarioId", usuarioId.ToString());
     }

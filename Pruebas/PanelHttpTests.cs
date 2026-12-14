@@ -83,6 +83,10 @@ public sealed partial class ReservasTests
             }
             var clave = Guid.NewGuid().ToString("N") + "aA!3";
             const string correo = "admin@example.org";
+            using var retomar = await cliente.GetAsync("/Cuenta/RetomarCarrito");
+            Assert.Equal(HttpStatusCode.Redirect,retomar.StatusCode);
+            Assert.Contains("/Cuenta/Ingresar?returnUrl=/Cuenta/RetomarCarrito",
+                Uri.UnescapeDataString(retomar.Headers.Location!.OriginalString));
             await Enviar("/Admin/Configurar", "/Admin/Configurar", new()
             {
                 ["Nombre"]="Prueba", ["Correo"]=correo, ["Password"]=clave, ["ConfirmarPassword"]=clave

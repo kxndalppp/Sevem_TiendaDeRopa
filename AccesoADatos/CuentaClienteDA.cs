@@ -591,21 +591,14 @@ public sealed class CuentaClienteDA(string conexion) : ICuentaClienteDA
         return resultado == 0;
     }
 
-    public async Task RegistrarRecordatorioCarritoAsync(int usuarioId)
+    public async Task<bool> ConfigurarRecordatorioAsync(int usuarioId, bool habilitar)
     {
         using var db = new SqlConnection(conexion);
-        await db.ExecuteAsync("""
-            IF EXISTS (SELECT 1 FROM dbo.CarritoCliente WHERE UsuarioId = @usuarioId)
-               AND NOT EXISTS (
-                   SELECT 1 FROM dbo.NotificacionesCliente
-                   WHERE UsuarioId = @usuarioId AND Tipo = 'CarritoAbandonado'
-                     AND CreadaEnUtc >= DATEADD(hour, -24, SYSUTCDATETIME())
-               )
-            INSERT INTO dbo.NotificacionesCliente
-                (UsuarioId, Tipo, Titulo, Mensaje)
-            VALUES (@usuarioId, 'CarritoAbandonado', N'Todavía tenés prendas en el carrito',
-                    N'Tus prendas guardadas siguen esperando. Revisá tu carrito y completá la compra.');
-            """, new { usuarioId });
+        return await db.ExecuteAsync("""
+            UPDATE dbo.Usuarios SET RecordatorioCarritoDesde =
+                CASE WHEN @habilitar=1 THEN COALESCE(RecordatorioCarritoDesde,SYSUTCDATETIME()) END
+            WHERE UsuarioId=@usuarioId AND Rol='Cliente' AND (@habilitar=0 OR Suspendida=0);
+            """, new { usuarioId, habilitar }) == 1;
     }
 
     public async Task<PaginaClientes> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento)

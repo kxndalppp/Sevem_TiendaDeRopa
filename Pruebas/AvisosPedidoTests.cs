@@ -8,7 +8,7 @@ public sealed partial class ReservasTests
     private sealed class CorreoPrueba : IEmailSender
     {
         public bool IsConfigured {get;set;} = true;
-        public Uri? PublicBaseUri => null;
+        public Uri? PublicBaseUri => new Uri("https://example.org/");
         public bool Fallar {get;set;}
         public readonly System.Collections.Concurrent.ConcurrentQueue<string> Mensajes = new();
         public Task SendAsync(string recipient,string subject,string message)

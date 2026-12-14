@@ -32,6 +32,9 @@ builder.Services.AddHostedService<LiberadorReservas>();
 builder.Services.AddScoped(sp => new AvisosPedido(conexion, sp.GetRequiredService<IEmailSender>(),
     sp.GetRequiredService<ILogger<AvisosPedido>>()));
 builder.Services.AddHostedService<DespachadorAvisos>();
+builder.Services.AddScoped(sp => new RecuperacionCarritos(conexion, sp.GetRequiredService<IEmailSender>(),
+    sp.GetRequiredService<ILogger<RecuperacionCarritos>>()));
+builder.Services.AddHostedService<DespachadorCarritos>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<CacheNavegacion>();

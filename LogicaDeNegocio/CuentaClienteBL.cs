@@ -104,7 +104,7 @@ public sealed class CuentaClienteBL(
     public Task MarcarNotificacionesLeidasAsync(int usuarioId) => datos.MarcarNotificacionesLeidasAsync(usuarioId);
     public Task<ResultadoEliminarCuenta> EliminarCuentaAsync(int usuarioId) => datos.EliminarCuentaAsync(usuarioId);
     public Task<bool> SolicitarAvisoReposicionAsync(int usuarioId, int varianteId) => datos.SolicitarAvisoReposicionAsync(usuarioId, varianteId);
-    public Task RegistrarRecordatorioCarritoAsync(int usuarioId) => datos.RegistrarRecordatorioCarritoAsync(usuarioId);
+    public Task<bool> ConfigurarRecordatorioAsync(int usuarioId, bool habilitar) => datos.ConfigurarRecordatorioAsync(usuarioId, habilitar);
     public Task<PaginaClientes> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento) => datos.ListarClientesAdministrativosAsync(busqueda, pagina, cantidadPorPagina, segmento);
     public Task<bool> CambiarSuspensionClienteAsync(int usuarioId, bool suspendida) => datos.CambiarSuspensionClienteAsync(usuarioId, suspendida);
     public Task<CuentaCliente?> ObtenerClienteAdministrativoAsync(int usuarioId) => datos.ObtenerClienteAdministrativoAsync(usuarioId);
