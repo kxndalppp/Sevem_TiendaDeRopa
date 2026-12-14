@@ -4,8 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Web.Models;
 
-namespace Web.Controllers;
+namespace Web.Areas.Admin.Controllers;
 
+[Area("Admin")]
 [Authorize(Roles = "Admin")]
 public sealed class CajaController(IInventarioBL inventario) : Controller
 {

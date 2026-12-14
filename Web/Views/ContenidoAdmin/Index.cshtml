@@ -99,7 +99,7 @@
                 @foreach (var banner in Model.Banners)
                 {
                     <article class="dashboard-panel">
-                        <img src="@Url.Action("FotoResena", "Cuenta", new { blobName = banner.ImagenBlobName })" alt="@banner.Titulo" loading="lazy" style="max-width:220px" />
+                        <img src="@Url.Action("FotoResena", "Cuenta", new { area = "", blobName = banner.ImagenBlobName })" alt="@banner.Titulo" loading="lazy" style="max-width:220px" />
                         <form asp-action="GuardarBanner" method="post" enctype="multipart/form-data">
                             @Html.AntiForgeryToken()<input type="hidden" name="BannerId" value="@banner.BannerId" />
                             <label for="titulo-@banner.BannerId">Título</label><input id="titulo-@banner.BannerId" name="Titulo" value="@banner.Titulo" maxlength="120" required />

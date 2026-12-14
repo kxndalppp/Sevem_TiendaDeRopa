@@ -43,7 +43,7 @@
                             <p>Estado: <strong>En camino</strong></p>
                             <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p>
                             <p>Enviado: @enviadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
-                            <a asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo" target="_blank" rel="noopener">Ver seguimiento del cliente</a>
+                            <a asp-area="" asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo" target="_blank" rel="noopener">Ver seguimiento del cliente</a>
                             <form asp-action="MarcarEntregado" method="post" onsubmit="return confirm('¿Confirmás que el pedido fue entregado?');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />

@@ -57,7 +57,7 @@
                             @if (pedido.Estado == "Pendiente") { <p>Reserva vence: @pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p> }
                             @if (!string.IsNullOrWhiteSpace(pedido.Direccion)) { <p>Dirección: @pedido.Direccion</p> }
                             @if (!string.IsNullOrWhiteSpace(pedido.NumeroGuia)) { <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p> }
-                            <a class="tracking-link" href="@Url.Action("Confirmacion", "Compra", new { codigo = pedido.Codigo }, Context.Request.Scheme)" target="_blank" rel="noopener">Abrir seguimiento privado ↗</a>
+                            <a class="tracking-link" href="@Url.Action("Confirmacion", "Compra", new { area = "", codigo = pedido.Codigo }, Context.Request.Scheme)" target="_blank" rel="noopener">Abrir seguimiento privado ↗</a>
                             @if (pedido.Estado is "Pendiente" or "EnRevision")
                             {
                                 <div class="receipt-actions">
@@ -94,7 +94,7 @@
                                 var telefonoWhatsApp = digitosTelefono.Length == 8 ? "506" + digitosTelefono
                                     : digitosTelefono.Length == 11 && digitosTelefono.StartsWith("506", StringComparison.Ordinal) ? digitosTelefono
                                     : null;
-                                var enlaceSeguimiento = Url.Action("Confirmacion", "Compra", new { codigo = pedido.Codigo }, Context.Request.Scheme);
+                                var enlaceSeguimiento = Url.Action("Confirmacion", "Compra", new { area = "", codigo = pedido.Codigo }, Context.Request.Scheme);
                                 var mensajeCliente = pedido.Estado == "Entregado"
                                     ? $"Hola {pedido.NombreCliente}, tu pedido #{pedido.PedidoId} figura como entregado. Gracias por comprar en Sevem × rag3sh!t. Seguimiento: {enlaceSeguimiento}"
                                     : pedido.EnviadoEn is not null

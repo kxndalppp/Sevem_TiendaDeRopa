@@ -11,8 +11,9 @@ using Microsoft.AspNetCore.RateLimiting;
 using Web.Models;
 using Web.Services;
 
-namespace Web.Controllers;
+namespace Web.Areas.Admin.Controllers;
 
+[Area("Admin")]
 [Authorize(Roles = "Admin")]
 public class AdminController(
     IAutenticacionAdminBL autenticacion,

@@ -175,3 +175,7 @@ El último comando debe mostrar cero pendientes. En otros ambientes definí la v
 La navegación comparte marcas y categorías por proceso durante cinco minutos. Al agregar una categoría se invalida su lista local. Las solicitudes simultáneas reutilizan una lectura por lista. Stock, precios, usuarios y carritos quedan fuera de esta caché. Si todavía no hay ventas, la portada sin filtros reutiliza la primera página para los ocho productos de respaldo.
 
 El servidor ofrece Brotli y Gzip para CSS, JavaScript y SVG. El HTML y las respuestas JSON quedan fuera de la compresión.
+
+### Área administrativa
+
+Los controladores administrativos están en `Web/Areas/Admin/Controllers`. El área Admin conserva las rutas anteriores (/Admin/Panel, /Inventario, /Pedidos, /Caja, /Promociones y /ContenidoAdmin) y reutiliza las vistas en Web/Views. Los enlaces entre áreas especifican el área de destino. Inventario usa modelos tipados para categorías, opciones de edición y variantes.

@@ -4,8 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using Web.Models;
 using Web.Services;
 
-namespace Web.Controllers;
+namespace Web.Areas.Admin.Controllers;
 
+[Area("Admin")]
 [Authorize(Roles = "Admin")]
 public sealed class ContenidoAdminController(
     IContenidoTiendaBL contenido,

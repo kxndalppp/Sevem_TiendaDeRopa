@@ -77,7 +77,7 @@
                                         <td>@pedido.MetodoEntrega</td>
                                         <td>₡@pedido.Total.ToString("N0")</td>
                                         <td>@(pedido.NumeroGuia ?? "—")</td>
-                                        <td><a class="tracking-link" asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo">Ver seguimiento</a></td>
+                                        <td><a class="tracking-link" asp-area="" asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo">Ver seguimiento</a></td>
                                     </tr>
                                 }
                             </tbody>

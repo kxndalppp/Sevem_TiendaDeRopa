@@ -30,7 +30,7 @@
                             <td>@resena.NombreCliente</td>
                             <td>@resena.Calificacion / 5</td>
                             <td>@resena.Resena</td>
-                            <td>@if (resena.ImagenBlobName is not null) { <a href="@Url.Action("FotoResena", "Cuenta", new { blobName = resena.ImagenBlobName })" target="_blank" rel="noopener">Ver foto</a> }</td>
+                            <td>@if (resena.ImagenBlobName is not null) { <a href="@Url.Action("FotoResena", "Cuenta", new { area = "", blobName = resena.ImagenBlobName })" target="_blank" rel="noopener">Ver foto</a> }</td>
                             <td>@resena.EstadoModeracion</td>
                             <td>
                                 @if (resena.EstadoModeracion != "Aprobada")

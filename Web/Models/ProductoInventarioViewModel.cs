@@ -1,9 +1,16 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Web.Models;
 
 public sealed class ProductoInventarioViewModel
 {
+    [BindNever]
+    public IEnumerable<SelectListItem> Marcas { get; set; } = [];
+    [BindNever]
+    public IEnumerable<SelectListItem> Categorias { get; set; } = [];
+
     [Range(0, int.MaxValue)]
     public int ProductoId { get; set; }
 

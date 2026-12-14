@@ -5,8 +5,9 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Data.SqlClient;
 using Web.Models;
 
-namespace Web.Controllers;
+namespace Web.Areas.Admin.Controllers;
 
+[Area("Admin")]
 [Authorize(Roles = "Admin")]
 public sealed class InventarioController(IInventarioBL inventario) : Controller
 {
@@ -24,9 +25,9 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
         if (marcaId.HasValue && !marcas.Any(marca => marca.Id == marcaId.Value))
             return BadRequest("La marca seleccionada no existe.");
 
-        ViewBag.Categorias = await inventario.ListarCategoriasAsync();
         return View(new InventarioIndexViewModel
         {
+            Categorias = await inventario.ListarCategoriasAsync(),
             Productos = (await inventario.ListarProductosAsync(marcaId, estado, busqueda)).ToList(),
             Marcas = marcas,
             MarcaId = marcaId,
@@ -139,8 +140,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
     [HttpGet]
     public async Task<IActionResult> Crear()
     {
-        await CargarOpcionesAsync();
-        return View("Editar", new ProductoInventarioViewModel());
+        return View("Editar", await CargarOpcionesAsync(new()));
     }
 
     [HttpGet]
@@ -150,8 +150,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
         if (producto is null)
             return NotFound();
 
-        await CargarOpcionesAsync();
-        return View(new ProductoInventarioViewModel
+        return View(await CargarOpcionesAsync(new ProductoInventarioViewModel
         {
             ProductoId = producto.ProductoId,
             MarcaId = producto.MarcaId,
@@ -172,7 +171,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             Publicado = producto.Publicado,
             Destacado = producto.Destacado,
             Imagenes = string.Join(Environment.NewLine, await inventario.ListarImagenesProductoAsync(id))
-        });
+        }));
     }
 
     [HttpPost]
@@ -219,7 +218,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
 
         if (!ModelState.IsValid)
         {
-            PrepararOpciones(marcas, categorias);
+            PrepararOpciones(modelo, marcas, categorias);
             return View("Editar", modelo);
         }
 
@@ -262,8 +261,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
         if (producto is null)
             return NotFound();
 
-        ViewBag.Variantes = await inventario.ListarVariantesAsync(id);
-        return View(producto);
+        return View(new VariantesViewModel(producto, await inventario.ListarVariantesAsync(id)));
     }
 
     [HttpPost]
@@ -353,14 +351,15 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
         return RedirectToAction(nameof(Editar), new { id = nuevoId });
     }
 
-    private async Task CargarOpcionesAsync()
+    private async Task<ProductoInventarioViewModel> CargarOpcionesAsync(ProductoInventarioViewModel modelo)
     {
-        PrepararOpciones(await inventario.ListarMarcasAsync(), await inventario.ListarCategoriasAsync());
+        PrepararOpciones(modelo, await inventario.ListarMarcasAsync(), await inventario.ListarCategoriasAsync());
+        return modelo;
     }
 
-    private void PrepararOpciones(IEnumerable<OpcionInventario> marcas, IEnumerable<OpcionInventario> categorias)
+    private static void PrepararOpciones(ProductoInventarioViewModel modelo, IEnumerable<OpcionInventario> marcas, IEnumerable<OpcionInventario> categorias)
     {
-        ViewBag.Marcas = new SelectList(marcas, "Id", "Nombre");
-        ViewBag.Categorias = new SelectList(categorias, "Id", "Nombre");
+        modelo.Marcas = new SelectList(marcas, "Id", "Nombre");
+        modelo.Categorias = new SelectList(categorias, "Id", "Nombre");
     }
 }

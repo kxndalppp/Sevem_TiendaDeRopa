@@ -25,10 +25,10 @@
             <input asp-for="Nombre" maxlength="120" />
             <span asp-validation-for="Nombre" class="admin-validation"></span>
             <label asp-for="MarcaId">Marca</label>
-            <select asp-for="MarcaId" asp-items="ViewBag.Marcas"><option value="0">Seleccioná una marca</option></select>
+            <select asp-for="MarcaId" asp-items="Model.Marcas"><option value="0">Seleccioná una marca</option></select>
             <span asp-validation-for="MarcaId" class="admin-validation"></span>
             <label asp-for="CategoriaId">Categoría</label>
-            <select asp-for="CategoriaId" asp-items="ViewBag.Categorias"><option value="0">Seleccioná una categoría</option></select>
+            <select asp-for="CategoriaId" asp-items="Model.Categorias"><option value="0">Seleccioná una categoría</option></select>
             <span asp-validation-for="CategoriaId" class="admin-validation"></span>
             <label asp-for="Precio">Precio actual (₡)</label>
             <input asp-for="Precio" type="number" min="0.01" step="0.01" />

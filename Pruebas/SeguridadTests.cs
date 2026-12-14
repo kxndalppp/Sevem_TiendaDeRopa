@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Web.Controllers;
+using Web.Areas.Admin.Controllers;
 using Xunit;
 
 public sealed class SeguridadTests
@@ -9,10 +10,13 @@ public sealed class SeguridadTests
     [Fact]
     public void AccionesAdministrativasExigenRol()
     {
-        Type[] panel = [typeof(AdminController), typeof(CajaController), typeof(ContenidoAdminController),
-            typeof(InventarioController), typeof(PedidosController), typeof(PromocionesController)];
+        var panel = typeof(AdminController).Assembly.GetTypes()
+            .Where(t => t.IsSubclassOf(typeof(Controller)) && t.Namespace == typeof(AdminController).Namespace).ToList();
+        Assert.Contains(typeof(AdminController), panel);
+        Assert.Contains(typeof(InventarioController), panel);
         foreach (var tipo in panel)
         {
+            Assert.Equal("Admin", tipo.GetCustomAttribute<AreaAttribute>()?.RouteValue);
             Assert.Equal("Admin", tipo.GetCustomAttribute<AuthorizeAttribute>()?.Roles);
             Assert.Null(tipo.GetCustomAttribute<AllowAnonymousAttribute>());
             foreach (var metodo in tipo.GetMethods().Where(m => m.IsDefined(typeof(AllowAnonymousAttribute))))

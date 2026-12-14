@@ -1,13 +1,13 @@
-@model Abstracciones.ProductoInventario
+@model Web.Models.VariantesViewModel
 @{
-    var variantes = (IEnumerable<Abstracciones.VarianteInventario>)ViewBag.Variantes;
+    var variantes = Model.Variantes;
 }
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Variantes | @Model.Nombre</title>
+    <title>Variantes | @Model.Producto.Nombre</title>
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
 </head>
@@ -15,11 +15,11 @@
     @await Html.PartialAsync("_AdminSidebar")
     <div class="admin-main">
     <header class="admin-header">
-        <p>@Model.Marca · @Model.Categoria</p>
-        <h1>Variantes de @Model.Nombre</h1>
+        <p>@Model.Producto.Marca · @Model.Producto.Categoria</p>
+        <h1>Variantes de @Model.Producto.Nombre</h1>
         <nav>
             <a asp-controller="Inventario" asp-action="Index">Inventario</a>
-            <a asp-controller="Inventario" asp-action="Editar" asp-route-id="@Model.ProductoId">Editar producto</a>
+            <a asp-controller="Inventario" asp-action="Editar" asp-route-id="@Model.Producto.ProductoId">Editar producto</a>
         </nav>
     </header>
     <main class="inventory-content">
@@ -32,7 +32,7 @@
             {
                 <form class="variant-row" asp-action="AjustarStock" method="post">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="ProductoId" value="@Model.ProductoId" />
+                    <input type="hidden" name="ProductoId" value="@Model.Producto.ProductoId" />
                     <input type="hidden" name="VarianteId" value="@variante.VarianteId" />
                     <strong>@variante.Talla · @variante.Color</strong>
                     <label for="stock-@variante.VarianteId">Stock</label>
@@ -43,13 +43,13 @@
                 </form>
             }
         </section>
-        @if (Model.Activo)
+        @if (Model.Producto.Activo)
         {
             <section class="variant-add">
                 <h2>Agregar talla y color</h2>
                 <form asp-action="AgregarVariante" method="post">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="ProductoId" value="@Model.ProductoId" />
+                    <input type="hidden" name="ProductoId" value="@Model.Producto.ProductoId" />
                     <label for="Talla">Talla</label>
                     <input id="Talla" name="Talla" list="tallas-comunes" maxlength="10" required />
                     <datalist id="tallas-comunes">

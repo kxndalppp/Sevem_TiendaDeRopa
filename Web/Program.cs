@@ -19,7 +19,8 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
 var conexion = builder.Configuration.GetConnectionString("Tienda")
     ?? throw new InvalidOperationException("Falta ConnectionStrings:Tienda.");
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews().AddRazorOptions(options =>
+    options.AreaViewLocationFormats.Insert(0, "/Views/{1}/{0}.cshtml"));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ISession>(sp =>
     sp.GetRequiredService<IHttpContextAccessor>().HttpContext?.Session
@@ -182,5 +183,6 @@ app.Use(async (context, next) =>
 app.MapGet("/robots.txt", (HttpContext context) => Results.Text(
     $"User-agent: *{Environment.NewLine}Allow: /{Environment.NewLine}Sitemap: {context.Request.Scheme}://{context.Request.Host}/sitemap.xml{Environment.NewLine}",
     "text/plain"));
+app.MapAreaControllerRoute("panel", "Admin", "{controller}/{action=Index}/{id?}");
 app.MapControllerRoute("default", "{controller=Catalogo}/{action=Index}/{id?}");
 app.Run();

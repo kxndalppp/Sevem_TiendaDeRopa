@@ -43,7 +43,7 @@
         <section class="category-admin">
             <div>
                 <h2>Categorías</h2>
-                <p>@string.Join(" · ", ((IEnumerable<Abstracciones.OpcionInventario>)ViewBag.Categorias).Select(c => c.Nombre))</p>
+                <p>@string.Join(" · ", Model.Categorias.Select(c => c.Nombre))</p>
             </div>
             <form asp-action="AgregarCategoria" method="post">
                 @Html.AntiForgeryToken()
