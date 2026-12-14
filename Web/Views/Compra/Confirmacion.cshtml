@@ -7,6 +7,9 @@
     if (Model.Pedido.MetodoEntrega == "UberFlash")
         mensajeWhatsApp += " También quiero coordinar la entrega por Uber Flash.";
     var whatsappComprobante = Uri.EscapeDataString(mensajeWhatsApp);
+    var sinpe = Configuration["Contacto:Sinpe"]?.Trim();
+    var uber = Model.Pedido.MetodoEntrega == "UberFlash";
+    var monto = Model.Subtotal - Model.Pedido.Descuento + (uber ? 0 : Model.Pedido.CostoEnvio);
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -19,7 +22,7 @@
     <link href="/css/theme.css" rel="stylesheet" />
     <link href="/css/purchase.css" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
-    <script src="/js/purchase.js" defer></script>
+    <script src="~/js/purchase.js" asp-append-version="true" defer></script>
 </head>
 <body class="purchase-flow confirm-flow">
     <partial name="_StorefrontNav" />
@@ -44,7 +47,15 @@
         @if (Model.Pedido.Estado == "Pendiente")
         {
             <section class="whatsapp-notice pay-step">
-                <h2>Último paso: enviá tu comprobante SINPE</h2>
+                <h2>Enviá tu comprobante SINPE</h2>
+                <div class="reservation-clock" data-deadline="@vence" data-server="@DateTime.UtcNow.ToString("O")" hidden></div>
+                <div class="payment-tools">
+                    @if (sinpe is { Length: 8 } && sinpe.All(char.IsAsciiDigit))
+                    {
+                        <button type="button" data-copy-value="@sinpe">Copiar SINPE · @sinpe</button>
+                    }
+                    <button type="button" data-copy-value="@monto.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)">@(uber ? "Copiar monto de prendas" : "Copiar total") · ₡@monto.ToString("N2")</button>
+                </div>
                 <p>Hacé el pago por SINPE y mandanos la imagen del comprobante por WhatsApp. Tus prendas quedan apartadas hasta <time data-vence datetime="@vence">@Model.Pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</time>. Después de ese plazo el stock se libera automáticamente.</p>
                 @if (whatsappDigits.Length > 0)
                 {

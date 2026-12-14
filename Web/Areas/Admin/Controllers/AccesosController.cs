@@ -11,6 +11,9 @@ namespace Web.Areas.Admin.Controllers;
 public sealed class AccesosController(AccesosPanel accesos) : Controller
 {
     [HttpGet]
+    public async Task<IActionResult> Personal() => View(await accesos.ListarAsync());
+
+    [HttpGet]
     public async Task<IActionResult> Index() => Ok(await accesos.ListarAsync());
 
     [HttpPost, ValidateAntiForgeryToken]

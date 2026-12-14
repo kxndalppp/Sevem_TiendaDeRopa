@@ -63,3 +63,12 @@
 {
     <a class="floating-whatsapp" href="https://wa.me/@whatsappDigits" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp">WhatsApp</a>
 }
+@if (ViewContext.RouteData.Values["action"]?.ToString() is not ("Carrito" or "Checkout"))
+{
+    <link rel="stylesheet" href="~/css/bag.css" asp-append-version="true" />
+    <script src="~/js/bag.js" asp-append-version="true" defer></script>
+    <dialog id="bag" aria-labelledby="bag-title">
+        <div class="bag-head"><h2 id="bag-title">Tu carrito</h2><button type="button" aria-label="Cerrar carrito">×</button></div>
+        <div id="bag-content" aria-live="polite"></div>
+    </dialog>
+}

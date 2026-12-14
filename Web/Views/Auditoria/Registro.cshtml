@@ -1,0 +1,28 @@
+@model IReadOnlyList<Abstracciones.EventoAdmin>
+@{
+    Layout="/Views/Shared/_Panel.cshtml";
+    ViewData["Title"]="Auditoría";
+    var filtro=ViewData["Filtro"] as int?;
+}
+<form method="get" class="order-filters">
+    <label>ID del administrador<input type="number" name="administradorId" min="1" value="@filtro" /></label>
+    <button type="submit">Filtrar</button><a asp-action="Registro">Ver todos</a>
+</form>
+<section class="dashboard-panel">
+    <div class="dashboard-panel-heading"><h2>Actividad administrativa</h2><small>Hora de Costa Rica · hasta 100 eventos</small></div>
+    @if(Model.Count==0){<p class="empty-state">No hay más eventos para este filtro.</p>}
+    else
+    {
+        <table>
+            <thead><tr><th>Fecha</th><th>Cuenta</th><th>Sección</th><th>Acción</th><th>Respuesta HTTP</th><th>Referencia</th></tr></thead>
+            <tbody>
+            @foreach(var e in Model)
+            {
+                <tr><td>@e.FechaUtc.AddHours(-6).ToString("dd/MM/yyyy HH:mm:ss")</td><td>#@e.AdministradorId</td>
+                    <td>@e.Controlador</td><td>@e.Accion</td><td><span class="ap-pill @(e.EstadoHttp>=400?"ap-off":"ap-on")">@e.EstadoHttp</span></td><td><code>@e.Solicitud</code></td></tr>
+            }
+            </tbody>
+        </table>
+    }
+    @if(Model.Count==100){<a asp-action="Registro" asp-route-administradorId="@filtro" asp-route-antesDe="@Model.Last().EventoId">Eventos anteriores →</a>}
+</section>

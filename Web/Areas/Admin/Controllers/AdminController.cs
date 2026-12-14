@@ -101,7 +101,15 @@ public class AdminController(
         var estado = await factor.EstadoAsync(cuenta.UsuarioId);
         if (estado is null) return Unauthorized();
         if (estado.SecretoProtegido is not null && !await factor.VerificarAsync(cuenta.UsuarioId, estado, modelo.Codigo))
+        {
+            if (Request.Headers.Accept.ToString().Contains("text/html"))
+            {
+                ModelState.AddModelError(nameof(modelo.Codigo),"Ingresá un código válido de tu aplicación o de recuperación.");
+                Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return View(modelo);
+            }
             return Unauthorized(new { requiereSegundoFactor = true });
+        }
 
         var claims = new List<Claim>
         {

@@ -243,3 +243,10 @@ body.auth-page .pw{position:relative;display:block}
 body.auth-page .pw input{padding-right:5.25rem}
 body.auth-page.auth-page .pw-toggle{position:absolute;top:0;right:0;min-width:5rem;min-height:48px;padding:0 .9rem;border:0;background:transparent;color:var(--color-charcoal)!important;font-size:.85rem;font-weight:500}
 @media(hover:hover){body.auth-page.auth-page .pw-toggle:hover,body.auth-page.auth-page .auth-secondary:hover{background:var(--color-ivory);color:var(--color-charcoal)!important}body.auth-page.auth-page .pw-toggle:hover{background:transparent;text-decoration:underline}}
+.purchase-flow .coupon-tools,.purchase-flow .payment-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0; }
+.purchase-flow :is(.coupon-tools,.reservation-clock,#code-status,#discount-line)[hidden] { display:none!important; }
+.purchase-flow .reservation-clock { font-size:1.12rem; font-weight:600; font-variant-numeric:tabular-nums; color:#0a614b; background:#e2f7ee; padding:14px; border-radius:8px; }
+.purchase-flow .reservation-clock[data-urgent=true] { color:#992021; background:#fff0ed; }
+.purchase-flow #discount-line,.purchase-flow #code-status { color:var(--color-charcoal); font-weight:600; }
+.purchase-flow .payment-tools button { min-height:44px; padding:10px 14px; }
+.purchase-flow main[aria-busy=true] { opacity:.65; cursor:progress; }

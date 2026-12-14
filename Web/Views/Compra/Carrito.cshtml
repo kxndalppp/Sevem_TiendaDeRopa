@@ -1,8 +1,4 @@
 @model Web.Models.CarritoViewModel
-@{
-    var totalPrendas = Model.Items.Sum(item => item.Cantidad);
-    var hayProblema = Model.Items.Any(item => item.Stock == 0 || item.Cantidad > item.Stock);
-}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -14,112 +10,13 @@
     <link href="/css/theme.css" rel="stylesheet" />
     <link href="/css/purchase.css" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
-    <script src="/js/purchase.js" defer></script>
+    <script src="~/js/purchase.js" asp-append-version="true" defer></script>
 </head>
 <body class="purchase-flow cart-page">
     <partial name="_StorefrontNav" />
     <partial name="_CheckoutProgress" model='"carrito"' />
     <main class="flow">
-        <div class="flow-head">
-            <h1>Tu carrito</h1>
-            @if (Model.Items.Count > 0)
-            {
-                <p class="flow-count">@totalPrendas @(totalPrendas == 1 ? "prenda" : "prendas")</p>
-            }
-            <a class="flow-link" href="/">Seguir comprando</a>
-            @if (User.IsInRole("Cliente"))
-            {
-                <a class="flow-link" asp-controller="Cuenta" asp-action="Pedidos">Mi cuenta</a>
-            }
-            else
-            {
-                <a class="flow-link" asp-controller="Cuenta" asp-action="Ingresar">Mi cuenta</a>
-            }
-        </div>
-        @if (Model.Items.Count == 0)
-        {
-            <section class="cart-empty">
-                <p class="cart-empty-title">Tu carrito está vacío.</p>
-                <p>Cuando agregués una prenda, la vas a ver acá.</p>
-                <a class="admin-panel-link" href="/#catalogo">Ver las prendas</a>
-            </section>
-        }
-        else
-        {
-            <div class="cart-layout">
-                <div class="cart-main">
-                    <ul class="cart-lines">
-                        @foreach (var item in Model.Items)
-                        {
-                            var sinStock = item.Stock == 0;
-                            var excede = !sinStock && item.Cantidad > item.Stock;
-                            <li class="cart-line@(sinStock || excede ? " has-issue" : "")">
-                                <a class="line-media" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId" tabindex="-1" aria-hidden="true">
-                                    @if (!string.IsNullOrWhiteSpace(item.Imagen)) { <img src="@item.Imagen" alt="" loading="lazy" /> }
-                                </a>
-                                <div class="line-info">
-                                    <p class="line-brand">@item.Marca</p>
-                                    <h2><a asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">@item.Producto</a></h2>
-                                    <p class="line-variant">@item.Talla · @item.Color</p>
-                                    <p class="line-unit">₡@item.Precio.ToString("N0") c/u</p>
-                                    @if (sinStock)
-                                    {
-                                        <p class="cart-stock-warning" role="alert">Agotado. Quitá esta prenda para continuar.</p>
-                                    }
-                                    else if (excede)
-                                    {
-                                        <p class="cart-stock-warning" role="alert">Quedan @item.Stock unidad(es). Bajá la cantidad para continuar.</p>
-                                    }
-                                </div>
-                                <div class="line-controls">
-                                    @if (!sinStock)
-                                    {
-                                        <form asp-action="ActualizarCantidad" method="post" class="qty" data-qty>
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="varianteId" value="@item.VarianteId" />
-                                            <label for="cantidad-@item.VarianteId">Cantidad</label>
-                                            <div class="qty-box">
-                                                <button type="button" data-step="-1" aria-label="Quitar una unidad de @item.Producto">−</button>
-                                                <input id="cantidad-@item.VarianteId" type="number" inputmode="numeric" name="cantidad" min="1" max="@Math.Min(item.Stock, 20)" value="@item.Cantidad" required />
-                                                <button type="button" data-step="1" aria-label="Agregar una unidad de @item.Producto">+</button>
-                                            </div>
-                                            <button type="submit" class="qty-update">Actualizar</button>
-                                        </form>
-                                    }
-                                    <p class="line-total">₡@((item.Cantidad * item.Precio).ToString("N0"))</p>
-                                    <form asp-action="Quitar" method="post" class="line-remove-form" data-confirm="¿Querés quitar @item.Producto, talla @item.Talla y color @item.Color, de tu carrito?" data-accept="Quitar del carrito" data-danger>
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="varianteId" value="@item.VarianteId" />
-                                        <button class="button-link line-remove" type="submit" aria-label="Quitar @item.Producto del carrito">Quitar</button>
-                                    </form>
-                                </div>
-                            </li>
-                        }
-                    </ul>
-                    <ul class="assurances">
-                        <li>Apartamos tus prendas 30 minutos al confirmar el pedido.</li>
-                        <li>Pagás por SINPE y enviás el comprobante por WhatsApp.</li>
-                        <li>Comprás sin cuenta. Crearla es opcional.</li>
-                    </ul>
-                </div>
-                <aside class="cart-summary" aria-label="Resumen del carrito">
-                    <div class="cart-summary-row">
-                        <span>Subtotal</span>
-                        <strong>₡@Model.Subtotal.ToString("N0")</strong>
-                    </div>
-                    <p class="cart-summary-note">El envío se suma en el siguiente paso, según tu zona.</p>
-                    @if (hayProblema)
-                    {
-                        <p class="cart-stock-warning" role="alert">Revisá las prendas marcadas para continuar.</p>
-                        <button type="button" class="cart-cta" disabled>Continuar</button>
-                    }
-                    else
-                    {
-                        <a class="admin-panel-link cart-cta" asp-action="Checkout">Continuar</a>
-                    }
-                </aside>
-            </div>
-        }
+        <partial name="_Carrito" model="Model" />
     </main>
     <partial name="_StorefrontFooter" />
     <script src="/js/visitor-heartbeat.js" defer></script>

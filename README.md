@@ -330,3 +330,11 @@ El resumen permite actualizar visitantes y carritos sin recargar. Los demás ind
 Con permiso de Rentabilidad, `/Rentabilidad/Informe` muestra el período seleccionado en hora de Costa Rica y lo compara con el anterior de igual duración. El filtro por marca excluye los gastos generales. Las descargas además requieren Reportes. El endpoint JSON `/Rentabilidad` sigue disponible.
 
 En Inventario, el botón Costo requiere acceso adicional a Rentabilidad. El diálogo consulta el historial y guarda el costo unitario de adquisición en CRC. Usá punto o coma decimal, sin separadores de miles y con un máximo de dos decimales. El historial se presenta en hora de Costa Rica.
+
+### Operación y cuenta del equipo
+
+Gastos permite registrar y anular egresos con motivo. El registro del gasto no mueve efectivo y puede vincularse al egreso de caja. Auditoría muestra hasta 100 eventos por página. Mi seguridad permite configurar el segundo factor y guardar los códigos de recuperación al activarlo. Roles y permisos permanece reservado al propietario. Cada opción conserva el control de permisos en el servidor.
+
+En Inventario, Variantes ofrece las etiquetas de barras y QR. En Venta presencial, un lector que emule teclado puede ingresar el código y Enter. La cantidad se acumula hasta el menor entre 100 y la disponibilidad mostrada. SQL vuelve a verificar las existencias al confirmar.
+
+El carrito lateral consulta el estado de la sesión y los cambios de cantidad actualizan el contenido sin navegar. El checkout valida el cupón al aplicarlo y antes de confirmar. La página de reserva usa la hora del servidor para calcular el tiempo restante. Para habilitar la copia de SINPE configurá `Contacto__Sinpe` con los ocho dígitos de la cuenta de cobro. El monto de Uber Flash excluye el envío.

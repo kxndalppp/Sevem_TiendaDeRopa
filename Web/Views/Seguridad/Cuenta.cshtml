@@ -1,0 +1,46 @@
+@model bool
+@{
+    Layout="/Views/Shared/_Panel.cshtml";
+    ViewData["Title"]="Mi seguridad";
+}
+<section class="dashboard-panel" id="ap-security">
+    <div class="dashboard-panel-heading"><h2>Autenticación en dos pasos</h2><span class="ap-pill @(Model?"ap-on":"")">@(Model?"Activa":"Inactiva")</span></div>
+    @if(Model)
+    {
+        <p>Te quedan @ViewData["Restantes"] códigos de recuperación.</p>
+        <button type="button" class="ap-secondary" data-ap-open="ap-disable">Desactivar segundo factor</button>
+        <dialog id="ap-disable" class="ap-dialog" aria-label="Desactivar segundo factor">
+            <div class="ap-heading"><h2>Desactivar segundo factor</h2><button type="button" class="ap-dismiss" data-ap-close aria-label="Cerrar">×</button></div>
+            <form asp-action="Desactivar" method="post" data-factor="disable" data-danger>
+                <p>La cuenta quedará protegida solo por la contraseña. Se cerrará tu sesión.</p>
+                <label>Contraseña<input name="password" required type="password" autocomplete="current-password" /></label>
+                <label>Código actual o de recuperación<input name="codigo" required maxlength="40" autocomplete="one-time-code" /></label>
+                <p role="alert" hidden></p><button type="submit">Confirmar desactivación</button>
+            </form>
+        </dialog>
+    }
+    else
+    {
+        <p>Usá una aplicación de autenticación para proteger el acceso al panel. Solo se modifica tu propia cuenta.</p>
+        <form asp-action="Iniciar" method="post" data-factor="start">
+            <label>Contraseña actual<input type="password" name="password" required autocomplete="current-password" /></label>
+            <p role="alert" hidden></p>
+            <button type="submit">Configurar segundo factor</button>
+        </form>
+        <form asp-action="Confirmar" method="post" data-factor="confirm" hidden>
+            <p>Agregá una cuenta basada en tiempo en tu aplicación. Ingresá manualmente esta clave y mantenela en privado.</p>
+            <code id="ap-key"></code>
+            <label>Código de seis dígitos<input name="codigo" required pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" /></label>
+            <label>Confirmá tu contraseña<input name="password" required type="password" autocomplete="current-password" /></label>
+            <p>La sesión se cerrará al activar el segundo factor. Después guardá los códigos de recuperación.</p>
+            <p role="alert" hidden></p>
+            <button type="submit">Activar y ver códigos de recuperación</button>
+        </form>
+    }
+</section>
+<section id="ap-recovery" class="dashboard-panel" hidden>
+    <h2>Guardá tus códigos de recuperación</h2>
+    <p>Segundo factor activo. Tu sesión se cerró. Guardá estos códigos privados en un lugar seguro antes de salir. Cada uno funciona una sola vez.</p>
+    <pre></pre>
+    <a asp-controller="Admin" asp-action="Login">Ya los guardé · Iniciar sesión</a>
+</section>

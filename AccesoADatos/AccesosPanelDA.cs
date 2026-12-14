@@ -7,7 +7,7 @@ namespace AccesoADatos;
 public sealed class AccesosPanelDA(string conexion) : IAccesosPanelDA
 {
     private const string Consulta = """
-        SELECT p.UsuarioId,p.Perfil,p.Concedidos,p.Denegados
+        SELECT p.UsuarioId,p.Perfil,p.Concedidos,p.Denegados,u.Nombre
         FROM dbo.PerfilesPanel p JOIN dbo.Usuarios u ON u.UsuarioId=p.UsuarioId
         WHERE u.Rol='Admin' AND u.Suspendida=0
         """;
@@ -27,7 +27,9 @@ public sealed class AccesosPanelDA(string conexion) : IAccesosPanelDA
     public async Task<IEnumerable<PerfilPanel>> ListarAsync()
     {
         using var db = new SqlConnection(conexion);
-        return await db.QueryAsync<PerfilPanel>(Consulta+" ORDER BY p.UsuarioId");
+        var filas = await db.QueryAsync<(int Id,string Perfil,string Concedidos,string Denegados,string Nombre)>(
+            Consulta+" ORDER BY p.UsuarioId");
+        return filas.Select(f => new PerfilPanel(f.Id,f.Perfil,f.Concedidos,f.Denegados) { Nombre=f.Nombre });
     }
 
     public async Task<bool> ActualizarAsync(int propietario, PerfilPanel perfil)

@@ -89,6 +89,17 @@ public sealed partial class ReservasTests
             Assert.Contains("data-accept=\"Quitar del carrito\"",cesta);
             Assert.Contains("data-kind=\"success\"",cesta);
             Assert.Contains("Prenda agregada al carrito.",cesta);
+            Assert.Contains("bag-item", await cliente.GetStringAsync("/Compra/ResumenCarrito"));
+            using var ajuste = new HttpRequestMessage(HttpMethod.Post,"/Compra/ActualizarCantidad");
+            ajuste.Headers.Add("X-Carrito","parcial");
+            ajuste.Content = new FormUrlEncodedContent(new Dictionary<string,string>{
+                ["varianteId"]="1",["cantidad"]="1",["__RequestVerificationToken"]=await Token("/Compra/Carrito")
+            });
+            using var actualizado = await cliente.SendAsync(ajuste);
+            Assert.Equal(HttpStatusCode.OK,actualizado.StatusCode);
+            var fragmento = await actualizado.Content.ReadAsStringAsync();
+            Assert.Contains("cart-lines",fragmento);
+            Assert.DoesNotContain("<body",fragmento);
             Assert.DoesNotContain("Prenda agregada al carrito.",await cliente.GetStringAsync("/Compra/Carrito"));
             await Enviar("/Compra/Quitar","/Compra/Carrito",new(){ ["varianteId"]="1" },HttpStatusCode.Redirect);
             Assert.Contains("Prenda quitada del carrito.",await cliente.GetStringAsync("/Compra/Carrito"));
@@ -102,6 +113,12 @@ public sealed partial class ReservasTests
             }, HttpStatusCode.Redirect);
             await Enviar("/Admin/Login", "/Admin/Login", new() { ["Correo"]=correo, ["Password"]=clave }, HttpStatusCode.Redirect);
             var panel = await cliente.GetStringAsync("/Admin/Panel");
+            foreach (var route in new[]{"/Rentabilidad/Egresos","/Accesos/Personal","/Auditoria/Registro","/Seguridad/Cuenta"})
+            {
+                var pantalla = await cliente.GetStringAsync(route);
+                Assert.Contains("ap-tools",pantalla);
+                Assert.Contains("id=\"sv-confirm\"",pantalla);
+            }
             Assert.Contains("href=\"/Rentabilidad/Informe\"",panel);
             Assert.Contains("id=\"ap-search\"",panel);
             Assert.Contains("id=\"ap-export\"",panel);
@@ -137,6 +154,11 @@ public sealed partial class ReservasTests
                 ["Categoria"]="Local", ["Descripcion"]="Agua"
             }, HttpStatusCode.OK);
             Assert.Contains("\"resultadoOperativo\":-1200", await cliente.GetStringAsync("/Rentabilidad?desde=2025-04-05&hasta=2025-04-05"));
+            await Enviar("/Rentabilidad/RegistrarGasto","/Rentabilidad/Egresos",new(){
+                ["IntentoId"]=Guid.NewGuid().ToString(),["Fecha"]="2025-04-06",["Monto"]="1250.25",
+                ["Categoria"]="Servicios",["Descripcion"]="Gasto decimal"
+            },HttpStatusCode.OK);
+            Assert.Contains("\"resultadoOperativo\":-1250.25",await cliente.GetStringAsync("/Rentabilidad?desde=2025-04-06&hasta=2025-04-06"));
             var excel = await cliente.GetByteArrayAsync("/Admin/Exportar?tipo=inventario&formato=xlsx");
             using var libro = new XLWorkbook(new MemoryStream(excel));
             Assert.Equal(3, libro.Worksheet(1).RowsUsed().Count());
@@ -213,6 +235,7 @@ public sealed partial class ReservasTests
             Assert.False(LogicaDeNegocio.AccesosPanel.Permite(perfil,"Codigos"));
             await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Perfil='Administrador' WHERE Perfil='Propietario'");
             Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync("/Accesos")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync("/Accesos/Personal")).StatusCode);
             await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Perfil='Vendedor',Concedidos='Reportes' WHERE Perfil='Administrador'");
             foreach (var restringida in new[] { "/Admin/Panel","/Caja","/Rentabilidad","/Auditoria","/Inventario",
                 "/Admin/Exportar?tipo=clientes&formato=xlsx","/Admin/Exportar?tipo=rentabilidad&formato=pdf" })
@@ -226,6 +249,8 @@ public sealed partial class ReservasTests
             Assert.DoesNotContain("id=\"ap-export\"",limitado);
             Assert.DoesNotContain("href=\"/Rentabilidad/Informe\"",limitado);
             Assert.DoesNotContain("reservations-panel",limitado);
+            Assert.DoesNotContain("/Auditoria/Registro",limitado);
+            Assert.Contains("/Seguridad/Cuenta",limitado);
             await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Concedidos='Inventario'");
             Assert.DoesNotContain("id=\"ap-cost\"",await cliente.GetStringAsync("/Inventario"));
             await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Concedidos='Reportes'");

@@ -1,0 +1,66 @@
+@model IReadOnlyList<Abstracciones.GastoRegistrado>
+@{
+    Layout="/Views/Shared/_Panel.cshtml";
+    ViewData["Title"]="Gastos operativos";
+    var hoy=DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd");
+    var vigentes=Model.Where(g=>g.AnuladoEnUtc is null).ToList();
+}
+<form method="get" class="order-filters">
+    <label>Desde<input type="date" required name="desde" value="@ViewData["Desde"]" /></label>
+    <label>Hasta<input type="date" required name="hasta" value="@ViewData["Hasta"]" /></label>
+    <button type="submit">Consultar</button>
+</form>
+<section class="dashboard-panel">
+    <div class="dashboard-panel-heading">
+        <div><p class="admin-eyebrow">@vigentes.Count gastos vigentes</p><h2>₡@vigentes.Sum(g=>g.Monto).ToString("N2")</h2></div>
+        <button type="button" data-ap-open="ap-expense">＋ Registrar gasto</button>
+    </div>
+    @if(Model.Count==0){<p class="empty-state">Sin gastos en estas fechas.</p>}
+    else
+    {
+        <table>
+            <thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th>Monto</th><th>Caja</th><th>Estado</th></tr></thead>
+            <tbody>
+            @foreach(var g in Model)
+            {
+                <tr><td>@g.Fecha.ToString("dd/MM/yyyy")</td><td>@g.Categoria</td><td>@g.Descripcion</td><td>₡@g.Monto.ToString("N2")</td>
+                    <td>@(g.MovimientoCajaId?.ToString() ?? "—")</td>
+                    <td>
+                    @if(g.AnuladoEnUtc is null)
+                    {
+                        <button class="ap-secondary" type="button" data-ap-open="void-@g.GastoId">Anular</button>
+                        <dialog class="ap-dialog" id="void-@g.GastoId" aria-label="Anular gasto">
+                            <div class="ap-heading"><h2>Anular gasto #@g.GastoId</h2><button type="button" class="ap-dismiss" data-ap-close aria-label="Cerrar">×</button></div>
+                            <form asp-action="AnularGasto" method="post" data-admin-save="Gasto anulado." data-danger>
+                                <p>@g.Descripcion · ₡@g.Monto.ToString("N2")</p>
+                                <p>Se descontará de los gastos vigentes. Se conserva el historial.</p>
+                                <input type="hidden" name="gastoId" value="@g.GastoId" />
+                                <label>Motivo<textarea required maxlength="200" name="motivo"></textarea></label>
+                                <p role="alert" hidden></p>
+                                <button type="submit">Confirmar anulación</button>
+                            </form>
+                        </dialog>
+                    }
+                    else
+                    {
+                        <span class="ap-pill ap-off">Anulado</span><small>@g.MotivoAnulacion</small>
+                    }
+                    </td></tr>
+            }
+            </tbody>
+        </table>
+    }
+</section>
+<dialog id="ap-expense" class="ap-dialog" aria-label="Registrar gasto">
+    <div class="ap-heading"><h2>Registrar gasto</h2><button type="button" class="ap-dismiss" data-ap-close aria-label="Cerrar">×</button></div>
+    <form asp-action="RegistrarGasto" method="post" data-admin-save="Gasto registrado.">
+        <input type="hidden" name="IntentoId" value="@Guid.NewGuid()" />
+        <label>Fecha<input name="Fecha" type="date" required min="1900-01-01" max="@hoy" value="@hoy" /></label>
+        <label>Categoría<input name="Categoria" required maxlength="60" placeholder="Alquiler, transporte…" /></label>
+        <label>Descripción<input name="Descripcion" required maxlength="200" /></label>
+        <label>Monto (₡)<input name="Monto" type="number" required min="0.01" step="0.01" max="9999999999.99" /></label>
+        <label>ID de egreso de caja (opcional)<input name="MovimientoCajaId" type="number" min="1" /></label>
+        <small>Vinculá un egreso existente si ya salió de caja. Este registro no mueve efectivo.</small>
+        <p role="alert" hidden></p><button type="submit">Guardar gasto</button>
+    </form>
+</dialog>

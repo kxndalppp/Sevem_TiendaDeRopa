@@ -1,0 +1,27 @@
+@model Web.Models.CarritoViewModel
+@if (Model.Items.Count==0)
+{
+    <p>Tu carrito está vacío.</p>
+    <a href="/#catalogo">Explorar prendas</a>
+}
+else
+{
+    @foreach (var item in Model.Items)
+    {
+        <div class="bag-item">
+            @if (!string.IsNullOrWhiteSpace(item.Imagen)) { <img src="@item.Imagen" alt="" /> }
+            <div>
+                <a asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">@item.Producto</a>
+                <small>@item.Talla · @item.Color · Cantidad @item.Cantidad</small>
+                @if (item.Stock < item.Cantidad) { <small>Revisá la cantidad disponible</small> }
+            </div>
+            <strong>₡@((item.Cantidad*item.Precio).ToString("N0"))</strong>
+        </div>
+    }
+    <p class="bag-subtotal">Subtotal <strong>₡@Model.Subtotal.ToString("N0")</strong></p>
+    <a class="bag-action" asp-action="Carrito">Ver y editar carrito</a>
+    @if(Model.Items.All(i=>i.Cantidad<=i.Stock))
+    {
+        <a class="bag-action bag-primary" asp-action="Checkout">Continuar con la compra →</a>
+    }
+}

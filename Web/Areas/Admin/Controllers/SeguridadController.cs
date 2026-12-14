@@ -25,6 +25,15 @@ public sealed class SeguridadController(DobleFactor factor, IAutenticacionAdminB
     }
 
     [HttpGet]
+    public async Task<IActionResult> Cuenta()
+    {
+        var estado = await factor.EstadoAsync(Perfil.UsuarioId);
+        if (estado is null) return Unauthorized();
+        ViewData["Restantes"] = estado.CodigosRestantes;
+        return View(estado.SecretoProtegido is not null);
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Estado()
     {
         var estado = await factor.EstadoAsync(Perfil.UsuarioId);

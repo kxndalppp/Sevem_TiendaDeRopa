@@ -17,6 +17,14 @@
         <main class="inventory-content">
             <section class="in-person-sale-card">
                 <p>Registrá prendas vendidas en persona. El sistema usará los precios actuales, descontará el inventario en la misma transacción y guardará el movimiento en el historial.</p>
+                @if (LogicaDeNegocio.AccesosPanel.Permite(Context.Items[typeof(Abstracciones.PerfilPanel)] as Abstracciones.PerfilPanel,"Codigos"))
+                {
+                    <form id="ap-scan" class="ap-scan">
+                        <label>Escanear o escribir código<input id="ap-sku" placeholder="SV0000000001" required autocomplete="off" maxlength="12" spellcheck="false" /></label>
+                        <button type="submit">Agregar por código</button>
+                        <small role="status">Usá un lector que envíe Enter después del código.</small>
+                    </form>
+                }
                 <form asp-action="VentaPresencial" method="post" id="in-person-sale-form" data-confirm="Se registrará el pago y se descontarán las prendas del inventario." data-accept="Registrar venta">
                     <input type="hidden" asp-for="IntentoId" />
                     @Html.AntiForgeryToken()
@@ -80,6 +88,6 @@
             <button type="button" class="remove-sale-line">Quitar</button>
         </div>
     </template>
-    <script src="/js/in-person-sale.js" defer></script>
+    <script src="~/js/in-person-sale.js" asp-append-version="true" defer></script>
 </body>
 </html>

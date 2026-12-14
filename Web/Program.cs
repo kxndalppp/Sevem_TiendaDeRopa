@@ -19,7 +19,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
 var conexion = builder.Configuration.GetConnectionString("Tienda")
     ?? throw new InvalidOperationException("Falta ConnectionStrings:Tienda.");
-builder.Services.AddControllersWithViews().AddRazorOptions(options =>
+builder.Services.AddControllersWithViews(options => options.ModelBinderProviders.Insert(0,new MontoFormulario())).AddRazorOptions(options =>
     options.AreaViewLocationFormats.Insert(0, "/Views/{1}/{0}.cshtml"));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ISession>(sp =>

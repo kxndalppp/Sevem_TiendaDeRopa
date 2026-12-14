@@ -16,7 +16,7 @@
     <link href="/css/theme.css" rel="stylesheet" />
     <link href="/css/purchase.css" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
-    <script src="/js/purchase.js" defer></script>
+    <script src="~/js/purchase.js" asp-append-version="true" defer></script>
 </head>
 <body class="purchase-flow checkout-flow">
     <partial name="_StorefrontNav" />
@@ -160,12 +160,18 @@
                 <div class="field">
                     <label asp-for="CodigoCupon">Código del cupón</label>
                     <input asp-for="CodigoCupon" maxlength="30" autocomplete="off" autocapitalize="characters" />
+                    <div class="coupon-tools" hidden>
+                        <button type="button" id="apply-code">Aplicar cupón</button>
+                        <button type="button" class="button-link" id="clear-code">Quitar cupón</button>
+                    </div>
+                    <p role="status" id="code-status" hidden></p>
                     <span asp-validation-for="CodigoCupon" class="admin-validation"></span>
                     <p class="admin-help">Se aplica un solo cupón al subtotal de prendas; no descuenta el envío. El código se valida al confirmar el pedido.</p>
                 </div>
             </details>
             <section class="flow-summary" aria-live="polite">
                 <div><span>Subtotal</span><strong id="checkout-subtotal">₡@carrito?.Subtotal.ToString("N0")</strong></div>
+                <div id="discount-line" hidden><span>Descuento</span><strong></strong></div>
                 <div><span>Envío</span><strong id="checkout-shipping">Seleccioná una zona</strong></div>
                 <div class="flow-summary-total"><span>Total</span><strong id="checkout-total">₡@carrito?.Subtotal.ToString("N0")</strong></div>
             </section>
@@ -178,7 +184,7 @@
         <a class="flow-link flow-help" asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes y contacto</a>
     </main>
     <partial name="_StorefrontFooter" />
-    <script src="/js/checkout.js?v=20261213-3" data-subtotal="@subtotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" defer></script>
+    <script src="~/js/checkout.js" asp-append-version="true" data-subtotal="@subtotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" defer></script>
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>

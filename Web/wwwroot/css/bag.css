@@ -1,0 +1,14 @@
+html:has(#bag[open]){overflow:hidden}
+#bag { position:fixed; inset:0 0 0 auto; margin:0; padding:24px; height:100dvh; max-height:none; width:min(430px,100%); max-width:none; box-sizing:border-box; border:0; background:var(--color-surface); color:var(--color-charcoal); overscroll-behavior:contain }
+#bag::backdrop { background:#10121980; backdrop-filter:blur(3px) }
+#bag :is(.bag-head,.bag-item,.bag-subtotal){display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 0;border-bottom:1px solid var(--color-border)}
+#bag .bag-head {padding-top:0}
+#bag h2 { font-size:1.6rem; margin:0 }
+#bag button { width:44px; height:44px; padding:0; font-size:1.3rem }
+#bag img { width:66px;height:85px;object-fit:cover;border-radius:6px }
+#bag .bag-item div {flex:1; overflow-wrap:anywhere}
+#bag a {color:inherit;font-weight:600;text-decoration:none}
+#bag small {display:block;color:var(--color-muted);margin-top:6px}
+#bag a.bag-action {display:block;text-align:center;margin:10px auto;border:1px solid var(--color-border);border-radius:8px;padding:14px}
+#bag a.bag-primary{background:var(--color-charcoal);color:var(--color-surface)}
+@media(prefers-reduced-motion:no-preference){#bag[open]{animation:bag-appear .22s ease-out}@keyframes bag-appear{from{transform:translateX(100%)}}}

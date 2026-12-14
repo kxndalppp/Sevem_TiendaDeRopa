@@ -53,7 +53,7 @@ function formatCostaRica(value) {
     return new Intl.NumberFormat("es-CR", {
         style: "currency",
         currency: "CRC",
-        maximumFractionDigits: 0
+        minimumFractionDigits: 0, maximumFractionDigits: 2
     }).format(value);
 }
 
@@ -279,3 +279,67 @@ if (savedAddressSelect instanceof HTMLSelectElement && savedAddressSelect.value)
     zoneSelect.value = selected?.dataset.zonaId ?? zoneSelect.value;
 }
 loadProvinces();
+
+(() => {
+    const code = form.elements.CodigoCupon;
+    const apply = document.getElementById("apply-code");
+    const clear = document.getElementById("clear-code");
+    const discount = document.getElementById("discount-line");
+    const status = document.getElementById("code-status");
+    if (!code || !apply || !clear || !discount || !status) return;
+    apply.parentElement.hidden = false;
+    let pending;
+    function reset() {
+        pending?.abort();
+        apply.disabled = false;
+        status.hidden = discount.hidden = true;
+        updateCheckout();
+    }
+    async function calculate() {
+        reset();
+        if (!code.value.trim()) { code.focus(); return; }
+        const request = new AbortController();
+        pending = request;
+        status.hidden = false;
+        status.textContent = "Verificando cupón…";
+        apply.disabled = true;
+        try {
+            const response = await fetch("/Compra/Cotizar", {
+                method:"POST", signal:AbortSignal.any([request.signal,AbortSignal.timeout(12000)]),
+                body:new URLSearchParams({
+                    __RequestVerificationToken:form.elements.__RequestVerificationToken.value,
+                    metodoEntrega:delivery.value, zonaId:zoneSelect.value || "0", codigoCupon:code.value.trim()
+                })
+            });
+            const result = await response.json();
+            if (request.signal.aborted) return;
+            if (!response.ok || !Number.isFinite(result.total)) {
+                status.textContent = result.error || "No se pudo aplicar el cupón.";
+                return;
+            }
+            document.getElementById("checkout-subtotal").textContent = formatCostaRica(result.subtotal);
+            discount.hidden = false;
+            discount.querySelector("strong").textContent = "−" + formatCostaRica(result.descuento);
+            shipping.textContent = delivery.value==="UberFlash" ? "Por coordinar" : formatCostaRica(result.envio);
+            total.textContent = formatCostaRica(result.total) + (delivery.value==="UberFlash" ? " + envío por coordinar" : "");
+            status.textContent = "Cupón aplicado. Ahorrás " + formatCostaRica(result.descuento) + ".";
+        } catch {
+            if (!request.signal.aborted) status.textContent = "No se pudo verificar el cupón. Volvé a intentarlo.";
+        } finally {
+            if (!request.signal.aborted) apply.disabled = false;
+        }
+    }
+    apply.addEventListener("click",calculate);
+    code.addEventListener("input",reset);
+    code.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();calculate();}});
+    clear.addEventListener("click",()=>{
+        code.value = "";
+        reset();
+        code.focus();
+        status.hidden = false;
+        status.textContent = "Cupón eliminado.";
+    });
+    [delivery,zoneSelect,savedAddressSelect].forEach(node => node?.addEventListener("change",()=>{
+        if (code.value.trim()) calculate();
+    }));
+})();

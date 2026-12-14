@@ -1,6 +1,7 @@
 @model Web.Models.VariantesViewModel
 @{
     var variantes = Model.Variantes;
+    var etiquetas = LogicaDeNegocio.AccesosPanel.Permite(Context.Items[typeof(Abstracciones.PerfilPanel)] as Abstracciones.PerfilPanel,"Codigos");
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -41,6 +42,14 @@
                     <input id="minimo-@variante.VarianteId" name="StockMinimo" type="number" min="0" max="2147483647" value="@variante.StockMinimo" required />
                     <button type="submit">Guardar stock y mínimo</button>
                 </form>
+                @if (etiquetas)
+                {
+                    <div class="ap-labels">
+                        <code>@Web.Areas.Admin.Services.CodigoVariante.Texto(variante.VarianteId)</code>
+                        <a asp-controller="Codigos" asp-action="Etiqueta" asp-route-varianteId="@variante.VarianteId" asp-route-formato="barras" download>Descargar barras</a>
+                        <a asp-controller="Codigos" asp-action="Etiqueta" asp-route-varianteId="@variante.VarianteId" asp-route-formato="qr" download>Descargar QR</a>
+                    </div>
+                }
             }
         </section>
         @if (Model.Producto.Activo)

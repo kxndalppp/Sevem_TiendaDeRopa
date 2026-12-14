@@ -7,7 +7,7 @@
     if (!form || !lines || !template || !addButton || !total) return;
 
     const formatCurrency = amount => new Intl.NumberFormat('es-CR', {
-        style: 'currency', currency: 'CRC', maximumFractionDigits: 0
+        style: 'currency', currency: 'CRC', minimumFractionDigits: 0, maximumFractionDigits: 2
     }).format(amount);
 
     const updateTotal = () => {
@@ -55,6 +55,36 @@
 
     lines.addEventListener('input', updateTotal);
     lines.addEventListener('change', updateTotal);
+    const scanner = document.getElementById('ap-scan');
+    scanner?.addEventListener('submit', event => {
+        event.preventDefault();
+        const input = scanner.querySelector('input');
+        const code = input.value.trim().toUpperCase();
+        const variant = /^SV[0-9]{10}$/.test(code) ? String(Number(code.slice(2))) : null;
+        const option = [...template.content.querySelectorAll('option')].find(o => o.value === variant);
+        const announce = (kind,message) => {
+            scanner.querySelector('small').textContent = message;
+            document.dispatchEvent(new CustomEvent('sevem:toast',{detail:{kind,message}}));
+            input.value = '';
+            input.focus();
+        };
+        if (!option) return announce('error','Código desconocido o variante sin existencias.');
+        const rows = [...lines.querySelectorAll('.sale-line')];
+        const selected = rows.filter(row => row.querySelector('select').value === variant);
+        const units = selected.reduce((sum,row) => sum + Number(row.querySelector('.sale-quantity').value),0);
+        if (units >= Math.min(100,Number(option.dataset.stock))) return announce('error','Llegaste al límite disponible de esa variante.');
+        let row = selected[0] || rows.find(item => !item.querySelector('select').value);
+        if (!row) {
+            if (addButton.disabled) return announce('error','La venta ya tiene 30 líneas.');
+            addButton.click();
+            row = lines.lastElementChild;
+        }
+        const quantity = row.querySelector('.sale-quantity');
+        quantity.value = selected.length ? Number(quantity.value) + 1 : 1;
+        row.querySelector('select').value = variant;
+        updateTotal();
+        announce('success',code + ' · ' + (units + 1) + ' en la venta.');
+    });
     updateNames();
     updateTotal();
 })();

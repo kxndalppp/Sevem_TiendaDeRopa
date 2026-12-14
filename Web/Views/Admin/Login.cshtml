@@ -24,6 +24,9 @@
             <label asp-for="Password">Contraseña</label>
             <input asp-for="Password" autocomplete="current-password" />
             <span asp-validation-for="Password" class="admin-validation"></span>
+            <label for="Codigo">Segundo factor (si está activo)</label>
+            <input id="Codigo" name="Codigo" maxlength="40" placeholder="Código de aplicación o respaldo" autocomplete="one-time-code" />
+            <span asp-validation-for="Codigo" class="admin-validation"></span>
             <button type="submit">Entrar</button>
         </form>
         <a class="admin-back" href="/">Volver a la tienda</a>

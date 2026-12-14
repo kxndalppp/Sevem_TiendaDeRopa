@@ -22,14 +22,14 @@ public sealed class PermisosPanel(RequestDelegate siguiente)
         ("Caja","Index" or "Cerrar" or "RegistrarMovimiento") => "Caja",
         ("Codigos","Etiqueta" or "Consultar") => "Codigos",
         ("Abastecimiento","Proveedores" or "GuardarProveedor" or "Compras" or "Detalle" or "Recibir") => "Compras",
-        ("Auditoria","Index") => "Auditoria",
-        ("Rentabilidad","Index" or "Informe" or "Gastos" or "RegistrarGasto" or "AnularGasto" or "Historial" or "Costo") => "Rentabilidad",
+        ("Auditoria","Index" or "Registro") => "Auditoria",
+        ("Rentabilidad","Egresos" or "Index" or "Informe" or "Gastos" or "RegistrarGasto" or "AnularGasto" or "Historial" or "Costo") => "Rentabilidad",
         ("ContenidoAdmin","Index" or "GuardarBanner" or "CambiarBanner" or "GuardarColeccion" or "GuardarSelecciones"
             or "GuardarPreguntaFrecuente" or "CambiarPreguntaFrecuente" or "EliminarPreguntaFrecuente"
             or "GuardarPaginaInformativa" or "GuardarMarca" or "EnviarAvisosLanzamiento") => "Contenido",
         ("Promociones","Index" or "Crear" or "Actualizar" or "CambiarEstado" or "Reglas" or "GuardarReglas") => "Promociones",
-        ("Accesos","Index" or "Asignar") => "Accesos",
-        ("Seguridad","Estado" or "Iniciar" or "Confirmar" or "Desactivar") => "SeguridadPersonal",
+        ("Accesos","Personal" or "Index" or "Asignar") => "Accesos",
+        ("Seguridad","Cuenta" or "Estado" or "Iniciar" or "Confirmar" or "Desactivar") => "SeguridadPersonal",
         _ => null
     };
 

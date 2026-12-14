@@ -2,79 +2,63 @@
    Sin JavaScript todo sigue funcionando con los formularios normales. */
 (() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const SCROLL_KEY = "sevem-cart-scroll";
-
-    /* ---- Carrito: cantidad con − / + que se guarda sola ---- */
-    const rememberScroll = () => {
-        try { sessionStorage.setItem(SCROLL_KEY, String(window.scrollY)); } catch { /* sin almacenamiento */ }
-    };
-    try {
-        const saved = sessionStorage.getItem(SCROLL_KEY);
-        if (saved !== null) {
-            sessionStorage.removeItem(SCROLL_KEY);
-            if (document.body.classList.contains("cart-page")) {
-                window.scrollTo({ top: Number(saved) || 0, behavior: "instant" });
-            }
-        }
-    } catch { /* sin almacenamiento */ }
-
-    document.querySelectorAll("form[data-qty]").forEach(form => {
-        const input = form.querySelector("input[name=cantidad]");
-        const minus = form.querySelector("[data-step='-1']");
-        const plus = form.querySelector("[data-step='1']");
-        const line = form.closest(".cart-line");
-        if (!(input instanceof HTMLInputElement) || !minus || !plus) return;
-
-        const min = Number(input.min) || 1;
-        const max = Number(input.max) || 20;
-        let timer = 0;
-
-        const sync = () => {
-            const value = Number(input.value);
-            minus.toggleAttribute("disabled", value <= min);
-            plus.toggleAttribute("disabled", value >= max);
-        };
-        const send = () => {
-            window.clearTimeout(timer);
-            line?.classList.add("is-busy");
-            rememberScroll();
-            form.requestSubmit();
-        };
-        const clamp = () => {
-            const value = Math.round(Number(input.value));
-            input.value = String(Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min);
-        };
-
+    const cart = document.querySelector(".cart-page main.flow");
+    const toast = (message, kind="success") => document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind,message}}));
+    const enhance = () => cart?.querySelectorAll("[data-qty]").forEach(form => {
+        const field = form.elements.cantidad;
         form.dataset.enhanced = "1";
-        sync();
-
-        form.addEventListener("click", event => {
-            const button = event.target instanceof Element ? event.target.closest("[data-step]") : null;
-            if (!(button instanceof HTMLElement) || button.hasAttribute("disabled")) return;
-            input.value = String(Number(input.value) + Number(button.dataset.step));
-            clamp();
-            sync();
-            window.clearTimeout(timer);
-            timer = window.setTimeout(send, 550);
-        });
-        input.addEventListener("change", () => {
-            clamp();
-            sync();
-            send();
-        });
-        form.addEventListener("submit", () => {
-            clamp();
-            line?.classList.add("is-busy");
-        });
+        form.querySelector('[data-step="-1"]').disabled = Number(field.value)<=Number(field.min);
+        form.querySelector('[data-step="1"]').disabled = Number(field.value)>=Number(field.max);
     });
-
-    document.querySelectorAll(".line-remove-form").forEach(form => {
-        form.addEventListener("submit", () => {
-            form.closest(".cart-line")?.classList.add("is-busy");
-            rememberScroll();
-        });
+    enhance();
+    cart?.addEventListener("click", e => {
+        const button = e.target.closest("[data-step]");
+        if (!button || button.disabled) return;
+        const field = button.form.elements.cantidad;
+        field.value = Math.max(+field.min, Math.min(+field.max,Number(field.value)+Number(button.dataset.step)));
+        button.form.requestSubmit();
     });
-
+    cart?.addEventListener("change",e=>{
+        if (e.target.name==="cantidad") e.target.form.requestSubmit();
+    });
+    cart?.addEventListener("submit", async e => {
+        const form=e.target;
+        if (!form.matches("[data-qty],.line-remove-form")) return;
+        e.preventDefault();
+        if (cart.inert) return;
+        const field=form.elements.cantidad;
+        const data=new FormData(form);
+        const active = document.activeElement;
+        const step=active?.dataset.step;
+        cart.inert=true;
+        cart.setAttribute("aria-busy","true");
+        try {
+            const response=await fetch(form.action,{method:"POST",body:data,headers:{"X-Carrito":"parcial"},redirect:"manual",signal:AbortSignal.timeout(12000)});
+            if (response.type==="opaqueredirect" || response.status===404) {
+                location.reload();
+                return;
+            }
+            if (!response.ok) throw new Error();
+            const fragment=document.createElement("template");
+            fragment.innerHTML=await response.text();
+            if (!fragment.content.querySelector(".flow-head")) throw new Error();
+            cart.replaceChildren(fragment.content);
+            enhance();
+            cart.inert=false;
+            const input=field && document.getElementById(field.id);
+            const target = step && input?.form.querySelector('[data-step="' + step + '"]');
+            if (target && !target.disabled) target.focus({preventScroll:true});
+            else if (input) input.focus({preventScroll:true});
+            else cart.querySelector("a")?.focus({preventScroll:true});
+            toast(field ? "Cantidad actualizada." : "Prenda quitada del carrito.");
+        } catch {
+            if(field) field.value=field.defaultValue;
+            toast("No se pudo verificar el carrito. Recargá la página antes de continuar.","error");
+        } finally {
+            cart.inert=false;
+            cart.removeAttribute("aria-busy");
+        }
+    });
     /* ---- Checkout: el resumen del pedido empieza cerrado en móvil ---- */
     const items = document.querySelector("details.order-items");
     if (items instanceof HTMLDetailsElement && window.matchMedia("(max-width: 699px)").matches) {
@@ -134,5 +118,36 @@
             toggle.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
         });
         wrap.append(toggle);
+    });
+})();
+(() => {
+    const clock = document.querySelector("[data-deadline]");
+    if (!clock) return;
+    const end = Date.parse(clock.dataset.deadline);
+    const server = Date.parse(clock.dataset.server);
+    if (!Number.isFinite(end-server)) return;
+    const offset = server-Date.now();
+    function draw() {
+        const seconds = Math.max(0,Math.ceil((end-Date.now()-offset)/1000));
+        clock.hidden = false;
+        clock.dataset.urgent = String(seconds<=300);
+        if (!seconds) {
+            clock.textContent = "El plazo terminó. Actualizá el estado del pedido antes de pagar.";
+            clock.parentElement.querySelectorAll(".payment-tools, .whatsapp-link, .pay-hint, p:has(time)").forEach(node=>node.remove());
+            return;
+        }
+        clock.textContent = "Tiempo de reserva · " + String(Math.floor(seconds/60)).padStart(2,"0") + ":" + String(seconds%60).padStart(2,"0");
+        setTimeout(draw,1000);
+    }
+    draw();
+    document.querySelectorAll("[data-copy-value]").forEach(button=>{
+        button.addEventListener("click",async()=>{
+            try {
+                await navigator.clipboard.writeText(button.dataset.copyValue);
+                document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind:"success",message:"Copiado al portapapeles."}}));
+            } catch {
+                document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind:"error",message:"Copialo manualmente desde el botón."}}));
+            }
+        });
     });
 })();

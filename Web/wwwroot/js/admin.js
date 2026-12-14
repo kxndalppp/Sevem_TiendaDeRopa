@@ -163,6 +163,7 @@
     const error = form.querySelector("[role=alert]");
     const status = document.getElementById("ap-current");
     const history = dialog.querySelector("ul");
+    const prices = dialog.querySelector("[data-price-log]");
     const money = new Intl.NumberFormat("es-CR",{style:"currency",currency:"CRC"});
     const date = new Intl.DateTimeFormat("es-CR",{timeZone:"America/Costa_Rica",dateStyle:"short",timeStyle:"short"});
     let current;
@@ -178,7 +179,8 @@
             document.getElementById("ap-product").textContent = button.dataset.name;
             status.textContent = "Consultando costo…";
             history.replaceChildren();
-            dialog.querySelector("details").open = false;
+            prices.replaceChildren();
+            dialog.querySelectorAll("details").forEach(element => element.open = false);
             dialog.showModal();
             try {
                 const response = await fetch("/Rentabilidad/Historial?productoId=" + encodeURIComponent(button.dataset.apCost),
@@ -188,13 +190,16 @@
                 if (current !== controller) return;
                 status.textContent = data.costoAdquisicion === null ? "Sin costo registrado" : "Costo actual " + money.format(data.costoAdquisicion);
                 form.elements.costo.value = data.costoAdquisicion ?? "";
-                for (const entry of data.costos) {
-                    const li = document.createElement("li");
-                    const when = new Date(entry.fechaUtc.replace(/Z?$/, "Z"));
-                    li.textContent = date.format(when) + " · " + money.format(entry.nuevo);
-                    history.append(li);
+                for (const [list,items] of [[history,data.costos],[prices,data.precios]]) {
+                    for (const entry of items) {
+                        const li = document.createElement("li");
+                        const when = new Date(entry.fechaUtc.replace(/Z?$/, "Z"));
+                        const previous = entry.anterior === null ? "" : money.format(entry.anterior) + " → ";
+                        li.textContent = date.format(when) + " · " + previous + money.format(entry.nuevo);
+                        list.append(li);
+                    }
+                    if (!list.children.length) list.textContent = "Sin cambios registrados.";
                 }
-                if (!history.children.length) history.textContent = "Sin cambios registrados.";
                 form.elements.costo.disabled = save.disabled = false;
             } catch {
                 if (!controller.signal.aborted) status.textContent = "No se pudo consultar el costo. Cerrá y volvé a intentarlo.";

@@ -1,0 +1,51 @@
+@model IEnumerable<Abstracciones.PerfilPanel>
+@{
+    Layout="/Views/Shared/_Panel.cshtml";
+    ViewData["Title"]="Roles y permisos";
+    string[] permisos=["Resumen","Clientes","Reportes","Resenas","Tarifas","Pedidos","Pagos","Envios","Inventario","Venta","Codigos","Caja","Contenido","Promociones","Rentabilidad","Auditoria"];
+}
+<section class="dashboard-panel">
+    <h2>Equipo activo</h2>
+    <p>Solo el propietario puede cambiar permisos. Cada excepción individual tiene prioridad sobre el perfil.</p>
+    @foreach(var persona in Model)
+    {
+        <div class="ap-download">
+            <strong>@persona.Nombre · #@persona.UsuarioId</strong>
+            <span class="ap-pill">@persona.Perfil</span>
+            @if(persona.Perfil!="Propietario")
+            {
+                <button type="button" class="ap-secondary" data-ap-open="access-@persona.UsuarioId">Editar permisos</button>
+            }
+        </div>
+        @if(persona.Perfil=="Propietario") { continue; }
+        <dialog class="ap-dialog" id="access-@persona.UsuarioId" aria-label="Permisos individuales">
+            <div class="ap-heading"><h2>@persona.Nombre · #@persona.UsuarioId</h2><button type="button" class="ap-dismiss" data-ap-close aria-label="Cerrar">×</button></div>
+            <form asp-action="Asignar" method="post" data-admin-save="Permisos actualizados.">
+                <input type="hidden" name="usuarioId" value="@persona.UsuarioId" />
+                <label>Perfil<select name="perfil">
+                    @foreach(var rol in new[]{"Administrador","Vendedor","Inventario","Envios"})
+                    {
+                        <option value="@rol" selected="@(persona.Perfil==rol)">@rol</option>
+                    }
+                </select></label>
+                <p>Elegí el acceso para cada sección.</p>
+                @foreach(var permiso in permisos)
+                {
+                    <label class="ap-role">@permiso
+                        <select data-permission="@permiso">
+                            <option value="">Heredar del perfil</option>
+                            <option value="concedidos" selected="@(persona.Concedidos.Split(',').Contains(permiso))">Permitir</option>
+                            <option value="denegados" selected="@(persona.Denegados.Split(',').Contains(permiso))">Denegar</option>
+                        </select>
+                    </label>
+                }
+                @foreach(var otro in persona.Concedidos.Split(',',StringSplitOptions.RemoveEmptyEntries).Except(permisos))
+                { <input type="hidden" name="concedidos" value="@otro" /> }
+                @foreach(var otro in persona.Denegados.Split(',',StringSplitOptions.RemoveEmptyEntries).Except(permisos))
+                { <input type="hidden" name="denegados" value="@otro" /> }
+                <p role="alert" hidden></p>
+                <button type="submit">Guardar permisos</button>
+            </form>
+        </dialog>
+    }
+</section>

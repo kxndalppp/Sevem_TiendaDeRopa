@@ -112,7 +112,10 @@ public sealed class CompraController(
         });
     }
 
-    [HttpGet]
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ResumenCarrito() => PartialView("_ResumenCarrito", await cesta.CargarAsync());
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Carrito()
     {
         var modelo = await cesta.CargarAsync();
@@ -178,6 +181,8 @@ public sealed class CompraController(
 
         carrito[varianteId] = cantidad;
         await cesta.GuardarAsync(carrito);
+        if (Request.Headers["X-Carrito"] == "parcial")
+            return PartialView("_Carrito", await cesta.CargarAsync());
         TempData["Mensaje"] = "Cantidad actualizada.";
         return RedirectToAction(nameof(Carrito));
     }
@@ -189,6 +194,8 @@ public sealed class CompraController(
         var carrito = await cesta.LeerAsync();
         var quitada = carrito.Remove(varianteId);
         await cesta.GuardarAsync(carrito);
+        if (Request.Headers["X-Carrito"] == "parcial")
+            return PartialView("_Carrito", await cesta.CargarAsync());
         if (quitada) TempData["Mensaje"] = "Prenda quitada del carrito.";
         return RedirectToAction(nameof(Carrito));
     }

@@ -44,6 +44,26 @@ public sealed class RentabilidadController(IRentabilidadBL rentabilidad, IInvent
     }
 
     [HttpGet]
+    public async Task<IActionResult> Egresos(DateTime? desde,DateTime? hasta)
+    {
+        var fin=(hasta ?? DateTime.UtcNow.AddHours(-6)).Date;
+        if (!ModelState.IsValid || fin.Year < 1900)
+        {
+            TempData["Error"]="Revisá las fechas.";
+            return RedirectToAction(nameof(Egresos));
+        }
+        var inicio=desde?.Date ?? fin.AddDays(-29);
+        ViewData["Desde"]=inicio.ToString("yyyy-MM-dd");
+        ViewData["Hasta"]=fin.ToString("yyyy-MM-dd");
+        try { return View((await rentabilidad.GastosAsync(inicio,fin)).ToList()); }
+        catch (ArgumentException ex)
+        {
+            TempData["Error"]=ex.Message;
+            return RedirectToAction(nameof(Egresos));
+        }
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Gastos(DateTime desde, DateTime hasta)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
