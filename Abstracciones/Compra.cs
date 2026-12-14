@@ -34,6 +34,7 @@ public sealed class ZonaEnvio
 
 public sealed class PedidoCreado
 {
+    public bool Repetido { get; set; }
     public int PedidoId { get; set; }
     public Guid Codigo { get; set; }
     public DateTime VenceEn { get; set; }
@@ -192,7 +193,8 @@ public interface ICompraDA
     Task<bool> CrearCuponAsync(CuponDescuento cupon);
     Task<bool> ActualizarCuponAsync(CuponDescuento cupon);
     Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo);
-    Task<PedidoCreado> CrearPedidoAsync(int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items);
+    Task<Guid?> BuscarConfirmacionAsync(Guid intentoId, int? usuarioId);
+    Task<PedidoCreado> CrearPedidoAsync(Guid intentoId, int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items);
     Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo);
     Task<IEnumerable<ItemPedidoPublico>> ListarDetallePedidoPublicoAsync(int pedidoId);
     Task<IEnumerable<PedidoPagoPendiente>> ListarPagosPendientesAsync();
@@ -221,7 +223,8 @@ public interface ICompraBL
     Task<bool> CrearCuponAsync(CuponDescuento cupon);
     Task<bool> ActualizarCuponAsync(CuponDescuento cupon);
     Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo);
-    Task<PedidoCreado> CrearPedidoAsync(int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items);
+    Task<Guid?> BuscarConfirmacionAsync(Guid intentoId, int? usuarioId);
+    Task<PedidoCreado> CrearPedidoAsync(Guid intentoId, int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items);
     Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo);
     Task<IEnumerable<ItemPedidoPublico>> ListarDetallePedidoPublicoAsync(int pedidoId);
     Task<IEnumerable<PedidoPagoPendiente>> ListarPagosPendientesAsync();

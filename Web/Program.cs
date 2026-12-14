@@ -11,6 +11,7 @@ using Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 var conexion = builder.Configuration.GetConnectionString("Tienda")!;
 builder.Services.AddControllersWithViews();
+builder.Services.AddHostedService<LiberadorReservas>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {

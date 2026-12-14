@@ -130,7 +130,16 @@ public sealed class CompraDA(string conexion) : ICompraDA
             new { cuponId, activo }) > 0;
     }
 
-    public async Task<PedidoCreado> CrearPedidoAsync(int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items)
+    public async Task<Guid?> BuscarConfirmacionAsync(Guid intentoId, int? usuarioId)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleOrDefaultAsync<Guid?>("""
+            SELECT Codigo FROM dbo.Pedidos WHERE IntentoId = @intentoId
+              AND (UsuarioId = @usuarioId OR (UsuarioId IS NULL AND @usuarioId IS NULL))
+            """, new { intentoId, usuarioId });
+    }
+
+    public async Task<PedidoCreado> CrearPedidoAsync(Guid intentoId, int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items)
     {
         var tablaItems = new DataTable();
         tablaItems.Columns.Add("VarianteId", typeof(int));
@@ -139,6 +148,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
             tablaItems.Rows.Add(item.VarianteId, item.Cantidad);
 
         var parametros = new DynamicParameters();
+        parametros.Add("@IntentoId", intentoId);
         parametros.Add("@UsuarioId", usuarioId, DbType.Int32);
         parametros.Add("@NombreCliente", nombre, DbType.String, size: 100);
         parametros.Add("@Telefono", telefono, DbType.AnsiString, size: 20);

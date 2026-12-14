@@ -4,6 +4,8 @@ namespace Web.Models;
 
 public sealed class CheckoutViewModel
 {
+    public Guid IntentoId { get; set; }
+
     [Required(ErrorMessage = "Escribí tu nombre.")]
     [StringLength(100)]
     public string Nombre { get; set; } = "";

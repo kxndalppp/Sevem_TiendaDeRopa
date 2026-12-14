@@ -110,7 +110,7 @@ BEGIN
     SELECT PedidoId, Codigo, VenceEn FROM dbo.Pedidos WHERE PedidoId = @Id;
 END
 GO
-ALTER PROCEDURE dbo.sp_AprobarPago @PedidoId INT, @AdminId INT AS
+CREATE OR ALTER PROCEDURE dbo.sp_AprobarPago @PedidoId INT, @AdminId INT AS
 BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
     BEGIN TRAN;

@@ -3,4 +3,5 @@
   <Project Path="AccesoADatos/AccesoADatos.csproj" />
   <Project Path="LogicaDeNegocio/LogicaDeNegocio.csproj" />
   <Project Path="Web/Web.csproj" />
+  <Project Path="Pruebas/Pruebas.csproj" />
 </Solution>

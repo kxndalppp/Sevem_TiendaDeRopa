@@ -51,6 +51,7 @@
             </details>
         }
         <form asp-action="Checkout" method="post">
+            <input asp-for="IntentoId" type="hidden" />
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
             <p id="checkout-form-error" class="admin-validation" role="alert" hidden></p>

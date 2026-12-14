@@ -14,6 +14,16 @@ public sealed class CompraController(
     IContenidoTiendaBL contenido,
     ILogger<CompraController> logger) : Controller
 {
+    private const string IntentoKey = "Checkout.Intento";
+    private const string ConfirmadoKey = "Checkout.Confirmado";
+
+    private static string FirmaCarrito(CarritoViewModel carrito, int? usuarioId) =>
+        JsonSerializer.Serialize(new
+        {
+            usuarioId,
+            items = carrito.Items.OrderBy(i => i.VarianteId).Select(i => new { i.VarianteId, i.Cantidad, i.Precio })
+        });
+
     private const string CarritoKey = "Carrito";
     private const string CarritoUsuarioKey = "CarritoUsuarioId";
     private const int CantidadMaximaPorVariante = 20;
@@ -192,8 +202,18 @@ public sealed class CompraController(
             : await cuentas.ListarDireccionesAsync(cuenta.UsuarioId);
         ViewBag.Direcciones = direcciones;
         var predeterminada = direcciones.SingleOrDefault(direccion => direccion.EsPredeterminada);
+        var firma = FirmaCarrito(carrito, cuenta?.UsuarioId);
+        var sesion = HttpContext.Session;
+        if (!Guid.TryParse(sesion.GetString(IntentoKey), out var intento)
+            || sesion.GetString("Checkout.Firma") != firma)
+        {
+            intento = Guid.NewGuid();
+            sesion.SetString(IntentoKey, intento.ToString());
+            sesion.SetString("Checkout.Firma", firma);
+        }
         return View(new CheckoutViewModel
         {
+            IntentoId = intento,
             Nombre = cuenta?.Nombre ?? "",
             Telefono = cuenta?.Telefono ?? "",
             Correo = cuenta?.Correo ?? "",
@@ -211,17 +231,36 @@ public sealed class CompraController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout(CheckoutViewModel modelo)
     {
-        var carrito = await CargarCarritoAsync();
-        if (carrito.Items.Count == 0)
+        var sesion = HttpContext.Session;
+        var intento = modelo.IntentoId.ToString();
+        if (modelo.IntentoId == Guid.Empty ||
+            (sesion.GetString(IntentoKey) != intento && sesion.GetString(ConfirmadoKey) != intento))
             return RedirectToAction(nameof(Carrito));
+
+        var cuenta = await ObtenerCuentaAutenticadaAsync();
+        if (cuenta?.Suspendida == true)
+            return Forbid();
+
+        // Un reintento puede llegar cuando ya se vació el carrito.
+        if (await compra.BuscarConfirmacionAsync(modelo.IntentoId, cuenta?.UsuarioId) is Guid codigo)
+        {
+            if (sesion.GetString(IntentoKey) == intento)
+                FinalizarIntento(intento);
+            return RedirectToAction(nameof(Confirmacion), new { codigo });
+        }
+
+        var carrito = await CargarCarritoAsync();
+        if (sesion.GetString(IntentoKey) != intento || carrito.Items.Count == 0 ||
+            sesion.GetString("Checkout.Firma") != FirmaCarrito(carrito, cuenta?.UsuarioId))
+        {
+            TempData["Error"] = "Tu carrito cambió. Revisalo antes de confirmar.";
+            return RedirectToAction(nameof(Carrito));
+        }
 
         if (modelo.MetodoEntrega is not ("Correos" or "UberFlash"))
             ModelState.AddModelError(nameof(modelo.MetodoEntrega), "Seleccioná un método de entrega válido.");
 
         var zonas = (await compra.ListarZonasEnvioAsync()).ToList();
-        var cuenta = await ObtenerCuentaAutenticadaAsync();
-        if (cuenta?.Suspendida == true)
-            return Forbid();
         IReadOnlyList<DireccionCliente> direcciones = cuenta is null
             ? Array.Empty<DireccionCliente>()
             : await cuentas.ListarDireccionesAsync(cuenta.UsuarioId);
@@ -294,6 +333,7 @@ public sealed class CompraController(
         try
         {
             var pedido = await compra.CrearPedidoAsync(
+                modelo.IntentoId,
                 cuenta?.UsuarioId,
                 modelo.Nombre.Trim(),
                 modelo.Telefono.Trim(),
@@ -304,7 +344,8 @@ public sealed class CompraController(
                 string.IsNullOrWhiteSpace(modelo.CodigoCupon) ? null : modelo.CodigoCupon.Trim(),
                 carrito.Items.Select(item => (item.VarianteId, item.Cantidad)));
 
-            if (modelo.GuardarDireccionPredeterminada && cuenta is not null && modelo.MetodoEntrega == "Correos"
+            FinalizarIntento(intento);
+            if (!pedido.Repetido && modelo.GuardarDireccionPredeterminada && cuenta is not null && modelo.MetodoEntrega == "Correos"
                 && modelo.DireccionGuardadaId is null)
             {
                 try
@@ -333,7 +374,6 @@ public sealed class CompraController(
                 }
             }
 
-            await GuardarCarritoAsync([]);
             return RedirectToAction(nameof(Confirmacion), new { codigo = pedido.Codigo });
         }
         catch (SqlException ex) when (ex.Number is 50001 or 50002 or 50004 or 50010)
@@ -358,7 +398,7 @@ public sealed class CompraController(
         {
             logger.LogError(exception, "La base de datos no tiene el esquema o procedimiento requerido para crear pedidos con cupones.");
             ModelState.AddModelError(string.Empty,
-                "La base de datos de la tienda está desactualizada. Ejecutá BaseDeDatos\\tienda_db_10_caja_cupones.sql y volvé a intentar.");
+                "La base de datos de la tienda está desactualizada. Ejecutá BaseDeDatos\\tienda_db_22_reservas.sql y volvé a intentar.");
             ViewBag.Carrito = await CargarCarritoAsync();
             ViewBag.Zonas = (await compra.ListarZonasEnvioAsync()).ToList();
             ViewBag.Direcciones = direcciones;
@@ -445,8 +485,17 @@ public sealed class CompraController(
             : JsonSerializer.Deserialize<Dictionary<int, int>>(json) ?? [];
     }
 
+    private void FinalizarIntento(string intento)
+    {
+        HttpContext.Session.SetString(ConfirmadoKey, intento);
+        HttpContext.Session.Remove(IntentoKey);
+        HttpContext.Session.Remove("Checkout.Firma");
+        HttpContext.Session.Remove(CarritoKey);
+    }
+
     private async Task GuardarCarritoAsync(Dictionary<int, int> carrito)
     {
+        HttpContext.Session.Remove(IntentoKey);
         HttpContext.Session.SetString(CarritoKey, JsonSerializer.Serialize(carrito));
         if (User.IsInRole("Cliente") && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
         {
