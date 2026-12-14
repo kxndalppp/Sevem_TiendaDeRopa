@@ -8,6 +8,20 @@ using Xunit;
 public sealed partial class ReservasTests
 {
     [Fact]
+    public async Task AjustarUnaPiezaReservadaNoDuplicaStockAlCancelar()
+    {
+        var inventario = new InventarioDA(conexion);
+        await db.ExecuteAsync("UPDATE dbo.Productos SET EsPiezaUnica=1 WHERE ProductoId=1");
+        await Comprar(Guid.NewGuid());
+        Assert.False(await inventario.AjustarStockAsync(1,1,1,2));
+        Assert.False(await inventario.AgregarVarianteAsync(1,"XL","Gris",1));
+        Assert.True(await inventario.AjustarStockAsync(1,1,0,2));
+        await compra.RechazarPedidoAsync(await db.QuerySingleAsync<int>("SELECT PedidoId FROM dbo.Pedidos"));
+        Assert.Equal(1,await Stock());
+        Assert.True(await inventario.AjustarStockAsync(1,1,1,2));
+    }
+
+    [Fact]
     public async Task RecibirUnaReferenciaConcurrenteSumaStockUnaVez()
     {
         var admin = await CrearAdmin();

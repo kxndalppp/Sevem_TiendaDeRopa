@@ -213,3 +213,5 @@ La migración 27 habilita el backend de abastecimiento para administradores. Las
 ```
 
 Cada referencia por proveedor identifica una recepción. Repetirla con iguales cantidades y costos devuelve la misma compra. Un detalle diferente produce HTTP 409. Se admite una línea por variante y hasta 200 líneas. La transacción suma existencias, registra el movimiento y usa el último costo de recepción por producto para ventas futuras. Variantes del mismo producto deben compartir costo dentro de la recepción. Las compras no generan egresos de caja ni gastos operativos automáticos.
+
+Al agregar variantes, ajustar stock o marcar una prenda como pieza única, la validación transaccional cuenta tanto el stock disponible como las reservas pendientes o en revisión. Así se conserva el límite de una unidad incluso cuando una reserva se cancela.

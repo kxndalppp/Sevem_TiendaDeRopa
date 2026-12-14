@@ -246,7 +246,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
         });
 
         if (productoId == 0)
-            return NotFound();
+            return modelo.EsPiezaUnica ? Conflict("Revisá las unidades disponibles y reservadas de la pieza única.") : NotFound();
 
         TempData["Mensaje"] = modelo.Publicado
             ? "Producto publicado y guardado. Ahora podés administrar sus variantes y stock."
@@ -287,7 +287,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             modelo.ProductoId, modelo.Talla.Trim(), modelo.Color.Trim(), modelo.Stock);
         TempData[agregada ? "Mensaje" : "Error"] = agregada
             ? "Variante agregada."
-            : "Esa combinación de talla y color ya existe, o el producto está inactivo.";
+            : "Revisá la talla, el color, las reservas de piezas únicas y el estado del producto.";
         return RedirectToAction(nameof(Variantes), new { id = modelo.ProductoId });
     }
 
@@ -310,7 +310,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
 
         var ajustado = await inventario.AjustarStockAsync(modelo.ProductoId, modelo.VarianteId, modelo.Stock, modelo.StockMinimo);
         if (!ajustado)
-            return NotFound();
+            return producto.EsPiezaUnica ? Conflict("Revisá las unidades disponibles y reservadas de la pieza única.") : NotFound();
 
         TempData["Mensaje"] = "Stock actualizado y registrado en el historial.";
         return RedirectToAction(nameof(Variantes), new { id = modelo.ProductoId });

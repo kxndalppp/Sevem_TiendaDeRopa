@@ -239,6 +239,9 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
         using var db = new SqlConnection(conexion);
         await db.OpenAsync();
         using var transaction = db.BeginTransaction();
+        if (producto.EsPiezaUnica && producto.ProductoId > 0 &&
+            !await StockPermitidoAsync(db, transaction, producto.ProductoId, null, 0, true))
+            return 0;
 
         int productoId;
         if (producto.ProductoId == 0)
@@ -288,11 +291,32 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
         return productoId;
     }
 
+    // El stock de una reserva se devuelve al cancelar. También cuenta para el límite de pieza única.
+    private static Task<bool> StockPermitidoAsync(SqlConnection db, IDbTransaction transaccion,
+        int productoId, int? reemplazar, int stock, bool marcarUnica = false) =>
+        db.ExecuteScalarAsync<bool>("""
+            DECLARE @unica bit;
+            SELECT @unica=EsPiezaUnica FROM dbo.Productos WITH(UPDLOCK,HOLDLOCK) WHERE ProductoId=@productoId;
+            IF @unica=0 AND @marcarUnica=0 SELECT CAST(1 AS bit);
+            ELSE
+            BEGIN
+                DECLARE @total bigint;
+                SELECT @total=COALESCE(SUM(CASE WHEN VarianteId=@reemplazar THEN 0 ELSE CAST(Stock AS bigint) END),0)
+                FROM dbo.Variantes WITH(UPDLOCK,HOLDLOCK) WHERE ProductoId=@productoId;
+                SELECT @total=@total+COALESCE(SUM(CAST(d.Cantidad AS bigint)),0)
+                FROM dbo.Variantes v JOIN dbo.PedidoDetalle d ON d.VarianteId=v.VarianteId
+                JOIN dbo.Pedidos p ON p.PedidoId=d.PedidoId
+                WHERE v.ProductoId=@productoId AND p.Estado IN ('Pendiente','EnRevision');
+                SELECT CAST(CASE WHEN @unica IS NOT NULL AND @total+@stock<=1 THEN 1 ELSE 0 END AS bit);
+            END
+            """, new { productoId, reemplazar, stock, marcarUnica }, transaccion);
+
     public async Task<bool> AgregarVarianteAsync(int productoId, string talla, string color, int stock)
     {
         using var db = new SqlConnection(conexion);
         await db.OpenAsync();
         using var transaction = db.BeginTransaction();
+        if (!await StockPermitidoAsync(db, transaction, productoId, null, stock)) return false;
         await db.ExecuteAsync("EXEC sys.sp_set_session_context @key = N'Motivo', @value = @motivo;", new { motivo = "Alta de variante" }, transaction);
         int agregadas;
         try
@@ -318,6 +342,7 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
         using var db = new SqlConnection(conexion);
         await db.OpenAsync();
         using var transaction = db.BeginTransaction();
+        if (!await StockPermitidoAsync(db, transaction, productoId, varianteId, stock)) return false;
         await db.ExecuteAsync("EXEC sys.sp_set_session_context @key = N'Motivo', @value = @motivo;", new { motivo = "Ajuste de inventario" }, transaction);
         int actualizadas;
         try
