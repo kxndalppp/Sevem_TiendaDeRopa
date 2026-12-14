@@ -1,6 +1,6 @@
 @model string
 @{
-    var etapas = new[] { (Id: "carrito", Nombre: "Carrito"), (Id: "checkout", Nombre: "Entrega y pago"), (Id: "confirmacion", Nombre: "Confirmación") };
+    var etapas = new[] { (Id: "carrito", Nombre: "Carrito"), (Id: "checkout", Nombre: "Entrega"), (Id: "confirmacion", Nombre: "Listo") };
     var indiceActual = Array.FindIndex(etapas, etapa => etapa.Id == Model);
 }
 <nav class="checkout-progress" aria-label="Progreso de compra">
@@ -10,7 +10,14 @@
             var etapa = etapas[index];
             var estado = index == indiceActual ? "current" : index < indiceActual ? "complete" : "upcoming";
             <li class="checkout-progress-@estado" aria-current="@(index == indiceActual ? "step" : null)">
-                <span>@(index + 1)</span><strong>@etapa.Nombre</strong>
+                @if (estado == "complete" && etapa.Id == "carrito")
+                {
+                    <a asp-controller="Compra" asp-action="Carrito"><span>@(index + 1)</span><strong>@etapa.Nombre</strong></a>
+                }
+                else
+                {
+                    <span>@(index + 1)</span><strong>@etapa.Nombre</strong>
+                }
             </li>
         }
     </ol>

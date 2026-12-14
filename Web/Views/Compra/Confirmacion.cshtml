@@ -17,14 +17,14 @@
     <meta name="robots" content="noindex,follow" />
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="/css/purchase.css" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
+    <script src="/js/purchase.js" defer></script>
 </head>
-<body class="checkout-page">
+<body class="purchase-flow confirm-flow">
     <partial name="_StorefrontNav" />
-    <main class="admin-card order-confirmation">
-        <partial name="_CheckoutProgress" model='"confirmacion"' />
-        <p class="admin-eyebrow">Pedido #@Model.Pedido.PedidoId</p>
-        <h1>Pedido recibido</h1>
+    <partial name="_CheckoutProgress" model='"confirmacion"' />
+    <main class="flow order-confirmation">
         @{
             var estadoVisible = Model.Pedido.Estado switch
             {
@@ -35,18 +35,44 @@
                 "Pendiente" => "Pendiente de pago",
                 _ => Model.Pedido.Estado
             };
+            var vence = Model.Pedido.VenceEn.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
         }
-        <p>Estado: <strong>@estadoVisible</strong></p>
+        <div class="flow-head">
+            <h1>Pedido recibido</h1>
+            <p class="flow-count">Pedido #@Model.Pedido.PedidoId · @estadoVisible</p>
+        </div>
         @if (TempData["Aviso"] is string aviso)
         {
             <p class="notice">@aviso</p>
         }
         @if (Model.Pedido.Estado == "Pendiente")
         {
-            <p>Reservamos tu stock hasta @Model.Pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'").</p>
+            <section class="whatsapp-notice pay-step">
+                <h2>Último paso: enviá tu comprobante SINPE</h2>
+                <p>Hacé el pago por SINPE y mandanos la imagen del comprobante por WhatsApp. Tus prendas quedan apartadas hasta <time data-vence datetime="@vence">@Model.Pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</time>. Después de ese plazo el stock se libera automáticamente.</p>
+                @if (whatsappDigits.Length > 0)
+                {
+                    <a class="whatsapp-link" href="https://wa.me/@whatsappDigits?text=@whatsappComprobante" target="_blank" rel="noopener noreferrer">Enviar comprobante por WhatsApp</a>
+                    <p class="pay-hint">En WhatsApp tenés que adjuntar la imagen del comprobante a mano.</p>
+                }
+                else
+                {
+                    <p>Contactá a la tienda para recibir las instrucciones de pago por SINPE.</p>
+                }
+            </section>
         }
-        <p>Entrega: @Model.Pedido.MetodoEntrega · @Model.Pedido.Zona</p>
-        <p>Guardá este enlace privado para consultar el estado de tu pedido. No lo compartas.</p>
+        else if (Model.Pedido.Estado == "EnRevision")
+        {
+            <p class="notice">El pago de este pedido está pendiente de verificación.</p>
+        }
+        else if (TempData["Mensaje"] is string mensaje)
+        {
+            <p class="notice">@mensaje</p>
+        }
+        else if (TempData["Error"] is string error)
+        {
+            <p class="error">@error</p>
+        }
         @if (Model.Pedido.MetodoEntrega == "UberFlash" && Model.Pedido.Estado != "Cancelado")
         {
             <section class="whatsapp-notice">
@@ -69,54 +95,43 @@
                 }
             </section>
         }
-        <h2>Detalle</h2>
-        @foreach (var item in Model.Items)
-        {
-            <p>@item.Cantidad × @item.Producto (@item.Marca, @item.Talla · @item.Color) — ₡@((item.Cantidad * item.PrecioUnitario).ToString("N0"))</p>
-        }
-        <hr />
-        <p>Subtotal: ₡@Model.Subtotal.ToString("N0")</p>
-        @if (Model.Pedido.Descuento > 0)
-        {
-            <p>Descuento del cupón: −₡@Model.Pedido.Descuento.ToString("N0")</p>
-        }
-        @if (Model.Pedido.MetodoEntrega == "UberFlash")
-        {
-            <p>Envío: por coordinar por WhatsApp</p>
-            <p><strong>Total de prendas: ₡@((Model.Subtotal - Model.Pedido.Descuento).ToString("N0")) + envío por coordinar</strong></p>
-        }
-        else
-        {
-            <p>Envío: ₡@Model.Pedido.CostoEnvio.ToString("N0")</p>
-            <p><strong>Total: ₡@((Model.Subtotal - Model.Pedido.Descuento + Model.Pedido.CostoEnvio).ToString("N0"))</strong></p>
-        }
-        @if (Model.Pedido.Estado == "Pendiente")
-        {
-            <section class="whatsapp-notice">
-                <h2>Enviá tu comprobante SINPE</h2>
-                <p>En WhatsApp, adjuntá manualmente la imagen del comprobante. La reserva vence a la hora indicada; después de ese plazo el stock se libera automáticamente.</p>
-                @if (whatsappDigits.Length > 0)
+        <section class="step">
+            <h2>Detalle</h2>
+            <ul class="order-items-list">
+                @foreach (var item in Model.Items)
                 {
-                    <a class="whatsapp-link" href="https://wa.me/@whatsappDigits?text=@whatsappComprobante" target="_blank" rel="noopener noreferrer">Enviar comprobante por WhatsApp</a>
+                    <li>
+                        <div>
+                            <p class="order-items-name">@item.Producto</p>
+                            <p class="order-items-meta">@item.Marca · @item.Talla · @item.Color · x@item.Cantidad</p>
+                        </div>
+                        <span>₡@((item.Cantidad * item.PrecioUnitario).ToString("N0"))</span>
+                    </li>
+                }
+            </ul>
+            <div class="flow-summary">
+                <div><span>Subtotal</span><strong>₡@Model.Subtotal.ToString("N0")</strong></div>
+                @if (Model.Pedido.Descuento > 0)
+                {
+                    <div><span>Descuento del cupón</span><strong>−₡@Model.Pedido.Descuento.ToString("N0")</strong></div>
+                }
+                @if (Model.Pedido.MetodoEntrega == "UberFlash")
+                {
+                    <div><span>Envío</span><strong>Por coordinar por WhatsApp</strong></div>
+                    <div class="flow-summary-total"><span>Total de prendas</span><strong>₡@((Model.Subtotal - Model.Pedido.Descuento).ToString("N0")) + envío</strong></div>
                 }
                 else
                 {
-                    <p>Contactá a la tienda para recibir las instrucciones de pago por SINPE.</p>
+                    <div><span>Envío</span><strong>₡@Model.Pedido.CostoEnvio.ToString("N0")</strong></div>
+                    <div class="flow-summary-total"><span>Total</span><strong>₡@((Model.Subtotal - Model.Pedido.Descuento + Model.Pedido.CostoEnvio).ToString("N0"))</strong></div>
                 }
-            </section>
-        }
-        else if (Model.Pedido.Estado == "EnRevision")
-        {
-            <p class="notice">El pago de este pedido está pendiente de verificación.</p>
-        }
-        else if (TempData["Mensaje"] is string mensaje)
-        {
-            <p class="notice">@mensaje</p>
-        }
-        else if (TempData["Error"] is string error)
-        {
-            <p class="error">@error</p>
-        }
+            </div>
+            <p class="order-delivery">Entrega: @Model.Pedido.MetodoEntrega · @Model.Pedido.Zona</p>
+        </section>
+        <section class="step private-link">
+            <p>Guardá este enlace privado para consultar el estado de tu pedido. No lo compartas.</p>
+            <button type="button" class="copy-link" data-copy-link>Copiar enlace</button>
+        </section>
         <a class="admin-panel-link" href="/">Volver a la tienda</a>
     </main>
     <partial name="_StorefrontFooter" />

@@ -14,42 +14,71 @@
     <meta name="robots" content="noindex,follow" />
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="/css/purchase.css" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
+    <script src="/js/purchase.js" defer></script>
 </head>
-<body class="checkout-page">
+<body class="purchase-flow checkout-flow">
     <partial name="_StorefrontNav" />
-    <main class="admin-card">
-        <partial name="_CheckoutProgress" model='"checkout"' />
-        <p class="admin-eyebrow">@(User.IsInRole("Cliente") ? "Compra con tu cuenta" : "Compra como invitado")</p>
-        <h1>Entrega y reserva</h1>
-        <p>Al confirmar, apartaremos las prendas durante 30 minutos. Después podrás enviar el comprobante SINPE por WhatsApp.</p>
+    <partial name="_CheckoutProgress" model='"checkout"' />
+    <main class="flow">
+        <div class="flow-head">
+            <h1>Finalizar pedido</h1>
+            <a class="flow-link" asp-action="Carrito">Volver al carrito</a>
+        </div>
         @if (!User.IsInRole("Cliente"))
         {
-            <p><a asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="/Compra/Checkout">Iniciá sesión</a> o <a asp-controller="Cuenta" asp-action="Registro">creá una cuenta</a> para guardar tus pedidos. También podés continuar como invitado.</p>
+            <p class="guest-note">Comprás como invitado. ¿Ya tenés cuenta? <a asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="/Compra/Checkout">Iniciá sesión</a> o <a asp-controller="Cuenta" asp-action="Registro">creá una cuenta</a> para guardar tus pedidos.</p>
         }
         @if (carrito is not null)
         {
-            <p>Subtotal de prendas: ₡@carrito.Subtotal.ToString("N0")</p>
+            var totalPrendas = carrito.Items.Sum(item => item.Cantidad);
+            <details class="order-items" open>
+                <summary><span>Tu pedido · @totalPrendas @(totalPrendas == 1 ? "prenda" : "prendas")</span><strong>₡@carrito.Subtotal.ToString("N0")</strong></summary>
+                <ul>
+                    @foreach (var item in carrito.Items)
+                    {
+                        <li>
+                            @if (!string.IsNullOrWhiteSpace(item.Imagen)) { <img src="@item.Imagen" alt="" loading="lazy" /> } else { <span class="order-items-noimg"></span> }
+                            <div>
+                                <p class="order-items-name">@item.Producto</p>
+                                <p class="order-items-meta">@item.Talla · @item.Color · x@item.Cantidad</p>
+                            </div>
+                            <span>₡@((item.Cantidad * item.Precio).ToString("N0"))</span>
+                        </li>
+                    }
+                </ul>
+            </details>
         }
         <form asp-action="Checkout" method="post">
             @Html.AntiForgeryToken()
-            <div asp-validation-summary="All" class="admin-validation"></div>
+            <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
             <p id="checkout-form-error" class="admin-validation" role="alert" hidden></p>
-            <label asp-for="Nombre">Nombre completo</label>
-            <input asp-for="Nombre" autocomplete="name" />
-            <span asp-validation-for="Nombre" class="admin-validation"></span>
-            <label asp-for="Telefono">Teléfono</label>
-            <input asp-for="Telefono" autocomplete="tel" />
-            <span asp-validation-for="Telefono" class="admin-validation"></span>
-            <label asp-for="Correo">Correo (opcional)</label>
-            <input asp-for="Correo" autocomplete="email" />
-            <span asp-validation-for="Correo" class="admin-validation"></span>
-            <label asp-for="CodigoCupon">Cupón de descuento (opcional)</label>
-            <input asp-for="CodigoCupon" maxlength="30" autocomplete="off" />
-            <span asp-validation-for="CodigoCupon" class="admin-validation"></span>
-            <p class="admin-help">Se aplica un solo cupón al subtotal de prendas; no descuenta el envío. El código se valida al confirmar el pedido.</p>
-            <label asp-for="MetodoEntrega">Método de entrega</label>
-            <select asp-for="MetodoEntrega"><option value="Correos">Correos de Costa Rica</option><option value="UberFlash">Uber Flash</option></select>
+            <section class="step">
+                <h2>Tus datos</h2>
+                <div class="field">
+                    <label asp-for="Nombre">Nombre completo</label>
+                    <input asp-for="Nombre" autocomplete="name" required />
+                    <span asp-validation-for="Nombre" class="admin-validation"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Telefono">Teléfono</label>
+                    <input asp-for="Telefono" autocomplete="tel" inputmode="tel" required />
+                    <span asp-validation-for="Telefono" class="admin-validation"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Correo">Correo (opcional)</label>
+                    <input asp-for="Correo" autocomplete="email" inputmode="email" />
+                    <span asp-validation-for="Correo" class="admin-validation"></span>
+                </div>
+            </section>
+            <section class="step">
+                <h2>Entrega</h2>
+                <div class="field">
+                    <label asp-for="MetodoEntrega">Método de entrega</label>
+                    <select asp-for="MetodoEntrega"><option value="Correos">Correos de Costa Rica</option><option value="UberFlash">Uber Flash</option></select>
+                    <span asp-validation-for="MetodoEntrega" class="admin-validation"></span>
+                </div>
             <div id="zona-envio-container">
                 <label asp-for="ZonaId" id="zona-label">¿Dentro de la GAM o fuera de la GAM?</label>
                 <select asp-for="ZonaId">
@@ -124,18 +153,31 @@
             </section>
             <p id="uber-flash-notice" class="notice" hidden>Uber Flash se coordina por WhatsApp después de confirmar el pedido. El costo del envío se acuerda directamente.</p>
             <p id="location-load-error" class="admin-validation" hidden>No se pudieron cargar provincias y cantones. Revisá tu conexión e intentá recargar el checkout.</p>
-            <section class="checkout-summary" aria-live="polite">
+            </section>
+            <details class="coupon"@(!string.IsNullOrWhiteSpace(Model.CodigoCupon) || (ViewData.ModelState[nameof(Model.CodigoCupon)]?.Errors.Count ?? 0) > 0 ? " open" : "")>
+                <summary>¿Tenés un cupón de descuento?</summary>
+                <div class="field">
+                    <label asp-for="CodigoCupon">Código del cupón</label>
+                    <input asp-for="CodigoCupon" maxlength="30" autocomplete="off" autocapitalize="characters" />
+                    <span asp-validation-for="CodigoCupon" class="admin-validation"></span>
+                    <p class="admin-help">Se aplica un solo cupón al subtotal de prendas; no descuenta el envío. El código se valida al confirmar el pedido.</p>
+                </div>
+            </details>
+            <section class="flow-summary" aria-live="polite">
                 <div><span>Subtotal</span><strong id="checkout-subtotal">₡@carrito?.Subtotal.ToString("N0")</strong></div>
                 <div><span>Envío</span><strong id="checkout-shipping">Seleccioná una zona</strong></div>
-                <div class="checkout-total"><span>Total</span><strong id="checkout-total">₡@carrito?.Subtotal.ToString("N0")</strong></div>
+                <div class="flow-summary-total"><span>Total</span><strong id="checkout-total">₡@carrito?.Subtotal.ToString("N0")</strong></div>
             </section>
-            <button type="submit">Confirmar pedido y apartar stock</button>
+            <div class="submit-bar">
+                <p class="submit-total"><span>Total</span><strong data-total-mirror>₡@carrito?.Subtotal.ToString("N0")</strong></p>
+                <button type="submit" id="checkout-submit">Confirmar pedido</button>
+            </div>
+            <p class="submit-note">Al confirmar apartamos tus prendas 30 minutos. Después enviás el comprobante SINPE por WhatsApp.</p>
         </form>
-        <a class="admin-back" asp-action="Carrito">Volver al carrito</a>
-        <a class="admin-back" asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes y contacto</a>
+        <a class="flow-link flow-help" asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes y contacto</a>
     </main>
     <partial name="_StorefrontFooter" />
-    <script src="/js/checkout.js?v=20261213-2" data-subtotal="@subtotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" defer></script>
+    <script src="/js/checkout.js?v=20261213-3" data-subtotal="@subtotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" defer></script>
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>

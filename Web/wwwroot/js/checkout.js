@@ -25,6 +25,7 @@ const districtSelect = document.getElementById("Distrito");
 const otherAddressDetails = document.getElementById("OtrasSenas");
 const formError = document.getElementById("checkout-form-error");
 const form = checkoutScript.closest("body")?.querySelector("form");
+const submitButton = document.getElementById("checkout-submit");
 
 if (!(zoneContainer instanceof HTMLElement)
     || !(zoneSelect instanceof HTMLSelectElement)
@@ -241,8 +242,32 @@ form.addEventListener("submit", event => {
         else if (!cantonSelect.value) cantonSelect.focus();
         else districtSelect.focus();
         formError.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+    }
+
+    // Evita pedidos duplicados por doble toque mientras el servidor responde.
+    if (submitButton instanceof HTMLButtonElement) {
+        submitButton.disabled = true;
+        submitButton.dataset.label = submitButton.textContent ?? "";
+        submitButton.textContent = "Confirmando…";
     }
 });
+
+// Si la persona vuelve con el botón "atrás", el botón debe quedar disponible.
+window.addEventListener("pageshow", () => {
+    if (submitButton instanceof HTMLButtonElement && submitButton.disabled) {
+        submitButton.disabled = false;
+        submitButton.textContent = submitButton.dataset.label || "Confirmar pedido";
+    }
+});
+
+// Refleja el total en la barra fija del móvil.
+const totalMirrors = document.querySelectorAll("[data-total-mirror]");
+if (totalMirrors.length > 0) {
+    new MutationObserver(() => {
+        totalMirrors.forEach(mirror => { mirror.textContent = total.textContent; });
+    }).observe(total, { childList: true, characterData: true, subtree: true });
+}
 
 updateCheckout();
 if (savedAddressSelect instanceof HTMLSelectElement && savedAddressSelect.value) {

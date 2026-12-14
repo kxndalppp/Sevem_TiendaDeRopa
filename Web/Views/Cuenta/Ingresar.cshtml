@@ -7,27 +7,38 @@
     <title>Iniciar sesión | Sevem × rag3sh!t</title>
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="/css/purchase.css" rel="stylesheet" />
+    <script src="/js/storefront.js" defer></script>
+    <script src="/js/purchase.js" defer></script>
 </head>
-<body class="admin-page">
-    <main class="admin-card">
-        <p class="admin-eyebrow">Sevem × rag3sh!t</p>
+<body class="purchase-flow auth-page">
+    <main class="flow auth">
+        <a class="storefront-brand auth-logo" href="/"><img src="/img/hero/logo-sevem.png" alt="Sevem, volver a la tienda" /></a>
         <h1>Iniciar sesión</h1>
+        <p class="auth-lead">Entrá para ver tus pedidos y comprar más rápido.</p>
         @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
         <form asp-action="Ingresar" method="post">
             @Html.AntiForgeryToken()
             <input asp-for="ReturnUrl" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
-            <label asp-for="Correo">Correo</label>
-            <input asp-for="Correo" autocomplete="username" />
-            <span asp-validation-for="Correo" class="admin-validation"></span>
-            <label asp-for="Password">Contraseña</label>
-            <input asp-for="Password" autocomplete="current-password" />
-            <span asp-validation-for="Password" class="admin-validation"></span>
+            <div class="field">
+                <label asp-for="Correo">Correo</label>
+                <input asp-for="Correo" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required />
+                <span asp-validation-for="Correo" class="admin-validation"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password">Contraseña</label>
+                <input asp-for="Password" autocomplete="current-password" required />
+                <span asp-validation-for="Password" class="admin-validation"></span>
+            </div>
+            <a class="auth-forgot" asp-action="OlvidePassword">Olvidé mi contraseña</a>
             <button type="submit">Entrar</button>
         </form>
-        <a class="admin-back" asp-action="OlvidePassword">Olvidé mi contraseña</a>
-        <a class="admin-back" asp-action="Registro">Crear una cuenta</a>
-        <a class="admin-back" asp-controller="Catalogo" asp-action="Index">Seguir como invitado</a>
+        <div class="auth-alt">
+            <p>¿Primera vez acá?</p>
+            <a class="admin-panel-link auth-secondary" asp-action="Registro">Crear una cuenta</a>
+            <a class="auth-guest" asp-controller="Catalogo" asp-action="Index">Seguir como invitado</a>
+        </div>
     </main>
 </body>
 </html>
