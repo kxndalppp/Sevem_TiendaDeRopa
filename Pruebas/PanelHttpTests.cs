@@ -1,0 +1,101 @@
+using System.Diagnostics;
+using System.Net;
+using System.Text.RegularExpressions;
+using ClosedXML.Excel;
+using Microsoft.Data.SqlClient;
+using Xunit;
+
+public sealed partial class ReservasTests
+{
+    [Fact]
+    public async Task PanelConSesionRealYBaseAislada()
+    {
+        var destino = new SqlConnectionStringBuilder(conexion);
+        Assert.Equal(nombre, destino.InitialCatalog);
+        Assert.StartsWith("SevemPruebas_", nombre);
+        var opciones = new ProcessStartInfo("dotnet", "Web.dll --urls http://127.0.0.1:0")
+        {
+            WorkingDirectory = AppContext.BaseDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        opciones.Environment["ConnectionStrings__Tienda"] = conexion;
+        opciones.Environment["ASPNETCORE_ENVIRONMENT"] = "Testing";
+        opciones.Environment["DOTNET_ENVIRONMENT"] = "Testing";
+        opciones.Environment["BlobStorage__ConnectionString"] = "";
+        opciones.Environment["Email__SmtpHost"] = "";
+        using var proceso = new Process { StartInfo = opciones };
+        var direccion = new TaskCompletionSource<Uri>(TaskCreationOptions.RunContinuationsAsynchronously);
+        proceso.OutputDataReceived += (_, e) =>
+        {
+            var url = Regex.Match(e.Data ?? "", @"Now listening on: (http://127\.0\.0\.1:\d+)");
+            if (url.Success) direccion.TrySetResult(new Uri(url.Groups[1].Value));
+        };
+        proceso.Start();
+        try
+        {
+            proceso.BeginOutputReadLine();
+            proceso.BeginErrorReadLine();
+            using var cliente = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
+            {
+                BaseAddress = await direccion.Task.WaitAsync(TimeSpan.FromSeconds(25))
+            };
+            async Task<string> Token(string ruta)
+            {
+                var html = await cliente.GetStringAsync(ruta);
+                var token = Regex.Match(html, """name="__RequestVerificationToken"[^>]*value="([^"]+)""").Groups[1].Value;
+                Assert.NotEmpty(token);
+                return token;
+            }
+            async Task Enviar(string ruta, string origen, Dictionary<string, string> datos, HttpStatusCode esperado)
+            {
+                datos["__RequestVerificationToken"] = await Token(origen);
+                using var respuesta = await cliente.PostAsync(ruta, new FormUrlEncodedContent(datos));
+                Assert.Equal(esperado, respuesta.StatusCode);
+            }
+            foreach (var ruta in new[] { "/Admin/Panel", "/Inventario", "/Rentabilidad", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones" })
+            {
+                using var anonimo = await cliente.GetAsync(ruta);
+                Assert.Equal(HttpStatusCode.Redirect, anonimo.StatusCode);
+                Assert.EndsWith("/Admin/Login", anonimo.Headers.Location?.ToString());
+            }
+            var clave = Guid.NewGuid().ToString("N") + "aA!3";
+            const string correo = "admin@example.org";
+            await Enviar("/Admin/Configurar", "/Admin/Configurar", new()
+            {
+                ["Nombre"]="Prueba", ["Correo"]=correo, ["Password"]=clave, ["ConfirmarPassword"]=clave
+            }, HttpStatusCode.Redirect);
+            await Enviar("/Admin/Login", "/Admin/Login", new() { ["Correo"]=correo, ["Password"]=clave }, HttpStatusCode.Redirect);
+            var panel = await cliente.GetStringAsync("/Admin/Panel");
+            Assert.Contains("href=\"/Inventario\"", panel);
+            foreach (var ruta in new[] { "/Inventario", "/Inventario/Crear", "/Inventario/Editar/1",
+                         "/Inventario/Variantes/1", "/Admin/Ventas", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones" })
+            {
+                using var pagina = await cliente.GetAsync(ruta);
+                Assert.True(pagina.IsSuccessStatusCode, $"{ruta}: {pagina.StatusCode}");
+            }
+            using var denegada = await cliente.PostAsync("/Rentabilidad/Costo", new FormUrlEncodedContent([]));
+            Assert.Equal(HttpStatusCode.BadRequest, denegada.StatusCode);
+            await Enviar("/Rentabilidad/Costo", "/Admin/Panel", new() { ["productoId"]="1", ["costo"]="5000" }, HttpStatusCode.NoContent);
+            Assert.Contains("\"costoAdquisicion\":5000", await cliente.GetStringAsync("/Rentabilidad/Historial?productoId=1"));
+            await Enviar("/Rentabilidad/RegistrarGasto", "/Admin/Panel", new()
+            {
+                ["IntentoId"]=Guid.NewGuid().ToString(), ["Fecha"]="2025-04-05", ["Monto"]="1200",
+                ["Categoria"]="Local", ["Descripcion"]="Agua"
+            }, HttpStatusCode.OK);
+            Assert.Contains("\"resultadoOperativo\":-1200", await cliente.GetStringAsync("/Rentabilidad?desde=2025-04-05&hasta=2025-04-05"));
+            var excel = await cliente.GetByteArrayAsync("/Admin/Exportar?tipo=inventario&formato=xlsx");
+            using var libro = new XLWorkbook(new MemoryStream(excel));
+            Assert.Equal(3, libro.Worksheet(1).RowsUsed().Count());
+            var pdf = await cliente.GetByteArrayAsync("/Admin/Exportar?tipo=inventario&formato=pdf");
+            Assert.True(pdf.AsSpan().StartsWith("%PDF"u8));
+        }
+        finally
+        {
+            if (!proceso.HasExited) proceso.Kill();
+            await proceso.WaitForExitAsync();
+        }
+    }
+}

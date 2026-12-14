@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Web.Services;
 using Xunit;
 
-public sealed class ReservasTests : IAsyncLifetime
+public sealed partial class ReservasTests : IAsyncLifetime
 {
     private readonly string nombre = $"SevemPruebas_{Guid.NewGuid():N}";
     private readonly SqlConnection db = new();

@@ -199,3 +199,5 @@ La migración 26 incorpora gastos a nivel de tienda. El resultado operativo es l
 - `POST /Rentabilidad/RegistrarGasto` recibe IntentoId (GUID reutilizado al reintentar), Fecha local, Categoria, Descripcion, Monto y MovimientoCajaId opcional. Si se indica un movimiento debe ser un egreso de igual fecha e importe sin otro gasto activo asociado. Registrar un gasto no mueve efectivo.
 - `GET /Rentabilidad/Gastos?desde=2026-01-01&hasta=2026-01-31` lista gastos y anulaciones.
 - `POST /Rentabilidad/AnularGasto` recibe gastoId y motivo. Conserva el registro, el responsable y la hora. No altera movimientos ni cierres de caja.
+
+La prueba `PanelConSesionRealYBaseAislada` inicia Kestrel solo en loopback con un puerto temporal y una base aleatoria. Configura un administrador de prueba, comprueba permisos y tokens, abre el panel y las pantallas de inventario, registra un costo y un gasto ficticios y valida una exportación de cada formato. El proceso se cierra al terminar.
