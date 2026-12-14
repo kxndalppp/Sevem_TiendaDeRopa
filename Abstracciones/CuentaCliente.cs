@@ -196,6 +196,7 @@ public interface ICuentaClienteDA
     Task MarcarNotificacionesLeidasAsync(int usuarioId);
     Task<ResultadoEliminarCuenta> EliminarCuentaAsync(int usuarioId);
     Task<bool> SolicitarAvisoReposicionAsync(int usuarioId, int varianteId);
+    Task<bool> CancelarAvisoReposicionAsync(int usuarioId, int varianteId);
     Task<bool> ConfigurarRecordatorioAsync(int usuarioId, bool habilitar);
     Task<PaginaClientes> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento);
     Task<bool> CambiarSuspensionClienteAsync(int usuarioId, bool suspendida);
@@ -235,6 +236,7 @@ public interface ICuentaClienteBL
     Task MarcarNotificacionesLeidasAsync(int usuarioId);
     Task<ResultadoEliminarCuenta> EliminarCuentaAsync(int usuarioId);
     Task<bool> SolicitarAvisoReposicionAsync(int usuarioId, int varianteId);
+    Task<bool> CancelarAvisoReposicionAsync(int usuarioId, int varianteId);
     Task<bool> ConfigurarRecordatorioAsync(int usuarioId, bool habilitar);
     Task<PaginaClientes> ListarClientesAdministrativosAsync(string? busqueda, int pagina, int cantidadPorPagina, string? segmento);
     Task<bool> CambiarSuspensionClienteAsync(int usuarioId, bool suspendida);

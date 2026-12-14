@@ -581,6 +581,15 @@ public sealed class CuentaClienteDA(string conexion) : ICuentaClienteDA
         };
     }
 
+    public async Task<bool> CancelarAvisoReposicionAsync(int usuarioId, int varianteId)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.ExecuteAsync("""
+            DELETE FROM dbo.AvisosReposicion
+            WHERE UsuarioId=@usuarioId AND VarianteId=@varianteId AND NotificadoEnUtc IS NULL
+            """, new { usuarioId, varianteId }) == 1;
+    }
+
     public async Task<bool> SolicitarAvisoReposicionAsync(int usuarioId, int varianteId)
     {
         using var db = new SqlConnection(conexion);

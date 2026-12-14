@@ -72,9 +72,27 @@ public sealed class CompraController(
             return RedirectToAction(nameof(Producto), new { id = variante.ProductoId });
         }
         var usuarioId = int.Parse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)!);
-        await cuentas.SolicitarAvisoReposicionAsync(usuarioId, varianteId);
-        TempData["Mensaje"] = "Te avisaremos por notificaciones cuando esta talla vuelva a estar disponible.";
+        try
+        {
+            if (await cuentas.SolicitarAvisoReposicionAsync(usuarioId, varianteId))
+                TempData["Mensaje"] = "Te avisaremos por notificaciones cuando esta talla vuelva a estar disponible.";
+            else
+                TempData["Error"] = "Esta talla ya está disponible.";
+        }
+        catch (SqlException ex) when (ex.Number == 50030)
+        {
+            return Conflict("Ya no se puede solicitar el aviso para esta variante.");
+        }
         return RedirectToAction(nameof(Producto), new { id = variante.ProductoId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Cliente")]
+    public async Task<IActionResult> CancelarAvisoReposicion(int varianteId)
+    {
+        if (varianteId < 1) return BadRequest();
+        var usuarioId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return await cuentas.CancelarAvisoReposicionAsync(usuarioId, varianteId) ? NoContent() : NotFound();
     }
 
     private void RegistrarProductoReciente(int productoId)

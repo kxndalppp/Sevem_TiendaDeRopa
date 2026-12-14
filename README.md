@@ -306,3 +306,11 @@ Con Web en ejecución, cada 15 minutos se procesan hasta 100 carritos de cliente
 El correo es opcional y está apagado por defecto. Requiere SMTP, `Email__RecuperarCarritos=true` y autorización del cliente anterior al último cambio del carrito. Para autorizar o revocar, el cliente autenticado puede usar `POST /Cuenta/RecordatorioCarrito` con token antifalsificación y campo de formulario `habilitar=true` o `habilitar=false`. El control visual queda pendiente. La autorización para otros correos es independiente.
 
 Solo se intenta enviar al crear el aviso interno. Se vuelve a comprobar la preferencia y la vigencia del carrito antes del envío. La entrega por correo no se reintenta si falla. El enlace `/Cuenta/RetomarCarrito` requiere iniciar sesión y abre el carrito de la propia cuenta. No contiene datos del cliente ni credenciales.
+
+### Avisos internos de reposición (migración 35)
+
+Cada cliente activo puede solicitar un aviso para una variante agotada de un producto activo y publicado que admita reposición. Las solicitudes repetidas mantienen una sola espera por cuenta y variante. Una vez emitido el aviso, el cliente puede inscribirse de nuevo cuando se vuelva a agotar.
+
+La notificación identifica producto, talla y color. Se genera al pasar de cero a existencias positivas, incluso al liberar una reserva. Si el producto está oculto, la solicitud queda pendiente hasta que vuelva a estar publicado y activo con stock. Las cuentas suspendidas se omiten y se vuelven a evaluar en la próxima reposición o republicación. Al eliminar la cuenta se eliminan sus solicitudes.
+
+Para cancelar, enviar `POST /Compra/CancelarAvisoReposicion` con `varianteId`, sesión de cliente y token antifalsificación. Devuelve 204 al retirar la solicitud propia y 404 si no hay una pendiente para esa cuenta. El control visual queda pendiente. Los avisos se entregan en la sección de notificaciones de la cuenta, sin correo ni reserva automática.
