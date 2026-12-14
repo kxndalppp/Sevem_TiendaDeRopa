@@ -231,3 +231,7 @@ Aplicá la migración 28 antes de actualizar la web y recargá los formularios d
 ### Auditoría de solicitudes administrativas
 
 La migración 29 crea el registro de solicitudes administrativas autenticadas que modifican datos y de exportaciones. `GET /Auditoria` permite filtrar por administradorId y usar antesDe con el último EventoId para leer las siguientes 100 filas. Guarda hora UTC, administrador, controlador, acción, código HTTP e identificador de solicitud. No incluye cuerpo, parámetros ni credenciales. El código HTTP indica el resultado de la solicitud, no garantiza por sí solo que se haya modificado un dato. Si la escritura de auditoría falla se registra el error en Serilog sin provocar un segundo cobro.
+
+### Ensayo de recuperación
+
+Ejecutá `./scripts/ProbarRestauracion.ps1` con permisos de respaldo, restauración y creación de bases en SQL Server local. Genera un respaldo COPY_ONLY con checksum, verifica el archivo y restaura con acceso restringido y nombres de base y archivos independientes. Ejecuta DBCC CHECKDB, consulta recuentos y elimina únicamente la base temporal. Conserva el .bak y requiere espacio libre para el respaldo y la restauración. Admite bases con un archivo de datos y uno de registro. No reemplaza una copia externa.
