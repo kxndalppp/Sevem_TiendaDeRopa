@@ -84,7 +84,7 @@ public sealed partial class ReservasTests : IAsyncLifetime
             "Coordinar", 0, "AHORRO", [(1,1),(2,1)]);
         await bl.RegistrarCostoAsync(1, 10000, admin);
         await compra.AprobarPagoAsync(await db.QuerySingleAsync<int>("SELECT PedidoId FROM dbo.Pedidos"), admin);
-        await new InventarioDA(conexion).RegistrarVentaPresencialAsync("Efectivo",
+        await new InventarioDA(conexion).RegistrarVentaPresencialAsync(Guid.NewGuid(), admin, "Efectivo",
             [new() { VarianteId=2, Cantidad=2 }]);
         await db.ExecuteAsync("UPDATE dbo.Productos SET Precio=17000 WHERE ProductoId=2");
         var hoy = DateTime.UtcNow.AddHours(-6).Date;

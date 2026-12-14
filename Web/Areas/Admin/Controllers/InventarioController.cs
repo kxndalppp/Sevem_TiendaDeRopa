@@ -1,4 +1,5 @@
 using Abstracciones;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -41,6 +42,7 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
     {
         var modelo = new VentaPresencialViewModel
         {
+            IntentoId = Guid.NewGuid(),
             Variantes = (await inventario.ListarVariantesParaVentaAsync()).ToList()
         };
         return View(modelo);
@@ -50,8 +52,9 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> VentaPresencial(VentaPresencialViewModel modelo)
     {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var vendedor)) return Forbid();
+        if (modelo.IntentoId == Guid.Empty) return BadRequest("Volvé a abrir la venta para generar un nuevo intento.");
         modelo.Items ??= [];
-        modelo.Variantes = (await inventario.ListarVariantesParaVentaAsync()).ToList();
 
         var lineas = modelo.Items;
         if (lineas.Count is < 1 or > 30)
@@ -64,12 +67,11 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             ModelState.AddModelError(nameof(modelo.Items), "La cantidad total de una variante no puede superar 100 por venta.");
         }
 
-        var variantesDisponibles = modelo.Variantes.Select(variante => variante.VarianteId).ToHashSet();
-        if (lineas.Any(item => item.VarianteId > 0 && !variantesDisponibles.Contains(item.VarianteId)))
-            ModelState.AddModelError(nameof(modelo.Items), "Una de las variantes seleccionadas ya no está disponible.");
-
         if (!ModelState.IsValid)
+        {
+            modelo.Variantes = (await inventario.ListarVariantesParaVentaAsync()).ToList();
             return View(modelo);
+        }
 
         var itemsAgrupados = lineas
             .GroupBy(item => item.VarianteId)
@@ -82,8 +84,12 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
 
         try
         {
-            await inventario.RegistrarVentaPresencialAsync(modelo.MetodoPago, itemsAgrupados);
+            var repetida = await inventario.RegistrarVentaPresencialAsync(modelo.IntentoId, vendedor, modelo.MetodoPago, itemsAgrupados);
+            TempData["Mensaje"] = repetida ? "Esta venta ya estaba registrada." : "Venta presencial registrada y stock actualizado correctamente.";
         }
+        catch (SqlException ex) when (ex.Number == 51100) { return Forbid(); }
+        catch (SqlException ex) when (ex.Number == 51120) { return BadRequest("Revisá los datos de la venta."); }
+        catch (SqlException ex) when (ex.Number is 51121 or 51122) { return Conflict("Revisá la venta antes de repetir el cobro."); }
         catch (SqlException exception) when (exception.Number == 50002)
         {
             ModelState.AddModelError(string.Empty, "No hay stock suficiente para completar la venta. Revisá las cantidades e intentá de nuevo.");
@@ -97,7 +103,6 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             return View(modelo);
         }
 
-        TempData["Mensaje"] = "Venta presencial registrada y stock actualizado correctamente.";
         return RedirectToAction(nameof(VentaPresencial));
     }
 

@@ -5,6 +5,8 @@ namespace Web.Models;
 
 public sealed class VentaPresencialViewModel
 {
+    public Guid IntentoId { get; set; }
+
     [Required(ErrorMessage = "Seleccioná el método de pago.")]
     [RegularExpression("^(Efectivo|SINPE)$", ErrorMessage = "El método de pago debe ser efectivo o SINPE.")]
     public string MetodoPago { get; set; } = "Efectivo";

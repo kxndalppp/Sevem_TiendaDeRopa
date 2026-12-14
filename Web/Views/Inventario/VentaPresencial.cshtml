@@ -18,6 +18,7 @@
             <section class="in-person-sale-card">
                 <p>Registrá prendas vendidas en persona. El sistema usará los precios actuales, descontará el inventario en la misma transacción y guardará el movimiento en el historial.</p>
                 <form asp-action="VentaPresencial" method="post" id="in-person-sale-form">
+                    <input type="hidden" asp-for="IntentoId" />
                     @Html.AntiForgeryToken()
                     <div asp-validation-summary="All" class="admin-validation"></div>
                     <label for="MetodoPago">Método de pago</label>

@@ -114,7 +114,7 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
         return await db.QueryAsync<VarianteParaVenta>(sql);
     }
 
-    public async Task RegistrarVentaPresencialAsync(string metodoPago, IEnumerable<ItemVentaInventario> items)
+    public async Task<bool> RegistrarVentaPresencialAsync(Guid intentoId, int vendedorId, string metodoPago, IEnumerable<ItemVentaInventario> items)
     {
         var tablaItems = new DataTable();
         tablaItems.Columns.Add("VarianteId", typeof(int));
@@ -123,11 +123,13 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
             tablaItems.Rows.Add(item.VarianteId, item.Cantidad);
 
         var parametros = new DynamicParameters();
+        parametros.Add("@IntentoId", intentoId);
+        parametros.Add("@VendedorId", vendedorId);
         parametros.Add("@MetodoPago", metodoPago, DbType.AnsiString, size: 10);
         parametros.Add("@Items", tablaItems.AsTableValuedParameter("dbo.ItemsPedido"));
 
         using var db = new SqlConnection(conexion);
-        await db.ExecuteAsync("dbo.sp_VentaPersona", parametros, commandType: CommandType.StoredProcedure);
+        return await db.QuerySingleAsync<bool>("dbo.sp_ConfirmarVentaPersona", parametros, commandType: CommandType.StoredProcedure);
     }
 
     public async Task<CierreCaja?> ObtenerCierreCajaAsync(DateTime fechaCaja)

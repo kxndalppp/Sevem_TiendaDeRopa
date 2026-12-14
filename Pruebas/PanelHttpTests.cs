@@ -104,6 +104,17 @@ public sealed partial class ReservasTests
             using var incompleta = await cliente.PostAsJsonAsync("/Abastecimiento/Recibir",
                 new { proveedorId=1, referencia="F-2", lineas=new[] { new { varianteId=2, cantidad=2 } } });
             Assert.Equal(HttpStatusCode.BadRequest, incompleta.StatusCode);
+            const string pos = "/Inventario/VentaPresencial";
+            var formulario = await cliente.GetStringAsync(pos);
+            var intento = Regex.Match(formulario, """name="IntentoId"[^>]*value="([0-9a-fA-F-]+)""").Groups[1].Value;
+            Assert.True(Guid.TryParse(intento, out _));
+            var venta = new Dictionary<string, string>
+            {
+                ["IntentoId"] = intento, ["MetodoPago"]="SINPE", ["Items[0].VarianteId"]="1", ["Items[0].Cantidad"]="1"
+            };
+            await Enviar(pos,pos,venta,HttpStatusCode.Redirect);
+            await Enviar(pos,pos,venta,HttpStatusCode.Redirect);
+            Assert.Equal(0, await Stock());
         }
         finally
         {

@@ -215,3 +215,7 @@ La migración 27 habilita el backend de abastecimiento para administradores. Las
 Cada referencia por proveedor identifica una recepción. Repetirla con iguales cantidades y costos devuelve la misma compra. Un detalle diferente produce HTTP 409. Se admite una línea por variante y hasta 200 líneas. La transacción suma existencias, registra el movimiento y usa el último costo de recepción por producto para ventas futuras. Variantes del mismo producto deben compartir costo dentro de la recepción. Las compras no generan egresos de caja ni gastos operativos automáticos.
 
 Al agregar variantes, ajustar stock o marcar una prenda como pieza única, la validación transaccional cuenta tanto el stock disponible como las reservas pendientes o en revisión. Así se conserva el límite de una unidad incluso cuando una reserva se cancela.
+
+### Ventas presenciales
+
+Aplicá la migración 28 antes de actualizar la web y recargá los formularios de venta abiertos. Cada nueva venta recibe un intento oculto. El procedimiento sp_ConfirmarVentaPersona guarda el vendedor y evita repetir una venta ante doble envío. Si cambia el detalle, vendedor o método de pago con el mismo intento, devuelve conflicto. El procedimiento anterior permanece disponible para compatibilidad. La protección se aplica al flujo nuevo. Los productos inactivos y cierres de caja impiden nuevas ventas.
