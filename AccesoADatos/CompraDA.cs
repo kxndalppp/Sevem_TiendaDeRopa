@@ -74,6 +74,14 @@ public sealed class CompraDA(string conexion) : ICompraDA
             new { zonaId, tarifa }) > 0;
     }
 
+    public async Task<CuponDescuento?> BuscarCuponActivoAsync(string codigo)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleOrDefaultAsync<CuponDescuento>(
+            "SELECT Tipo, Valor FROM dbo.Cupones WHERE Codigo = @codigo AND Activo = 1",
+            new { codigo = new DbString { Value = codigo, IsAnsi = true, Length = 30 } });
+    }
+
     public async Task<IEnumerable<CuponDescuento>> ListarCuponesAsync()
     {
         using var db = new SqlConnection(conexion);

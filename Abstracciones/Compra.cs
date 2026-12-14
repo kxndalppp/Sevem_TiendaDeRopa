@@ -181,8 +181,14 @@ public sealed class CuponDescuento
     public DateTime CreadoEnUtc { get; set; }
 }
 
+public sealed record Cotizacion(decimal Subtotal, decimal Descuento, decimal Envio)
+{
+    public decimal Total => Subtotal - Descuento + Envio;
+}
+
 public interface ICompraDA
 {
+    Task<CuponDescuento?> BuscarCuponActivoAsync(string codigo);
     Task<IEnumerable<VarianteCompra>> ListarVariantesProductoAsync(int productoId);
     Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId);
     Task<IEnumerable<VarianteCompra>> ObtenerItemsCarritoAsync(IEnumerable<int> varianteIds);
@@ -213,6 +219,7 @@ public interface ICompraDA
 
 public interface ICompraBL
 {
+    Task<Cotizacion> CotizarAsync(IReadOnlyDictionary<int, int> carrito, string metodo, int zonaId, string? codigo);
     Task<IEnumerable<VarianteCompra>> ListarVariantesProductoAsync(int productoId);
     Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId);
     Task<IEnumerable<VarianteCompra>> ObtenerItemsCarritoAsync(IEnumerable<int> varianteIds);

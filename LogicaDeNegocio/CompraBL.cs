@@ -4,6 +4,34 @@ namespace LogicaDeNegocio;
 
 public sealed class CompraBL(ICompraDA datos) : ICompraBL
 {
+    public async Task<Cotizacion> CotizarAsync(IReadOnlyDictionary<int, int> carrito, string metodo, int zonaId, string? codigo)
+    {
+        if (carrito.Count == 0 || carrito.Values.Any(n => n is < 1 or > 20))
+            throw new ArgumentException("Revisá las cantidades del carrito.");
+        var items = (await datos.ObtenerItemsCarritoAsync(carrito.Keys)).ToList();
+        if (items.Count != carrito.Count || items.Any(i => i.Stock < carrito[i.VarianteId]))
+            throw new ArgumentException("Alguna prenda ya no está disponible.");
+
+        decimal envio = metodo switch
+        {
+            "UberFlash" => 0,
+            "Correos" => (await datos.ListarZonasEnvioAsync()).SingleOrDefault(z => z.ZonaId == zonaId)?.Tarifa
+                ?? throw new ArgumentException("Seleccioná una zona con tarifa disponible."),
+            _ => throw new ArgumentException("Método de entrega inválido.")
+        };
+        var subtotal = items.Sum(i => i.Precio * carrito[i.VarianteId]);
+        if (string.IsNullOrWhiteSpace(codigo)) return new(subtotal, 0, envio);
+        codigo = codigo.Trim();
+        if (codigo.Length > 30 || codigo.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
+            throw new ArgumentException("Código de cupón inválido.");
+        var cupon = await datos.BuscarCuponActivoAsync(codigo.ToUpperInvariant())
+            ?? throw new ArgumentException("El cupón no existe o está inactivo.");
+        var descuento = cupon.Tipo == "Porcentaje"
+            ? decimal.Round(subtotal * cupon.Valor / 100m, 2, MidpointRounding.AwayFromZero)
+            : Math.Min(subtotal, cupon.Valor);
+        return new(subtotal, descuento, envio);
+    }
+
     public Task<IEnumerable<VarianteCompra>> ListarVariantesProductoAsync(int productoId) => datos.ListarVariantesProductoAsync(productoId);
     public Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId) => datos.ListarImagenesProductoAsync(productoId);
     public Task<IEnumerable<VarianteCompra>> ObtenerItemsCarritoAsync(IEnumerable<int> varianteIds) => datos.ObtenerItemsCarritoAsync(varianteIds);

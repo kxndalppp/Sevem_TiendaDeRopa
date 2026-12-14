@@ -184,6 +184,22 @@ public sealed class CompraController(
         return RedirectToAction(nameof(Carrito));
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Cotizar(string metodoEntrega, int zonaId, string? codigoCupon)
+    {
+        if (!ModelState.IsValid) return BadRequest(new { error = "Revisá los datos de envío." });
+        var carrito = await LeerCarritoAsync();
+        try
+        {
+            return Ok(await compra.CotizarAsync(carrito, metodoEntrega, zonaId, codigoCupon));
+        }
+        catch (ArgumentException ex) when (ex.GetType() == typeof(ArgumentException))
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
     [HttpGet]
     public async Task<IActionResult> Checkout()
     {

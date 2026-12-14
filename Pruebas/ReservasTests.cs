@@ -55,6 +55,30 @@ public sealed class ReservasTests : IAsyncLifetime
     private Task<int> Stock() => db.ExecuteScalarAsync<int>("SELECT Stock FROM dbo.Variantes WHERE VarianteId = 1");
 
     [Fact]
+    public async Task CotizarNoReservaYConfirmarRevalida()
+    {
+        var bl = new LogicaDeNegocio.CompraBL(compra);
+        var carrito = new Dictionary<int, int> { [1] = 1 };
+        await db.ExecuteAsync("""
+            INSERT dbo.Cupones(Codigo,Tipo,Valor,Activo) VALUES ('TEST-1','Porcentaje',12.5,1);
+            UPDATE dbo.ZonasEnvio SET Tarifa=2500 WHERE ZonaId=1;
+            """);
+        var baseSinCupon = await bl.CotizarAsync(carrito, "UberFlash", 0, null);
+        var oferta = await bl.CotizarAsync(carrito, "Correos", 1, " test-1 ");
+        Assert.Equal(baseSinCupon.Total, oferta.Subtotal);
+        Assert.Equal(decimal.Round(oferta.Subtotal / 8, 2, MidpointRounding.AwayFromZero), oferta.Descuento);
+        Assert.Equal(oferta.Subtotal - oferta.Descuento + 2500, oferta.Total);
+        await db.ExecuteAsync("UPDATE dbo.Cupones SET Tipo='MontoFijo', Valor=99999999 WHERE Codigo='TEST-1'");
+        Assert.Equal(0m, (await bl.CotizarAsync(carrito, "UberFlash", 0, "TEST-1")).Total);
+        await db.ExecuteAsync("UPDATE dbo.Cupones SET Activo=0 WHERE Codigo='TEST-1'");
+        await Assert.ThrowsAsync<ArgumentException>(() => bl.CotizarAsync(carrito, "UberFlash", 0, "TEST-1"));
+        await Assert.ThrowsAsync<ArgumentException>(() => bl.CotizarAsync(carrito, "Correos", -1, null));
+        Assert.Equal(50010, (await Assert.ThrowsAsync<SqlException>(() => Comprar(Guid.NewGuid(), cupon: "TEST-1"))).Number);
+        Assert.Equal(1, await Stock());
+        Assert.Equal(0, await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.Pedidos"));
+    }
+
+    [Fact]
     public async Task ReintentosConcurrentesReservanUnaSolaVez()
     {
         var intento = Guid.NewGuid();

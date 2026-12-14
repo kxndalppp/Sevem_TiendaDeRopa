@@ -119,3 +119,7 @@ El formulario reutiliza el intento en la misma sesión mientras no cambien el cl
 ## Pruebas de integración
 
 Usá una instancia de SQL Server dedicada a pruebas. Definí la variable de entorno SEVEM_TEST_SQL con una conexión que permita crear y eliminar bases de prueba. No guardés credenciales en el repositorio. Ejecutá `dotnet test TiendaRopa.slnx`. Cada prueba crea una base temporal con nombre aleatorio, aplica los scripts con datos de ejemplo y elimina esa base al terminar.
+
+## Cotización de checkout
+
+`POST /Compra/Cotizar` recibe formulario con token antifalsificación, sesión del carrito, `metodoEntrega` (Correos o UberFlash), `zonaId` y `codigoCupon` opcional. Omitir el código recalcula sin descuento. Devuelve subtotal, descuento, envio y total en CRC o HTTP 400 con error. Uber Flash se paga aparte. La consulta no reserva unidades. El procedimiento del script 22 vuelve a calcular al confirmar. La conexión del formulario a esta API queda para la etapa visual.
