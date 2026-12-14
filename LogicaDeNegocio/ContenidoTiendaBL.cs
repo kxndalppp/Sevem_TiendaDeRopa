@@ -2,7 +2,7 @@ using Abstracciones;
 
 namespace LogicaDeNegocio;
 
-public sealed class ContenidoTiendaBL(IContenidoTiendaDA datos) : IContenidoTiendaBL
+public sealed class ContenidoTiendaBL(IContenidoTiendaDA datos, CacheNavegacion cache) : IContenidoTiendaBL
 {
     public Task<IReadOnlyList<BannerInicio>> ListarBannersAsync(bool soloActivos) => datos.ListarBannersAsync(soloActivos);
     public Task<bool> GuardarBannerAsync(BannerInicio banner) => datos.GuardarBannerAsync(banner);
@@ -11,7 +11,7 @@ public sealed class ContenidoTiendaBL(IContenidoTiendaDA datos) : IContenidoTien
     public Task<bool> GuardarColeccionAsync(ColeccionTienda coleccion, IReadOnlyList<int> productosIds) => datos.GuardarColeccionAsync(coleccion, productosIds);
     public Task<IReadOnlyList<SeleccionInicio>> ListarSeleccionesInicioAsync() => datos.ListarSeleccionesInicioAsync();
     public Task<bool> GuardarSeleccionesInicioAsync(IReadOnlyList<SeleccionInicio> selecciones) => datos.GuardarSeleccionesInicioAsync(selecciones);
-    public Task<IEnumerable<OpcionInventario>> ListarMarcasAsync() => datos.ListarMarcasAsync();
+    public Task<IEnumerable<OpcionInventario>> ListarMarcasAsync() => cache.MarcasAsync(datos.ListarMarcasAsync);
     public Task<bool> GuardarMarcaAsync(int marcaId, string nombre) => datos.GuardarMarcaAsync(marcaId, nombre.Trim());
     public Task<ContenidoMarca?> ObtenerContenidoMarcaAsync(int marcaId) => datos.ObtenerContenidoMarcaAsync(marcaId);
     public Task<bool> GuardarContenidoMarcaAsync(ContenidoMarca marca) => datos.GuardarContenidoMarcaAsync(marca);

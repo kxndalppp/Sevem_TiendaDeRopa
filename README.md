@@ -169,3 +169,9 @@ El último comando debe mostrar cero pendientes. En otros ambientes definí la v
 ### Carrito e intentos de compra
 
 `ServicioCarrito` carga las variantes vigentes, guarda el carrito en sesión y sincroniza el de clientes registrados. `ServicioCheckout` vincula cada intento al usuario, las variantes, las cantidades y los precios. Un reintento de una compra ya confirmada no vacía un carrito nuevo. Ambos servicios viven durante una solicitud HTTP.
+
+### Rendimiento del catálogo
+
+La navegación comparte marcas y categorías por proceso durante cinco minutos. Al agregar una categoría se invalida su lista local. Las solicitudes simultáneas reutilizan una lectura por lista. Stock, precios, usuarios y carritos quedan fuera de esta caché. Si todavía no hay ventas, la portada sin filtros reutiliza la primera página para los ocho productos de respaldo.
+
+El servidor ofrece Brotli y Gzip para CSS, JavaScript y SVG. El HTML y las respuestas JSON quedan fuera de la compresión.

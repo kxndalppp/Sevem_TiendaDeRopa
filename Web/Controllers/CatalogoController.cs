@@ -54,7 +54,15 @@ public class CatalogoController(ICatalogoBL catalogo, ICuentaClienteBL cuentas, 
             {
                 var masVendidos = (await catalogo.ListarMasVendidos(8)).ToList();
                 if (masVendidos.Count == 0)
-                    masVendidos = (await catalogo.Listar(null, null, "recientes", null, null, false, null, null, false)).Take(8).ToList();
+                {
+                    var paginaSinFiltros = ordenValidado == "recientes" && talla is null && color is null &&
+                        !disponible && precioMin is null && precioMax is null && !exclusivo &&
+                        tipoProducto is null && estadoPrenda is null && marcaOriginal is null && epocaEstilo is null;
+                    masVendidos = paginaSinFiltros
+                        ? productos.Take(8).ToList()
+                        : (await catalogo.ListarPaginaAsync(null, null, "recientes", null, null, false,
+                            null, null, false, null, false, null, null, null, null, 1, 8)).Productos.ToList();
+                }
                 ViewData["MasVendidos"] = masVendidos;
                 ViewData["Novedades"] = (await catalogo.ListarNovedades(8)).ToList();
                 ViewData["UltimasUnidades"] = (await catalogo.ListarUltimasUnidades(8)).ToList();

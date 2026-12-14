@@ -2,7 +2,7 @@ using Abstracciones;
 
 namespace LogicaDeNegocio;
 
-public sealed class InventarioBL(IInventarioDA datos) : IInventarioBL
+public sealed class InventarioBL(IInventarioDA datos, CacheNavegacion cache) : IInventarioBL
 {
     public Task<IEnumerable<ProductoInventario>> ListarProductosAsync(int? marcaId, string? estado, string? busqueda) => datos.ListarProductosAsync(marcaId, estado, busqueda);
     public Task<ProductoInventario?> ObtenerProductoAsync(int productoId) => datos.ObtenerProductoAsync(productoId);
@@ -17,9 +17,14 @@ public sealed class InventarioBL(IInventarioDA datos) : IInventarioBL
     public Task<CierreCaja> CerrarCajaAsync(DateTime fechaCaja, DateTime desdeUtc, DateTime hastaUtc, decimal fondoInicial, decimal efectivoContado, decimal sinpeContado) => datos.CerrarCajaAsync(fechaCaja, desdeUtc, hastaUtc, fondoInicial, efectivoContado, sinpeContado);
     public Task<bool> RegistrarMovimientoCajaAsync(DateTime fechaCaja, string tipo, string descripcion, decimal monto) => datos.RegistrarMovimientoCajaAsync(fechaCaja, tipo, descripcion, monto);
     public Task<IEnumerable<MovimientoCaja>> ListarMovimientosCajaAsync(DateTime fechaCaja) => datos.ListarMovimientosCajaAsync(fechaCaja);
-    public Task<IEnumerable<OpcionInventario>> ListarMarcasAsync() => datos.ListarMarcasAsync();
-    public Task<IEnumerable<OpcionInventario>> ListarCategoriasAsync() => datos.ListarCategoriasAsync();
-    public Task<bool> AgregarCategoriaAsync(string nombre) => datos.AgregarCategoriaAsync(nombre);
+    public Task<IEnumerable<OpcionInventario>> ListarMarcasAsync() => cache.MarcasAsync(datos.ListarMarcasAsync);
+    public Task<IEnumerable<OpcionInventario>> ListarCategoriasAsync() => cache.CategoriasAsync(datos.ListarCategoriasAsync);
+    public async Task<bool> AgregarCategoriaAsync(string nombre)
+    {
+        var agregada = await datos.AgregarCategoriaAsync(nombre);
+        if (agregada) await cache.InvalidarCategoriasAsync();
+        return agregada;
+    }
     public Task<int> GuardarProductoAsync(ProductoInventario producto) => datos.GuardarProductoAsync(producto);
     public Task<bool> AgregarVarianteAsync(int productoId, string talla, string color, int stock) => datos.AgregarVarianteAsync(productoId, talla, color, stock);
     public Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock, int stockMinimo) => datos.AjustarStockAsync(productoId, varianteId, stock, stockMinimo);

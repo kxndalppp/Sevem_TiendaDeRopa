@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Web.Services;
 using Serilog;
+using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSerilog(config => config
@@ -27,6 +28,15 @@ builder.Services.AddScoped<ServicioCarrito>();
 builder.Services.AddScoped<ServicioCheckout>();
 builder.Services.AddHostedService<LiberadorReservas>();
 builder.Services.AddDistributedMemoryCache();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<CacheNavegacion>();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ["text/css", "text/javascript", "application/javascript", "image/svg+xml"];
+});
 builder.Services.AddSession(options =>
 {
     options.Cookie.Name = "TiendaRopa.Carrito";
@@ -103,6 +113,7 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 app.UseExceptionHandler();
+app.UseResponseCompression();
 app.UseStaticFiles();
 app.UseSession();
 app.UseRouting();
