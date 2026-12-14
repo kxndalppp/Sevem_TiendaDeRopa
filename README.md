@@ -242,3 +242,7 @@ El área Admin genera etiquetas PNG por variante sin modificar la base. El ident
 
 - `GET /Codigos/Etiqueta?varianteId=1&formato=barras` genera Code 128. Usá `formato=qr` para el mismo identificador en QR.
 - `GET /Codigos/Consultar?codigo=SV0000000001` recibe el texto leído, consulta la variante activa y devuelve talla, color, precio, stock y disponibilidad actuales. No reserva ni vende unidades. El punto de venta vuelve a comprobar existencias al confirmar.
+
+### Exportación de rentabilidad
+
+Con sesión administrativa, `GET /Admin/Exportar?tipo=rentabilidad&formato=xlsx` descarga el Excel. Usá `formato=pdf` para el PDF. Acepta desde, hasta y marcaId como el reporte de rentabilidad. Incluye comparación con el período anterior de igual duración, desglose por grupo, gastos e inventario actual. Los importes de Excel son numéricos en CRC. N/D significa que faltan datos o que la métrica no corresponde. No sumés los renglones de diferentes grupos porque representan las mismas ventas.

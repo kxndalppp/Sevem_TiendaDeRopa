@@ -134,6 +134,11 @@ public sealed partial class ReservasTests
             await Enviar(pos,pos,venta,HttpStatusCode.Redirect);
             await Enviar(pos,pos,venta,HttpStatusCode.Redirect);
             Assert.Equal(0, await Stock());
+            const string exportar = "/Admin/Exportar?tipo=rentabilidad&formato=";
+            using var reporte = new XLWorkbook(new MemoryStream(await cliente.GetByteArrayAsync(exportar+"xlsx")));
+            Assert.Equal(7000d,reporte.Worksheet("Ventas").Cell("I2").GetDouble());
+            Assert.Equal("N/D",reporte.Worksheet("Ventas").Cell("J3").GetString());
+            Assert.True((await cliente.GetByteArrayAsync(exportar+"pdf")).AsSpan().StartsWith("%PDF"u8));
             Assert.Contains("\"disponible\":false",await cliente.GetStringAsync("/Codigos/Consultar?codigo=SV0000000001"));
             var auditoria = await cliente.GetStringAsync("/Auditoria");
             Assert.Contains("\"accion\":\"Exportar\"", auditoria);

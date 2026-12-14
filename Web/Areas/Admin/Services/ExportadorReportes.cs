@@ -7,10 +7,15 @@ namespace Web.Areas.Admin.Services;
 
 public sealed record ArchivoReporte(byte[] Contenido, string Tipo, string Nombre);
 
-public sealed class ExportadorReportes(ICompraBL compra, IInventarioBL inventario, ICuentaClienteBL cuentas)
+public sealed class ExportadorReportes(ICompraBL compra, IInventarioBL inventario, ICuentaClienteBL cuentas, IRentabilidadBL rentabilidad)
 {
     public async Task<ArchivoReporte> GenerarAsync(string tipo, string formato, DateTime desdeFecha, DateTime hastaFecha, int? marcaId)
     {
+        if (tipo == "rentabilidad")
+        {
+            var reporte = await rentabilidad.ReporteAsync(desdeFecha, hastaFecha, marcaId);
+            return ExportarRentabilidad.Crear(reporte, formato, marcaId);
+        }
         var encabezados = new List<string[]>();
         var detalle = new List<string[]>();
         var lineasPdf = new List<string>();

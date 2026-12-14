@@ -237,14 +237,16 @@ public class AdminController(
     }
 
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Exportar(string tipo, string formato, DateTime? desde, DateTime? hasta, int? marcaId)
     {
-        if (tipo is not ("ventas" or "inventario" or "clientes" or "productos") || formato is not ("xlsx" or "pdf"))
+        if (!ModelState.IsValid || tipo is not ("ventas" or "inventario" or "clientes" or "productos" or "rentabilidad") || formato is not ("xlsx" or "pdf"))
             return BadRequest("Seleccioná un tipo y formato de reporte válidos.");
 
-        var desdeFecha = (desde ?? DateTime.UtcNow.AddHours(-6).Date.AddDays(-29)).Date;
         var hastaFecha = (hasta ?? DateTime.UtcNow.AddHours(-6).Date).Date;
-        if (desdeFecha > hastaFecha || (hastaFecha - desdeFecha).TotalDays > 365)
+        if (hastaFecha.Year is < 1900 or >= 9999) return BadRequest("Fecha inválida.");
+        var desdeFecha = (desde ?? hastaFecha.AddDays(-29)).Date;
+        if (desdeFecha.Year < 1900 || desdeFecha > hastaFecha || (hastaFecha - desdeFecha).TotalDays > 365)
             return BadRequest("El rango debe ser válido y no puede superar 366 días.");
 
         if (marcaId.HasValue && !(await inventario.ListarMarcasAsync()).Any(marca => marca.Id == marcaId.Value))
