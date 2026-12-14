@@ -44,7 +44,7 @@
 </head>
 <body>
     <partial name="_StorefrontNav" />
-    <header class="store-header">
+    <header class="store-header home-hero">
         <p class="store-kicker">Vintage · Streetwear · Costa Rica</p>
         <h1>@(marcaActual.HasValue ? tituloCatalogo : "Sevem × rag3sh!t")</h1>
         <nav aria-label="Accesos de tienda">
@@ -286,8 +286,12 @@
                                 {
                                     <span class="image-placeholder">@p.Marca</span>
                                 }
-                                @if (p.Destacado) { <span class="featured-badge">Destacado</span> }
-                                @if (p.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
+                                @if (p.PublicadoEnUtc is DateTime publicado && DateTime.UtcNow - DateTime.SpecifyKind(publicado, DateTimeKind.Utc) is var antiguedad && antiguedad >= TimeSpan.Zero && antiguedad <= TimeSpan.FromDays(14)) { <span class="product-badge badge-new">NEW</span> }
+                                @if (p.TipoProducto == "SegundaMano") { <span class="product-badge badge-vintage">VINTAGE</span> }
+                                @if (p.Exclusivo) { <span class="product-badge badge-limited">LIMITED</span> }
+                                @if (p.EsPiezaUnica && p.Stock > 0) { <span class="product-badge badge-one-available">ONE AVAILABLE</span> }
+                                @if (p.Destacado && !p.Exclusivo) { <span class="featured-badge">Selección</span> }
+                                @if (p.Stock == 0) { <span class="sold-out-badge">SOLD OUT</span> }
                             </a>
                             <div class="catalog-card-details">
                                 <p class="catalog-brand">@p.Marca</p>

@@ -7,8 +7,17 @@
     var whatsapp = Configuration["Contacto:WhatsApp"];
     var whatsappDigits = string.IsNullOrWhiteSpace(whatsapp) ? "" : new string(whatsapp.Where(char.IsDigit).ToArray());
 }
-<nav class="storefront-nav" aria-label="Navegación principal">
+<a class="skip-to-content" href="#main-content">Saltar al contenido</a>
+<nav class="storefront-nav" aria-label="Navegación principal" data-storefront-nav>
     <a class="storefront-brand" asp-controller="Catalogo" asp-action="Index">SEVEM <span>×</span> RAG3SH!T</a>
+    <button class="mobile-nav-toggle" type="button" aria-controls="storefront-nav-links" aria-expanded="false" data-mobile-nav-toggle>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        <span>Menú</span>
+    </button>
+    <div class="storefront-nav-links" id="storefront-nav-links" data-mobile-nav-links>
+    <a class="store-nav-icon-link" asp-controller="Catalogo" asp-action="Index" asp-fragment="catalogo" aria-label="Buscar prendas" title="Buscar prendas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><span>Buscar</span>
+    </a>
     <details class="store-nav-dropdown">
         <summary>Categorías</summary>
         <div class="store-nav-menu">
@@ -31,14 +40,24 @@
     <a asp-controller="Catalogo" asp-action="Ayuda">Ayuda</a>
     @if (User.IsInRole("Cliente"))
     {
-        <a asp-controller="Cuenta" asp-action="Pedidos">Mi cuenta</a>
+        <a class="store-nav-icon-link" asp-controller="Cuenta" asp-action="Pedidos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></svg><span>Mi cuenta</span>
+        </a>
+        <a class="store-nav-icon-link" asp-controller="Cuenta" asp-action="Favoritos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg><span>Favoritos</span>
+        </a>
     }
     else
     {
-        <a asp-controller="Cuenta" asp-action="Ingresar">Ingresar</a>
+        <a class="store-nav-icon-link" asp-controller="Cuenta" asp-action="Ingresar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></svg><span>Ingresar</span>
+        </a>
     }
-    <a asp-controller="Compra" asp-action="Carrito">Carrito</a>
+    <a class="store-nav-icon-link store-nav-cart" asp-controller="Compra" asp-action="Carrito">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6" /><circle cx="10" cy="21" r="1" /><circle cx="19" cy="21" r="1" /></svg><span>Carrito</span>
+    </a>
     <button class="theme-toggle" type="button" data-theme-toggle aria-label="Cambiar tema">Modo oscuro</button>
+    </div>
 </nav>
 @if (whatsappDigits.Length > 0)
 {

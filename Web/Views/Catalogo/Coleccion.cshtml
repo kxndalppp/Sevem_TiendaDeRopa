@@ -12,7 +12,7 @@
 </head>
 <body>
     <partial name="_StorefrontNav" />
-    <header class="store-header">
+    <header class="store-header collection-header">
         <p class="store-kicker">@(Model.Coleccion.EsLanzamiento ? "Próximo lanzamiento" : "Colección")</p>
         <h1>@Model.Coleccion.Nombre</h1>
         <p>@Model.Coleccion.Descripcion</p>
@@ -46,8 +46,10 @@
                 <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId">
                     @if (!string.IsNullOrWhiteSpace(producto.Imagen)) { <img src="@producto.Imagen" alt="@producto.Nombre" loading="lazy" /> }
                     else { <span class="image-placeholder">@producto.Marca</span> }
+                    @if (producto.Stock == 0) { <span class="sold-out-badge">SOLD OUT</span> }
+                    @if (producto.EsPiezaUnica && producto.Stock > 0) { <span class="featured-badge">ONE AVAILABLE</span> }
                 </a>
-                <div class="catalog-card-details"><p class="catalog-brand">@producto.Marca</p><h2>@producto.Nombre</h2><p class="catalog-price">₡@producto.Precio.ToString("N0")</p><a asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId">Ver prenda</a></div>
+                <div class="catalog-card-details"><p class="catalog-brand">@producto.Marca</p><h2>@producto.Nombre</h2><p class="catalog-price">₡@producto.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId">Ver prenda</a></div>
             </article>
         }
     </main>

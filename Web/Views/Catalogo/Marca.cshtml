@@ -61,8 +61,11 @@
                             {
                                 <span class="image-placeholder">@Model.Marca.Nombre</span>
                             }
-                            @if (producto.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
-                            @if (producto.EsPiezaUnica) { <span class="featured-badge">Pieza única</span> }
+                            @if (producto.PublicadoEnUtc is DateTime publicado && DateTime.UtcNow - DateTime.SpecifyKind(publicado, DateTimeKind.Utc) is var antiguedad && antiguedad >= TimeSpan.Zero && antiguedad <= TimeSpan.FromDays(14)) { <span class="product-badge badge-new">NEW</span> }
+                            @if (producto.TipoProducto == "SegundaMano") { <span class="product-badge badge-vintage">VINTAGE</span> }
+                            @if (producto.Exclusivo) { <span class="product-badge badge-limited">LIMITED</span> }
+                            @if (producto.EsPiezaUnica && producto.Stock > 0) { <span class="product-badge badge-one-available">ONE AVAILABLE</span> }
+                            @if (producto.Stock == 0) { <span class="sold-out-badge">SOLD OUT</span> }
                         </a>
                         <div class="catalog-card-details">
                             <p class="catalog-brand">@Model.Marca.Nombre</p>

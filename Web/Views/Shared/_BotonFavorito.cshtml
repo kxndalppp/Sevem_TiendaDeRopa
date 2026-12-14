@@ -6,11 +6,14 @@
         <input type="hidden" name="productoId" value="@Model.ProductoId" />
         <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
         <button type="submit" class="favorite-toggle" aria-label="@(Model.EsFavorito ? "Quitar de favoritos" : "Agregar a favoritos")" title="@(Model.EsFavorito ? "Quitar de favoritos" : "Agregar a favoritos")">
-            @(Model.EsFavorito ? "♥ Guardado" : "♡ Favorito")
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
+            <span>@(Model.EsFavorito ? "Guardado" : "Favorito")</span>
         </button>
     </form>
 }
 else
 {
-    <a class="favorite-toggle" asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="@Model.ReturnUrl" aria-label="Iniciá sesión para guardar en favoritos">♡ Favorito</a>
+    <a class="favorite-toggle" asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="@Model.ReturnUrl" aria-label="Iniciá sesión para guardar en favoritos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg><span>Favorito</span>
+    </a>
 }
