@@ -137,7 +137,7 @@
 
     document.querySelectorAll('form').forEach(form => {
         form.addEventListener('submit', event => {
-            if (form.matches("[data-qty],.line-remove-form")) return;
+            if (form.method === 'dialog' || form.matches("[data-qty],.line-remove-form")) return;
             if (!form.checkValidity()) return;
             const submit = event.submitter ?? form.querySelector('[type="submit"]');
             if (!(submit instanceof HTMLButtonElement) || submit.disabled || submit.id === "checkout-submit" || submit.name) return;

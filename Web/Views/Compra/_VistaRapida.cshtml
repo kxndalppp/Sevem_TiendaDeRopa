@@ -1,0 +1,47 @@
+@model Web.Models.ProductoCompraViewModel
+@{
+    var p = Model.Producto;
+}
+<div class="qr-photo">
+    @if (Model.Imagenes.Count > 0)
+    {
+        <img src="@Model.Imagenes[0]" alt="@p.Producto" />
+        @if (Model.Imagenes.Count > 1)
+        {
+            <div class="qr-thumbs">
+                @for (int i=0; i<Model.Imagenes.Count; i++)
+                {
+                    <button type="button" aria-label="Foto @(i+1)" aria-pressed="@(i==0 ? "true" : "false")">
+                        <img src="@Model.Imagenes[i]" loading="lazy" alt="" />
+                    </button>
+                }
+            </div>
+        }
+    }
+    else { <span>Sin foto disponible</span> }
+</div>
+<div class="qr-info">
+    <small>@p.Marca · @p.Categoria</small>
+    <h2>@p.Producto</h2>
+    <strong>₡@p.Precio.ToString("N0")</strong>
+    @if (p.PrecioAnterior > p.Precio) { <del>₡@p.PrecioAnterior.Value.ToString("N0")</del> }
+    @if (!string.IsNullOrWhiteSpace(p.MedidasReales)) { <p>@p.MedidasReales</p> }
+    <form asp-controller="Compra" asp-action="Agregar" method="post">
+        <fieldset>
+            <legend>Talla y color</legend>
+            @foreach(var v in Model.Variantes)
+            {
+                <label>
+                    <input type="radio" name="varianteId" value="@v.VarianteId" required disabled="@(v.Stock<=0)" />
+                    @v.Talla · @v.Color
+                    <small>@(v.Stock<=0 ? "Agotado" : v.Stock==1 ? "Última unidad" : $"{v.Stock} disponibles")</small>
+                </label>
+            }
+        </fieldset>
+        @if (Model.Variantes.Any(v=>v.Stock>0))
+        {
+            <button type="submit">Agregar al carrito</button>
+        }
+    </form>
+    <a asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId">Ver prenda y guía de tallas →</a>
+</div>

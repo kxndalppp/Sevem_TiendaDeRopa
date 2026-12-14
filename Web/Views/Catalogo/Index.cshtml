@@ -1,4 +1,4 @@
-﻿@model IEnumerable<Abstracciones.ProductoCatalogo>
+@model IEnumerable<Abstracciones.ProductoCatalogo>
 @{
     var productos = Model.ToList();
     var marcaActual = ViewData["Marca"] as int?;
@@ -44,6 +44,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=IBM+Plex+Mono&family=Inter:wght@400;600&family=Inter+Tight:wght@400&display=swap" rel="stylesheet" />
     <link href="/css/hero.css" rel="stylesheet" asp-append-version="true" />
     <script src="/js/storefront.js" defer></script>
+    <link rel="stylesheet" href="~/css/vista-rapida.css" asp-append-version="true" />
+    <script src="~/js/vista-rapida.js" asp-append-version="true" defer></script>
 </head>
 <body>
     @{
@@ -110,7 +112,7 @@
                 <div class="catalog-grid">
                     @foreach (var seleccionado in productosPortada)
                     {
-                        <article class="catalog-card"><a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@seleccionado.ProductoId">@if (!string.IsNullOrWhiteSpace(seleccionado.Imagen)) { <img src="@seleccionado.Imagen" alt="@seleccionado.Nombre" loading="lazy" /> }</a><div class="catalog-card-details"><p class="catalog-brand">@seleccionado.Marca</p><h3>@seleccionado.Nombre</h3><p class="catalog-price">₡@seleccionado.Precio.ToString("N0")</p></div></article>
+                        <article class="catalog-card"><a class="catalog-product-image" data-preview="@seleccionado.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@seleccionado.ProductoId">@if (!string.IsNullOrWhiteSpace(seleccionado.Imagen)) { <img src="@seleccionado.Imagen" alt="@seleccionado.Nombre" loading="lazy" /> }</a><div class="catalog-card-details"><p class="catalog-brand">@seleccionado.Marca</p><h3>@seleccionado.Nombre</h3><p class="catalog-price">₡@seleccionado.Precio.ToString("N0")</p></div></article>
                     }
                 </div>
             }
@@ -197,7 +199,7 @@
                     @foreach (var productoMasVendido in masVendidos)
                     {
                         <article class="catalog-card">
-                            <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@productoMasVendido.ProductoId" aria-label="Ver @productoMasVendido.Nombre">
+                            <a class="catalog-product-image" data-preview="@productoMasVendido.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@productoMasVendido.ProductoId" aria-label="Ver @productoMasVendido.Nombre">
                                 @if (!string.IsNullOrWhiteSpace(productoMasVendido.Imagen))
                                 {
                                     <img src="@productoMasVendido.Imagen" alt="@productoMasVendido.Nombre" loading="lazy" />
@@ -242,7 +244,7 @@
                     @foreach (var item in novedades)
                     {
                         <article class="catalog-card">
-                            <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" />@if (item.Exclusivo) { <span class="featured-badge">Exclusivo</span> }</a>
+                            <a class="catalog-product-image" data-preview="@item.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" />@if (item.Exclusivo) { <span class="featured-badge">Exclusivo</span> }</a>
                             <div class="catalog-card-details"><p class="catalog-brand">@item.Marca</p><h3>@item.Nombre</h3><p class="catalog-price">₡@item.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">Ver prenda</a></div>
                         </article>
                     }
@@ -256,7 +258,7 @@
                 <div class="catalog-grid bestsellers-grid">
                     @foreach (var item in recientes)
                     {
-                        <article class="catalog-card"><a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" /></a><div class="catalog-card-details"><p class="catalog-brand">@item.Marca</p><h3>@item.Nombre</h3><p class="catalog-price">₡@item.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">Ver prenda</a></div></article>
+                        <article class="catalog-card"><a class="catalog-product-image" data-preview="@item.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" /></a><div class="catalog-card-details"><p class="catalog-brand">@item.Marca</p><h3>@item.Nombre</h3><p class="catalog-price">₡@item.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">Ver prenda</a></div></article>
                     }
                 </div>
             </section>
@@ -268,7 +270,7 @@
                 <div class="catalog-grid bestsellers-grid">
                     @foreach (var item in ultimas)
                     {
-                        <article class="catalog-card"><a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" /><span class="sold-out-badge">Solo @item.Stock</span></a><div class="catalog-card-details"><p class="catalog-brand">@item.Marca</p><h3>@item.Nombre</h3><p class="catalog-price">₡@item.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">Ver prenda</a></div></article>
+                        <article class="catalog-card"><a class="catalog-product-image" data-preview="@item.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" /><span class="sold-out-badge">Solo @item.Stock</span></a><div class="catalog-card-details"><p class="catalog-brand">@item.Marca</p><h3>@item.Nombre</h3><p class="catalog-price">₡@item.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">Ver prenda</a></div></article>
                     }
                 </div>
             </section>
@@ -294,7 +296,7 @@
                     @foreach (var p in coleccion)
                     {
                         <article class="catalog-card">
-                            <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId" aria-label="Ver @p.Nombre">
+                            <a class="catalog-product-image" data-preview="@p.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId" aria-label="Ver @p.Nombre">
                                 @if (!string.IsNullOrWhiteSpace(p.Imagen))
                                 {
                                     <img src="@p.Imagen" alt="@p.Nombre" loading="lazy" />
@@ -380,6 +382,10 @@
         </nav>
     }
     <partial name="_StorefrontFooter" />
+    <dialog id="quick-look" aria-label="Vista rápida">
+        <form method="dialog"><button aria-label="Cerrar vista rápida" autofocus>×</button></form>
+        <div class="qr-body" aria-live="polite"></div>
+    </dialog>
     <div id="smart-suggestions" class="smart-suggestions" hidden></div>
     <script src="/js/catalog-extras.js?v=20261213" defer></script>
     <script src="/js/visitor-heartbeat.js" defer></script>

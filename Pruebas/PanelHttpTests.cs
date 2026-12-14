@@ -73,6 +73,12 @@ public sealed partial class ReservasTests
                 Assert.True(respuesta.IsSuccessStatusCode, $"{url}: {respuesta.StatusCode}");
             }
             var anterior = await cliente.GetStringAsync("/Compra/Producto/1");
+            var rapida = await cliente.GetStringAsync("/Compra/VistaRapida/1");
+            Assert.Contains("name=\"varianteId\"", rapida);
+            Assert.Contains("__RequestVerificationToken", rapida);
+            Assert.DoesNotContain("<html", rapida);
+            using var inexistente = await cliente.GetAsync("/Compra/VistaRapida/2147483647");
+            Assert.Equal(HttpStatusCode.NotFound,inexistente.StatusCode);
             Assert.Contains("id=\"guia-modal\"", anterior);
             Assert.Contains($"rel=\"canonical\" href=\"{producto}\"", anterior);
             Assert.Contains("\"@type\":\"Product\"", await cliente.GetStringAsync(producto));

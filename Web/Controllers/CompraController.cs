@@ -18,6 +18,21 @@ public sealed class CompraController(
 {
     private const int CantidadMaximaPorVariante = 20;
 
+    [HttpGet, ResponseCache(NoStore=true, Location=ResponseCacheLocation.None)]
+    public async Task<IActionResult> VistaRapida(int id)
+    {
+        if (id <= 0) return NotFound();
+        var variantes = (await compra.ListarVariantesProductoAsync(id)).ToList();
+        if (variantes.Count == 0) return NotFound();
+        var fotos = (await compra.ListarImagenesProductoAsync(id)).ToList();
+        if (fotos.Count == 0 && !string.IsNullOrWhiteSpace(variantes[0].Imagen))
+            fotos.Add(variantes[0].Imagen!);
+        return PartialView("_VistaRapida", new ProductoCompraViewModel
+        {
+            Producto = variantes[0], Imagenes = fotos, Variantes = variantes
+        });
+    }
+
     [HttpGet]
     public async Task<IActionResult> Producto(int id)
     {

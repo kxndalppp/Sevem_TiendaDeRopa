@@ -350,3 +350,7 @@ En /Rentabilidad/Informe el porcentaje pagado usa todos los pedidos web creados 
 ### Ficha de producto
 
 La guía reúne las medidas reales y la guía configurada cuando existen. Incluye instrucciones para comparar el calce y funciona como sección desplegable sin JavaScript. Con varias variantes se pueden filtrar talla y color. Las recomendaciones requieren stock y priorizan categoría, marca y cercanía de precio.
+
+### Vista rápida del catálogo
+
+El botón de cada tarjeta consulta /Compra/VistaRapida/{id} al abrirse. Solo se muestran productos activos y publicados. La selección de talla y color es obligatoria para agregar una unidad. El servidor vuelve a validar disponibilidad al enviar el formulario. Cerrar el diálogo conserva la búsqueda y la posición. Si falla la consulta, queda un enlace a la ficha completa.
