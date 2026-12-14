@@ -1,10 +1,17 @@
-<div class="intro" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></div>
+@* Intro de la portada: bandera de Costa Rica -> franja que se expande -> logos 3D -> menú. Lógica en wwwroot/js/intro.js *@
 <script>
-(() => {
-    const root = document.documentElement, intro = document.querySelector('.intro');
-    const end = () => root.classList.remove('intro-on');
-    root.classList.add('intro-on');
-    intro.addEventListener('click', end);
-    setTimeout(end, 2600);
-})();
+    (function () {
+        var d = document.documentElement, q = location.search, visto = false;
+        try { visto = sessionStorage.getItem('sevem-intro') === '1'; } catch (e) { }
+        d.classList.add('logos-wait');
+        if (!visto || /[?&]intro/.test(q)) d.classList.add('intro-on', 'menu-wait');
+        // Seguro: pase lo que pase, la página nunca queda bloqueada.
+        setTimeout(function () { d.classList.remove('intro-on', 'menu-wait', 'logos-wait'); }, 12000);
+    })();
 </script>
+<div class="intro" id="intro" aria-hidden="true">
+    <div class="flag"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="wave"><b></b><b></b></div>
+</div>
+<button class="intro-skip" id="intro-skip" type="button">Saltar</button>
+<script src="~/js/intro.js" asp-append-version="true" defer></script>

@@ -46,10 +46,16 @@
     <script src="/js/storefront.js" defer></script>
 </head>
 <body>
-    <partial name="_StorefrontNav" />
-    @if (marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && categoriaActual is null && !soloAgotados && paginaActual == 1 && marcas.Count >= 2)
+    @{
+        var esPortada = marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && categoriaActual is null && !soloAgotados && paginaActual == 1 && marcas.Count >= 2;
+    }
+    @if (esPortada)
     {
         <partial name="_Intro" />
+    }
+    <partial name="_StorefrontNav" />
+    @if (esPortada)
+    {
         <partial name="_HomeHero" model="marcas" />
     }
     else
