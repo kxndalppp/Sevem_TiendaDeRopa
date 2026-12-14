@@ -73,6 +73,11 @@ public sealed partial class ReservasTests
                 Assert.True(respuesta.IsSuccessStatusCode, $"{url}: {respuesta.StatusCode}");
             }
             var anterior = await cliente.GetStringAsync("/Compra/Producto/1");
+            var filtrado = await cliente.GetStringAsync("/?talla=M&color=Azul&orden=precio-menor");
+            Assert.Contains("browse-chips",filtrado);
+            Assert.Contains("color=Azul&amp;orden=precio-menor#catalogo",filtrado);
+            Assert.DoesNotContain("bestsellers-section",filtrado);
+            Assert.Single(Regex.Matches(filtrado,"id=\"smart-suggestions\"").Cast<Match>());
             var rapida = await cliente.GetStringAsync("/Compra/VistaRapida/1");
             Assert.Contains("name=\"varianteId\"", rapida);
             Assert.Contains("__RequestVerificationToken", rapida);
@@ -300,6 +305,24 @@ public sealed partial class ReservasTests
                 { BaseAddress=cliente.BaseAddress };
             anteriorAlAlta.DefaultRequestHeaders.Add("Cookie",sesionAnterior);
             Assert.Equal(HttpStatusCode.Forbidden,(await anteriorAlAlta.GetAsync("/Admin/Panel")).StatusCode);
+            await db.ExecuteAsync("""
+                DECLARE @i int=1;
+                WHILE @i<=25
+                BEGIN
+                    INSERT dbo.Productos(MarcaId,CategoriaId,Nombre,Precio,Publicado)
+                    SELECT 1,CategoriaId,CONCAT('SerieFiltro ',@i),5000+@i,1 FROM dbo.Productos WHERE ProductoId=1;
+                    INSERT dbo.Variantes(ProductoId,Talla,Color,Stock) VALUES(SCOPE_IDENTITY(),'M','Azul',1);
+                    SET @i+=1;
+                END
+                """);
+            var primera = await cliente.GetStringAsync("/?q=SerieFiltro&talla=M&color=Azul&orden=precio-menor");
+            var enlace = WebUtility.HtmlDecode(Regex.Match(primera, "href=\"([^\"]+)\"[^>]*>Siguiente</a>").Groups[1].Value);
+            Assert.Contains("pagina=2",enlace);
+            Assert.Contains("talla=M",enlace);
+            Assert.Contains("color=Azul",enlace);
+            Assert.Contains("orden=precio-menor",enlace);
+            Assert.EndsWith("#catalogo",enlace);
+            Assert.Contains("SerieFiltro 25",await cliente.GetStringAsync(enlace));
             Assert.Equal(HttpStatusCode.Redirect,(await cliente.GetAsync("/Admin/Panel")).StatusCode);
             var ingreso = new Dictionary<string,string> { ["Correo"]=correo, ["Password"]=clave };
             await Enviar("/Admin/Login","/Admin/Login",ingreso,HttpStatusCode.Unauthorized);

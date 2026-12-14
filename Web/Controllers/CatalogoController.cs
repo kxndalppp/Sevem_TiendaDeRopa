@@ -50,7 +50,10 @@ public class CatalogoController(ICatalogoBL catalogo, ICuentaClienteBL cuentas, 
             ViewData["Paginas"] = totalPaginas;
             ViewData["TotalProductos"] = paginaCatalogo.Total;
             var productos = paginaCatalogo.Productos.ToList();
-            if (marca is null && categoria is null && !soloAgotados && busqueda is null && pagina == 1)
+            if (marca is null && categoria is null && !soloAgotados && busqueda is null && pagina == 1
+                && ordenValidado == "recientes" && string.IsNullOrWhiteSpace(talla) && string.IsNullOrWhiteSpace(color)
+                && !disponible && precioMin is null && precioMax is null && !exclusivo
+                && tipoProducto is null && estadoPrenda is null && marcaOriginal is null && epocaEstilo is null)
             {
                 var masVendidos = (await catalogo.ListarMasVendidos(8)).ToList();
                 if (masVendidos.Count == 0)

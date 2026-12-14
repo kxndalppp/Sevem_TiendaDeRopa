@@ -354,3 +354,7 @@ La guía reúne las medidas reales y la guía configurada cuando existen. Incluy
 ### Vista rápida del catálogo
 
 El botón de cada tarjeta consulta /Compra/VistaRapida/{id} al abrirse. Solo se muestran productos activos y publicados. La selección de talla y color es obligatoria para agregar una unidad. El servidor vuelve a validar disponibilidad al enviar el formulario. Cerrar el diálogo conserva la búsqueda y la posición. Si falla la consulta, queda un enlace a la ficha completa.
+
+### Navegación del catálogo
+
+La búsqueda y el orden se mantienen visibles. Más filtros permite seleccionar marca, talla, color, precios y otras características. Cada etiqueta quita un filtro y vuelve a la primera página conservando el resto. Las búsquedas y los listados ordenados muestran los resultados en el orden de la consulta, sin intercalar colecciones de portada.

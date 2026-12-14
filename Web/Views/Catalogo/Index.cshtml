@@ -46,10 +46,29 @@
     <script src="/js/storefront.js" defer></script>
     <link rel="stylesheet" href="~/css/vista-rapida.css" asp-append-version="true" />
     <script src="~/js/vista-rapida.js" asp-append-version="true" defer></script>
+    <link rel='stylesheet' href='~/css/catalogo.css' asp-append-version='true' />
 </head>
 <body>
     @{
-        var esPortada = marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && categoriaActual is null && !soloAgotados && paginaActual == 1 && marcas.Count >= 2;
+    var filtros = new Dictionary<string,(string? Valor,string Texto)>
+    {
+        ["q"]=(busquedaActual,$"Buscar · {busquedaActual}"),
+        ["marca"]=(marcaActual?.ToString(),marcas.FirstOrDefault(m=>m.Id==marcaActual)?.Nombre ?? "Marca"),
+        ["categoria"]=(categoriaActual,$"Categoría · {categoriaActual}"),
+        ["talla"]=(tallaActual,$"Talla · {tallaActual}"),
+        ["color"]=(colorActual,$"Color · {colorActual}"),
+        ["disponible"]=(disponibleActual ? "true":null,"Disponibles"),
+        ["soloAgotados"]=(soloAgotados ? "true":null,"Agotados"),
+        ["exclusivo"]=(exclusivoActual ? "true":null,"Exclusivos"),
+        ["tipoProducto"]=(tipoProductoActual,tipoProductoActual=="MarcaPropia" ? "Marca propia":"Segunda mano"),
+        ["estadoPrenda"]=(estadoPrendaActual,estadoPrendaActual ?? ""),
+        ["marcaOriginal"]=(marcaOriginalActual,$"Etiqueta · {marcaOriginalActual}"),
+        ["epocaEstilo"]=(epocaEstiloActual,$"Estilo · {epocaEstiloActual}"),
+        ["precioMin"]=(precioMinActual?.ToString(System.Globalization.CultureInfo.InvariantCulture),$"Desde ₡{precioMinActual:N0}"),
+        ["precioMax"]=(precioMaxActual?.ToString(System.Globalization.CultureInfo.InvariantCulture),$"Hasta ₡{precioMaxActual:N0}")
+    }.Where(x=>!string.IsNullOrWhiteSpace(x.Value.Valor)).ToDictionary();
+    var inicio = filtros.Count==0 && paginaActual==1 && ordenActual=="recientes";
+    var esPortada = inicio && marcas.Count>=2;
     }
     @if (esPortada)
     {
@@ -83,7 +102,7 @@
         </nav>
     </header>
     }
-    @if (marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && bannersInicio.Count > 0)
+    @if (inicio && bannersInicio.Count > 0)
     {
         <section class="store-banners" aria-label="Promociones">
             @foreach (var banner in bannersInicio)
@@ -93,7 +112,7 @@
             }
         </section>
     }
-    @if (marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && seleccionesInicio.Count > 0)
+    @if (inicio && seleccionesInicio.Count > 0)
     {
         <section class="home-selections" aria-label="Selección de la tienda">
             <h2>Elegidos para vos</h2>
@@ -118,7 +137,7 @@
             }
         </section>
     }
-    @if (marcaActual is null && string.IsNullOrWhiteSpace(busquedaActual) && ViewData["Error"] is null && marcas.Count > 0)
+    @if (inicio && ViewData["Error"] is null && marcas.Count > 0)
     {
         <section class="brand-landing" aria-label="Explorá nuestras marcas">
             <p class="brand-landing-kicker">Marcas de la tienda</p>
@@ -140,18 +159,30 @@
         </section>
     }
     <section id="catalogo" class="catalog-tools" aria-label="Buscar y ordenar productos">
-        <form asp-action="Index" method="get" class="catalog-search-form">
-            @if (marcaActual.HasValue) { <input type="hidden" name="marca" value="@marcaActual.Value" /> }
-            <label for="catalog-search">Buscar prendas</label>
-            <div class="catalog-search-controls">
+        <form asp-action="Index" method="get" asp-fragment="catalogo" class="catalog-search-form">
+@if (categoriaActual is not null) { <input type="hidden" name="categoria" value="@categoriaActual" /> }
+            @if (soloAgotados) { <input type="hidden" name="soloAgotados" value="true" /> }
+            <label class="visually-hidden" for="catalog-search">Buscar prendas</label>
+            <div class="browse-tools"><div class="browse-search">
                 <input id="catalog-search" type="search" name="q" value="@busquedaActual" placeholder="Nombre o marca" maxlength="100" />
-                <label class="sort-label" for="catalog-sort">Ordenar</label>
+                <div id="smart-suggestions" class="smart-suggestions" hidden></div>
+                </div>
+                <label class="visually-hidden" for="catalog-sort">Ordenar</label>
                 <select id="catalog-sort" name="orden">
                     <option value="recientes" selected="@(ordenActual == "recientes")">Más recientes</option>
                     <option value="novedades" selected="@(ordenActual == "novedades")">Novedades</option>
                     <option value="precio-menor" selected="@(ordenActual == "precio-menor")">Precio: menor a mayor</option>
                     <option value="precio-mayor" selected="@(ordenActual == "precio-mayor")">Precio: mayor a menor</option>
                 </select>
+                <button type="submit">Aplicar</button>
+            </div>
+            <details class="browse-options">
+                <summary>Más filtros</summary>
+                <div class="browse-fields">
+                    <label>Marca<select name="marca">
+                        <option value="">Todas las marcas</option>
+                        @foreach (var m in marcas) { <option value="@m.Id" selected="@(m.Id==marcaActual)">@m.Nombre</option> }
+                    </select></label>
                 <input type="search" name="talla" value="@tallaActual" placeholder="Talla (ej. M)" maxlength="10" aria-label="Filtrar por talla" />
                 <input type="search" name="color" value="@colorActual" placeholder="Color" maxlength="30" aria-label="Filtrar por color" />
                 <select name="tipoProducto" aria-label="Tipo de producto">
@@ -164,20 +195,33 @@
                 </select>
                 <input type="search" name="marcaOriginal" value="@marcaOriginalActual" placeholder="Marca original" maxlength="80" aria-label="Marca de la etiqueta original" />
                 <input type="search" name="epocaEstilo" value="@epocaEstiloActual" placeholder="Década o estilo" maxlength="60" aria-label="Filtrar por década o estilo" />
-                <input type="number" name="precioMin" value="@(precioMinActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio mínimo" min="0" step="1000" aria-label="Precio mínimo" />
-                <input type="number" name="precioMax" value="@(precioMaxActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio máximo" min="0" step="1000" aria-label="Precio máximo" />
-                <label class="catalog-check"><input type="checkbox" name="disponible" value="true" checked="@disponibleActual" /> Disponible</label>
+                <input type="number" name="precioMin" value="@(precioMinActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio mínimo" min="0" step="0.01" aria-label="Precio mínimo" />
+                <input type="number" name="precioMax" value="@(precioMaxActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio máximo" min="0" step="0.01" aria-label="Precio máximo" />
+                @if (!soloAgotados) { <label class="catalog-check"><input type="checkbox" name="disponible" value="true" checked="@disponibleActual" /> Disponible</label> }
                 <label class="catalog-check"><input type="checkbox" name="exclusivo" value="true" checked="@exclusivoActual" /> Exclusivos</label>
-                <button type="submit">Aplicar</button>
+                <button type="submit">Aplicar filtros</button>
             </div>
+            </details>
         </form>
+        @if (filtros.Count>0)
+        {
+            <nav class="browse-chips" aria-label="Filtros aplicados">
+            @foreach (var filtro in filtros)
+            {
+                var resto = filtros.Where(x=>x.Key!=filtro.Key).ToDictionary(x=>x.Key,x=>x.Value.Valor!);
+                resto["orden"]=ordenActual;
+                <a asp-action="Index" asp-all-route-data="resto" asp-fragment="catalogo" aria-label="Quitar @filtro.Value.Texto">@filtro.Value.Texto <span aria-hidden="true">×</span></a>
+            }
+            <a asp-action="Index" asp-fragment="catalogo">Limpiar todo</a>
+            </nav>
+        }
         @if (!string.IsNullOrWhiteSpace(busquedaActual))
         {
-            <p class="catalog-result-count">@totalProductos resultado(s) para “@busquedaActual”</p>
+            <p class="catalog-result-count">@totalProductos @(totalProductos==1 ? "resultado":"resultados") para “@busquedaActual”</p>
         }
         else
         {
-            <p class="catalog-result-count">@totalProductos prenda(s)</p>
+            <p class="catalog-result-count">@totalProductos @(totalProductos==1 ? "prenda":"prendas")</p>
         }
     </section>
     @if (ViewData["Error"] is string error)
@@ -276,15 +320,15 @@
             </section>
         }
         var colecciones = productos
-            .GroupBy(producto => producto.Marca)
+            .GroupBy(producto => inicio ? producto.Marca : "Resultados")
             .OrderBy(grupo => grupo.Key == "Sevem" ? 0 : grupo.Key == "rag3sh!t" ? 1 : 2);
         @foreach (var coleccion in colecciones)
         {
             var marcaId = coleccion.Key == "Sevem" ? 1 : coleccion.Key == "rag3sh!t" ? 2 : (int?)null;
-            <section class="brand-collection">
+            <section class="brand-collection browse-list">
                 <header class="brand-collection-header">
                     <div>
-                        <p class="catalog-brand">Colección</p>
+                        <p class="catalog-brand">@(inicio ? "Colección" : $"Página {paginaActual} de {paginas}")</p>
                         <h2>@coleccion.Key</h2>
                     </div>
                     @if (marcaId.HasValue)
@@ -305,12 +349,12 @@
                                 {
                                     <span class="image-placeholder">@p.Marca</span>
                                 }
-                                @if (p.PublicadoEnUtc is DateTime publicado && DateTime.UtcNow - DateTime.SpecifyKind(publicado, DateTimeKind.Utc) is var antiguedad && antiguedad >= TimeSpan.Zero && antiguedad <= TimeSpan.FromDays(14)) { <span class="product-badge badge-new">NEW</span> }
+                                @if (p.PublicadoEnUtc is DateTime publicado && DateTime.UtcNow - DateTime.SpecifyKind(publicado, DateTimeKind.Utc) is var antiguedad && antiguedad >= TimeSpan.Zero && antiguedad <= TimeSpan.FromDays(14)) { <span class="product-badge badge-new">Nuevo</span> }
                                 @if (p.TipoProducto == "SegundaMano") { <span class="product-badge badge-vintage">VINTAGE</span> }
-                                @if (p.Exclusivo) { <span class="product-badge badge-limited">LIMITED</span> }
-                                @if (p.EsPiezaUnica && p.Stock > 0) { <span class="product-badge badge-one-available">ONE AVAILABLE</span> }
+                                @if (p.Exclusivo) { <span class="product-badge badge-limited">Exclusivo</span> }
+                                @if (p.EsPiezaUnica && p.Stock > 0) { <span class="product-badge badge-one-available">Pieza única</span> }
                                 @if (p.Destacado && !p.Exclusivo) { <span class="featured-badge">Selección</span> }
-                                @if (p.Stock == 0) { <span class="sold-out-badge">SOLD OUT</span> }
+                                @if (p.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
                             </a>
                             <div class="catalog-card-details">
                                 <p class="catalog-brand">@p.Marca</p>
@@ -372,12 +416,12 @@
         <nav class="catalog-pagination" aria-label="Paginación del catálogo">
             @if (paginaActual > 1)
             {
-                <a asp-action="Index" asp-route-marca="@marcaActual" asp-route-q="@busquedaActual" asp-route-orden="@ordenActual" asp-route-talla="@tallaActual" asp-route-color="@colorActual" asp-route-disponible="@disponibleActual" asp-route-precioMin="@precioMinActual" asp-route-precioMax="@precioMaxActual" asp-route-exclusivo="@exclusivoActual" asp-route-categoria="@categoriaActual" asp-route-soloAgotados="@soloAgotados" asp-route-tipoProducto="@tipoProductoActual" asp-route-estadoPrenda="@estadoPrendaActual" asp-route-marcaOriginal="@marcaOriginalActual" asp-route-epocaEstilo="@epocaEstiloActual" asp-route-pagina="@(paginaActual - 1)">Anterior</a>
+                <a asp-action="Index" asp-route-marca="@marcaActual" asp-route-q="@busquedaActual" asp-route-orden="@ordenActual" asp-route-talla="@tallaActual" asp-route-color="@colorActual" asp-route-disponible="@disponibleActual" asp-route-precioMin="@precioMinActual" asp-route-precioMax="@precioMaxActual" asp-route-exclusivo="@exclusivoActual" asp-route-categoria="@categoriaActual" asp-route-soloAgotados="@soloAgotados" asp-route-tipoProducto="@tipoProductoActual" asp-route-estadoPrenda="@estadoPrendaActual" asp-route-marcaOriginal="@marcaOriginalActual" asp-route-epocaEstilo="@epocaEstiloActual" asp-fragment="catalogo" asp-route-pagina="@(paginaActual - 1)">Anterior</a>
             }
             <span>Página @paginaActual de @paginas</span>
             @if (paginaActual < paginas)
             {
-                <a asp-action="Index" asp-route-marca="@marcaActual" asp-route-q="@busquedaActual" asp-route-orden="@ordenActual" asp-route-talla="@tallaActual" asp-route-color="@colorActual" asp-route-disponible="@disponibleActual" asp-route-precioMin="@precioMinActual" asp-route-precioMax="@precioMaxActual" asp-route-exclusivo="@exclusivoActual" asp-route-categoria="@categoriaActual" asp-route-soloAgotados="@soloAgotados" asp-route-tipoProducto="@tipoProductoActual" asp-route-estadoPrenda="@estadoPrendaActual" asp-route-marcaOriginal="@marcaOriginalActual" asp-route-epocaEstilo="@epocaEstiloActual" asp-route-pagina="@(paginaActual + 1)">Siguiente</a>
+                <a asp-action="Index" asp-route-marca="@marcaActual" asp-route-q="@busquedaActual" asp-route-orden="@ordenActual" asp-route-talla="@tallaActual" asp-route-color="@colorActual" asp-route-disponible="@disponibleActual" asp-route-precioMin="@precioMinActual" asp-route-precioMax="@precioMaxActual" asp-route-exclusivo="@exclusivoActual" asp-route-categoria="@categoriaActual" asp-route-soloAgotados="@soloAgotados" asp-route-tipoProducto="@tipoProductoActual" asp-route-estadoPrenda="@estadoPrendaActual" asp-route-marcaOriginal="@marcaOriginalActual" asp-route-epocaEstilo="@epocaEstiloActual" asp-fragment="catalogo" asp-route-pagina="@(paginaActual + 1)">Siguiente</a>
             }
         </nav>
     }
@@ -386,8 +430,8 @@
         <form method="dialog"><button aria-label="Cerrar vista rápida" autofocus>×</button></form>
         <div class="qr-body" aria-live="polite"></div>
     </dialog>
-    <div id="smart-suggestions" class="smart-suggestions" hidden></div>
-    <script src="/js/catalog-extras.js?v=20261213" defer></script>
+    <script src="~/js/catalog-extras.js" asp-append-version="true" defer></script>
+
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>
