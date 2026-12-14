@@ -6,6 +6,8 @@ using ClosedXML.Excel;
 using Microsoft.Data.SqlClient;
 using Xunit;
 using Dapper;
+using OtpNet;
+using System.Text.Json;
 
 public sealed partial class ReservasTests
 {
@@ -40,7 +42,8 @@ public sealed partial class ReservasTests
         {
             proceso.BeginOutputReadLine();
             proceso.BeginErrorReadLine();
-            using var cliente = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
+            var cookies = new CookieContainer();
+            using var cliente = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, CookieContainer = cookies })
             {
                 BaseAddress = await direccion.Task.WaitAsync(TimeSpan.FromSeconds(25))
             };
@@ -174,6 +177,52 @@ public sealed partial class ReservasTests
             Assert.Equal(HttpStatusCode.OK,(await cliente.GetAsync(pos)).StatusCode);
             await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Denegados='Venta'");
             Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync(pos)).StatusCode);
+            cliente.DefaultRequestHeaders.Remove("RequestVerificationToken");
+            await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Perfil='Administrador',Denegados='' WHERE UsuarioId<>@empleado",new { empleado });
+            async Task<JsonDocument> Seguridad(string ruta, string? codigo = null)
+            {
+                var campos = new Dictionary<string,string> { ["password"]=clave,
+                    ["__RequestVerificationToken"]=await Token("/Admin/Panel") };
+                if (codigo is not null) campos["codigo"]=codigo;
+                using var respuesta = await cliente.PostAsync(ruta,new FormUrlEncodedContent(campos));
+                respuesta.EnsureSuccessStatusCode();
+                Assert.True(respuesta.Headers.CacheControl?.NoStore);
+                return JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+            }
+            using var alta = await Seguridad("/Seguridad/Iniciar");
+            var sesionAnterior = cookies.GetCookieHeader(cliente.BaseAddress);
+            var secreto = alta.RootElement.GetProperty("clave").GetString()!;
+            var totp = new Totp(Base32Encoding.ToBytes(secreto));
+            Assert.Contains("\"activo\":false",await cliente.GetStringAsync("/Seguridad/Estado"));
+            using var confirmacion = await Seguridad("/Seguridad/Confirmar",totp.ComputeTotp());
+            var codigos = confirmacion.RootElement.GetProperty("codigosRecuperacion");
+            Assert.Equal(10,codigos.GetArrayLength());
+            using var anteriorAlAlta = new HttpClient(new HttpClientHandler { AllowAutoRedirect=false, UseCookies=false, UseProxy=false })
+                { BaseAddress=cliente.BaseAddress };
+            anteriorAlAlta.DefaultRequestHeaders.Add("Cookie",sesionAnterior);
+            Assert.Equal(HttpStatusCode.Forbidden,(await anteriorAlAlta.GetAsync("/Admin/Panel")).StatusCode);
+            Assert.Equal(HttpStatusCode.Redirect,(await cliente.GetAsync("/Admin/Panel")).StatusCode);
+            var ingreso = new Dictionary<string,string> { ["Correo"]=correo, ["Password"]=clave };
+            await Enviar("/Admin/Login","/Admin/Login",ingreso,HttpStatusCode.Unauthorized);
+            Assert.Equal(HttpStatusCode.Redirect,(await cliente.GetAsync("/Admin/Panel")).StatusCode);
+            ingreso["Codigo"]=totp.ComputeTotp(DateTime.UtcNow.AddSeconds(30));
+            await Enviar("/Admin/Login","/Admin/Login",ingreso,HttpStatusCode.Redirect);
+            Assert.Contains("\"activo\":true",await cliente.GetStringAsync("/Seguridad/Estado"));
+            await Enviar("/Admin/CerrarSesion","/Admin/Panel",new(),HttpStatusCode.Redirect);
+            await Enviar("/Admin/Login","/Admin/Login",ingreso,HttpStatusCode.Unauthorized);
+            ingreso["Codigo"]=codigos[0].GetString()!;
+            await Enviar("/Admin/Login","/Admin/Login",ingreso,HttpStatusCode.Redirect);
+            Assert.Contains("\"codigosRestantes\":9",await cliente.GetStringAsync("/Seguridad/Estado"));
+            await Enviar("/Seguridad/Desactivar","/Admin/Panel",new()
+            {
+                ["password"]=clave, ["codigo"]=codigos[0].GetString()!
+            },HttpStatusCode.Unauthorized);
+            await Enviar("/Seguridad/Desactivar","/Admin/Panel",new()
+            {
+                ["password"]=clave, ["codigo"]=codigos[1].GetString()!
+            },HttpStatusCode.NoContent);
+            Assert.Equal(0,await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.RecuperacionPanel"));
+            Assert.Equal(HttpStatusCode.Forbidden,(await anteriorAlAlta.GetAsync("/Admin/Panel")).StatusCode);
         }
         finally
         {

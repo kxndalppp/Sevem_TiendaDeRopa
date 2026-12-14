@@ -1,6 +1,10 @@
 namespace Abstracciones;
 
-public sealed record PerfilPanel(int UsuarioId, string Perfil, string Concedidos, string Denegados);
+public sealed record PerfilPanel(int UsuarioId, string Perfil, string Concedidos, string Denegados)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Guid? VersionAcceso { get; set; }
+}
 
 public interface IAccesosPanelDA
 {

@@ -16,6 +16,7 @@ public sealed class AccesosPanel(IAccesosPanelDA datos)
     public static bool Permite(PerfilPanel? perfil, string? permiso)
     {
         if (perfil is null || permiso is null) return false;
+        if (permiso == "SeguridadPersonal") return perfil.Perfil == "Propietario" || Roles.ContainsKey(perfil.Perfil);
         if (permiso == "Accesos") return perfil.Perfil == "Propietario";
         if (!Roles["Administrador"].Contains(permiso)) return false;
         if (perfil.Perfil == "Propietario") return true;

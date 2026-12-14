@@ -29,6 +29,7 @@ public sealed class PermisosPanel(RequestDelegate siguiente)
             or "GuardarPaginaInformativa" or "GuardarMarca" or "EnviarAvisosLanzamiento") => "Contenido",
         ("Promociones","Index" or "Crear" or "Actualizar" or "CambiarEstado") => "Promociones",
         ("Accesos","Index" or "Asignar") => "Accesos",
+        ("Seguridad","Estado" or "Iniciar" or "Confirmar" or "Desactivar") => "SeguridadPersonal",
         _ => null
     };
 
@@ -43,7 +44,8 @@ public sealed class PermisosPanel(RequestDelegate siguiente)
         }
         var perfil = int.TryParse(contexto.User.FindFirstValue(ClaimTypes.NameIdentifier),out var id)
             ? await accesos.BuscarAsync(id) : null;
-        if (!AccesosPanel.Permite(perfil, Requerido(accion.ControllerName,accion.ActionName)))
+        if (perfil is null || perfil.VersionAcceso?.ToString("N") != contexto.User.FindFirstValue(DobleFactor.VersionClaim)
+            || !AccesosPanel.Permite(perfil, Requerido(accion.ControllerName,accion.ActionName)))
         {
             contexto.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;

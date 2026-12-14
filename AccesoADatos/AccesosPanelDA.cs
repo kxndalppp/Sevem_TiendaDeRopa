@@ -15,7 +15,13 @@ public sealed class AccesosPanelDA(string conexion) : IAccesosPanelDA
     public async Task<PerfilPanel?> BuscarAsync(int id)
     {
         using var db = new SqlConnection(conexion);
-        return await db.QuerySingleOrDefaultAsync<PerfilPanel>(Consulta+" AND p.UsuarioId=@id", new { id });
+        var fila = await db.QuerySingleOrDefaultAsync<(int Id,string Perfil,string Concedidos,string Denegados,Guid? Version)>("""
+            SELECT p.UsuarioId,p.Perfil,p.Concedidos,p.Denegados,p.VersionAcceso
+            FROM dbo.PerfilesPanel p JOIN dbo.Usuarios u ON u.UsuarioId=p.UsuarioId
+            WHERE u.Rol='Admin' AND u.Suspendida=0 AND p.UsuarioId=@id
+            """, new { id });
+        return fila.Id == 0 ? null : new PerfilPanel(fila.Id,fila.Perfil,fila.Concedidos,fila.Denegados)
+            { VersionAcceso = fila.Version };
     }
 
     public async Task<IEnumerable<PerfilPanel>> ListarAsync()

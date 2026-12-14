@@ -3,4 +3,7 @@
     <ProjectReference Include="../Abstracciones/Abstracciones.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Otp.NET" Version="1.4.0" />
+  </ItemGroup>
 </Project>

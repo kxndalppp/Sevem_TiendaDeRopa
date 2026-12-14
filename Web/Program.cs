@@ -68,6 +68,8 @@ builder.Services.AddScoped<IAbastecimientoBL, AbastecimientoBL>();
 builder.Services.AddScoped<IAuditoriaDA>(_ => new AuditoriaDA(conexion));
 builder.Services.AddScoped<IAccesosPanelDA>(_ => new AccesosPanelDA(conexion));
 builder.Services.AddScoped<AccesosPanel>();
+builder.Services.AddScoped<IFactorPanelDA>(_ => new FactorPanelDA(conexion));
+builder.Services.AddScoped<DobleFactor>();
 builder.Services.AddScoped<IContenidoTiendaDA>(_ => new ContenidoTiendaDA(conexion));
 builder.Services.AddScoped<IContenidoTiendaBL, ContenidoTiendaBL>();
 builder.Services.AddSingleton<ActiveStorefrontTracker>();
@@ -99,6 +101,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("factor-panel", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit=8, Window=TimeSpan.FromMinutes(1) }));
     options.AddPolicy("admin-login", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions

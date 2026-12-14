@@ -17,6 +17,7 @@ namespace Web.Areas.Admin.Controllers;
 [Authorize(Roles = "Admin")]
 public class AdminController(
     AccesosPanel accesos,
+    DobleFactor factor,
     ExportadorReportes exportador,
     IAutenticacionAdminBL autenticacion,
     ICompraBL compra,
@@ -79,9 +80,10 @@ public class AdminController(
 
     [AllowAnonymous]
     [EnableRateLimiting("admin-login")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(LoginAdminViewModel modelo)
+    public async Task<IActionResult> Login([FromForm] LoginAdminViewModel modelo)
     {
         if (!await autenticacion.TieneAdministradorAsync())
             return RedirectToAction(nameof(Configurar));
@@ -96,13 +98,19 @@ public class AdminController(
             return View(modelo);
         }
 
-        var claims = new[]
+        var estado = await factor.EstadoAsync(cuenta.UsuarioId);
+        if (estado is null) return Unauthorized();
+        if (estado.SecretoProtegido is not null && !await factor.VerificarAsync(cuenta.UsuarioId, estado, modelo.Codigo))
+            return Unauthorized(new { requiereSegundoFactor = true });
+
+        var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, cuenta.UsuarioId.ToString()),
             new Claim(ClaimTypes.Name, cuenta.Nombre),
             new Claim(ClaimTypes.Email, cuenta.Correo),
             new Claim(ClaimTypes.Role, "Admin")
         };
+        if (estado.VersionAcceso is Guid version) claims.Add(new Claim(DobleFactor.VersionClaim,version.ToString("N")));
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,

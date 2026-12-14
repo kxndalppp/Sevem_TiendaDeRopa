@@ -13,4 +13,8 @@ public sealed class LoginAdminViewModel
     public string Password { get; set; } = "";
 
     public string? ReturnUrl { get; set; }
+
+    [Microsoft.AspNetCore.Mvc.FromForm]
+    [StringLength(40)]
+    public string? Codigo { get; set; }
 }

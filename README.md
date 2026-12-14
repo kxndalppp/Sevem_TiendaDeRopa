@@ -262,3 +262,17 @@ Aplicá la migración 30 antes de iniciar esta versión. El rol general Admin si
 Las cuentas administrativas anteriores conservan el perfil Administrador. En una instalación nueva sin personal, la configuración inicial local crea el primer Propietario. Si ya existen administradores, la designación inicial de propietario requiere una decisión expresa y una actualización de perfil por el responsable de la base. No existe una ruta pública para adjudicarse el perfil.
 
 Solo el propietario puede consultar `GET /Accesos` y enviar `POST /Accesos/Asignar` con token antifalsificación, usuarioId, perfil y listas opcionales concedidos y denegados. Cada asignación reemplaza las excepciones anteriores. No permite editar al propietario, asignar ese perfil ni delegar el control de accesos. Los permisos disponibles son Resumen, Clientes, Reportes, Resenas, Tarifas, Pedidos, Pagos, Envios, Inventario, Venta, Codigos, Caja, Contenido, Promociones, Rentabilidad, Compras y Auditoria. Al exportar clientes, inventario, productos o rentabilidad se exige Reportes y el permiso del módulo correspondiente.
+
+### Doble factor opcional para personal
+
+Aplicá la migración 31 antes de iniciar la versión nueva. No activa el doble factor en cuentas existentes. La integración es de backend. La vista de ingreso aún no solicita el código. Antes de activar una cuenta real, tené disponible un cliente compatible con estos formularios y conservá las claves de ASP.NET Core Data Protection fuera del repositorio. Si hay varias instancias, deben compartir las claves y la identidad de aplicación. Usá HTTPS en el alojamiento.
+
+Todas las operaciones de seguridad son personales. Los POST usan datos de formulario, la cookie de sesión y el token antifalsificación. No enviés códigos en la URL.
+
+1. `GET /Seguridad/Estado` informa si el segundo factor está activo y cuántos códigos de recuperación quedan.
+2. `POST /Seguridad/Iniciar` requiere password. Devuelve la clave y el URI otpauth para vincular la aplicación. El alta pendiente vence a los cinco minutos y se vincula a la cuenta y sesión actuales.
+3. `POST /Seguridad/Confirmar` requiere password y codigo de seis dígitos. Al confirmar, guardá los diez códigos de recuperación que se muestran una única vez. Se cierran las sesiones anteriores. Esperá al siguiente código antes de iniciar sesión.
+4. `POST /Admin/Login` recibe Correo, Password y, si está activo, Codigo. Acepta un código TOTP de seis dígitos o uno de recuperación. Cuando la contraseña es correcta y falta el código o no es válido, responde HTTP 401 con requiereSegundoFactor. No se emite una sesión nueva hasta validar ambos factores.
+5. `POST /Seguridad/Desactivar` requiere password y codigo vigente o de recuperación. Invalida las sesiones y elimina el secreto y los códigos restantes de esa cuenta.
+
+El secreto TOTP se protege con Data Protection. SQL conserva huellas SHA-256 de códigos aleatorios de recuperación de 128 bits. La copia de la base por sí sola no incluye el anillo de claves del alojamiento.
