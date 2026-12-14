@@ -63,6 +63,8 @@ builder.Services.AddScoped<IInventarioDA>(_ => new InventarioDA(conexion));
 builder.Services.AddScoped<IInventarioBL, InventarioBL>();
 builder.Services.AddScoped<IRentabilidadDA>(_ => new RentabilidadDA(conexion));
 builder.Services.AddScoped<IRentabilidadBL, RentabilidadBL>();
+builder.Services.AddScoped<IAbastecimientoDA>(_ => new AbastecimientoDA(conexion));
+builder.Services.AddScoped<IAbastecimientoBL, AbastecimientoBL>();
 builder.Services.AddScoped<IContenidoTiendaDA>(_ => new ContenidoTiendaDA(conexion));
 builder.Services.AddScoped<IContenidoTiendaBL, ContenidoTiendaBL>();
 builder.Services.AddSingleton<ActiveStorefrontTracker>();

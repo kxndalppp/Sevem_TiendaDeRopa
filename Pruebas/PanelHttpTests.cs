@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using Microsoft.Data.SqlClient;
@@ -55,7 +56,7 @@ public sealed partial class ReservasTests
                 using var respuesta = await cliente.PostAsync(ruta, new FormUrlEncodedContent(datos));
                 Assert.Equal(esperado, respuesta.StatusCode);
             }
-            foreach (var ruta in new[] { "/Admin/Panel", "/Inventario", "/Rentabilidad", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones" })
+            foreach (var ruta in new[] { "/Admin/Panel", "/Inventario", "/Rentabilidad", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones", "/Abastecimiento/Compras" })
             {
                 using var anonimo = await cliente.GetAsync(ruta);
                 Assert.Equal(HttpStatusCode.Redirect, anonimo.StatusCode);
@@ -91,6 +92,18 @@ public sealed partial class ReservasTests
             Assert.Equal(3, libro.Worksheet(1).RowsUsed().Count());
             var pdf = await cliente.GetByteArrayAsync("/Admin/Exportar?tipo=inventario&formato=pdf");
             Assert.True(pdf.AsSpan().StartsWith("%PDF"u8));
+            await Enviar("/Abastecimiento/GuardarProveedor", "/Admin/Panel", new()
+            {
+                ["nombre"]="Telas", ["activo"]="true"
+            }, HttpStatusCode.OK);
+            cliente.DefaultRequestHeaders.Add("RequestVerificationToken", await Token("/Admin/Panel"));
+            using var recepcion = await cliente.PostAsJsonAsync("/Abastecimiento/Recibir",
+                new { proveedorId=1, referencia="F-1", lineas=new[] { new { varianteId=2, cantidad=2, costoUnitario=3000 } } });
+            Assert.Equal(HttpStatusCode.OK, recepcion.StatusCode);
+            Assert.Contains("\"total\":6000", await cliente.GetStringAsync("/Abastecimiento/Compras"));
+            using var incompleta = await cliente.PostAsJsonAsync("/Abastecimiento/Recibir",
+                new { proveedorId=1, referencia="F-2", lineas=new[] { new { varianteId=2, cantidad=2 } } });
+            Assert.Equal(HttpStatusCode.BadRequest, incompleta.StatusCode);
         }
         finally
         {

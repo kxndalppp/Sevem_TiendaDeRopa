@@ -201,3 +201,15 @@ La migración 26 incorpora gastos a nivel de tienda. El resultado operativo es l
 - `POST /Rentabilidad/AnularGasto` recibe gastoId y motivo. Conserva el registro, el responsable y la hora. No altera movimientos ni cierres de caja.
 
 La prueba `PanelConSesionRealYBaseAislada` inicia Kestrel solo en loopback con un puerto temporal y una base aleatoria. Configura un administrador de prueba, comprueba permisos y tokens, abre el panel y las pantallas de inventario, registra un costo y un gasto ficticios y valida una exportación de cada formato. El proceso se cierra al terminar.
+
+### Proveedores y compras de mercancía
+
+La migración 27 habilita el backend de abastecimiento para administradores. Las consultas GET son `/Abastecimiento/Proveedores`, `/Abastecimiento/Compras?proveedorId=1&pagina=1` (50 entradas) y `/Abastecimiento/Detalle?compraId=1`. El formulario POST `/Abastecimiento/GuardarProveedor` recibe nombre, contacto opcional, activo y proveedorId (0 para crear).
+
+`POST /Abastecimiento/Recibir` requiere sesión administrativa, encabezado RequestVerificationToken y JSON como el siguiente.
+
+```json
+{"proveedorId":1,"referencia":"FAC-001","lineas":[{"varianteId":2,"cantidad":3,"costoUnitario":6500}]}
+```
+
+Cada referencia por proveedor identifica una recepción. Repetirla con iguales cantidades y costos devuelve la misma compra. Un detalle diferente produce HTTP 409. Se admite una línea por variante y hasta 200 líneas. La transacción suma existencias, registra el movimiento y usa el último costo de recepción por producto para ventas futuras. Variantes del mismo producto deben compartir costo dentro de la recepción. Las compras no generan egresos de caja ni gastos operativos automáticos.
