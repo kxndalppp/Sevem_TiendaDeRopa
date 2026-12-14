@@ -18,7 +18,8 @@ public class AdministracionDA(string conexion) : IAdministracionDA
         return await db.QuerySingleOrDefaultAsync<CuentaAdministrador>("""
             SELECT UsuarioId, Nombre, Correo, PasswordHash
             FROM dbo.Usuarios
-            WHERE Correo = @Correo AND Rol = 'Admin'
+            WHERE Correo = @Correo AND Rol = 'Admin' AND Suspendida=0
+              AND EXISTS (SELECT 1 FROM dbo.PerfilesPanel p WHERE p.UsuarioId=dbo.Usuarios.UsuarioId)
             """, new { Correo = correo });
     }
 
@@ -37,8 +38,11 @@ public class AdministracionDA(string conexion) : IAdministracionDA
             ELSE IF EXISTS (SELECT 1 FROM dbo.Usuarios WHERE Correo = @Correo)
                 SET @resultado = 2;
             ELSE
+            BEGIN
                 INSERT INTO dbo.Usuarios (Nombre, Correo, PasswordHash, Rol)
                 VALUES (@Nombre, @Correo, @PasswordHash, 'Admin');
+                INSERT dbo.PerfilesPanel(UsuarioId,Perfil) VALUES (SCOPE_IDENTITY(),'Propietario');
+            END
 
             COMMIT TRANSACTION;
             SELECT @resultado;

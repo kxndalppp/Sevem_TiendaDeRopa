@@ -246,3 +246,19 @@ El área Admin genera etiquetas PNG por variante sin modificar la base. El ident
 ### Exportación de rentabilidad
 
 Con sesión administrativa, `GET /Admin/Exportar?tipo=rentabilidad&formato=xlsx` descarga el Excel. Usá `formato=pdf` para el PDF. Acepta desde, hasta y marcaId como el reporte de rentabilidad. Incluye comparación con el período anterior de igual duración, desglose por grupo, gastos e inventario actual. Los importes de Excel son numéricos en CRC. N/D significa que faltan datos o que la métrica no corresponde. No sumés los renglones de diferentes grupos porque representan las mismas ventas.
+
+### Perfiles y permisos del panel
+
+Aplicá la migración 30 antes de iniciar esta versión. El rol general Admin sigue separando al personal de las cuentas de clientes. Cada solicitud protegida del panel comprueba en SQL el perfil de la cuenta y si está suspendida. Las modificaciones de permisos rigen desde la siguiente solicitud. No se alteran las vistas ni la navegación según el perfil.
+
+| Perfil | Acceso inicial |
+| --- | --- |
+| Propietario | Todos los módulos y asignación de permisos |
+| Administrador | Todos los módulos operativos, incluidos reportes, rentabilidad y auditoría |
+| Vendedor | Venta presencial y códigos |
+| Inventario | Inventario, códigos y abastecimiento |
+| Envios | Consulta de envíos, registro de guía y entrega |
+
+Las cuentas administrativas anteriores conservan el perfil Administrador. En una instalación nueva sin personal, la configuración inicial local crea el primer Propietario. Si ya existen administradores, la designación inicial de propietario requiere una decisión expresa y una actualización de perfil por el responsable de la base. No existe una ruta pública para adjudicarse el perfil.
+
+Solo el propietario puede consultar `GET /Accesos` y enviar `POST /Accesos/Asignar` con token antifalsificación, usuarioId, perfil y listas opcionales concedidos y denegados. Cada asignación reemplaza las excepciones anteriores. No permite editar al propietario, asignar ese perfil ni delegar el control de accesos. Los permisos disponibles son Resumen, Clientes, Reportes, Resenas, Tarifas, Pedidos, Pagos, Envios, Inventario, Venta, Codigos, Caja, Contenido, Promociones, Rentabilidad, Compras y Auditoria. Al exportar clientes, inventario, productos o rentabilidad se exige Reportes y el permiso del módulo correspondiente.

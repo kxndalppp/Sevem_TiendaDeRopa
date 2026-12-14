@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using Microsoft.Data.SqlClient;
 using Xunit;
+using Dapper;
 
 public sealed partial class ReservasTests
 {
@@ -149,6 +150,30 @@ public sealed partial class ReservasTests
             Assert.DoesNotContain("F-1", auditoria);
             Assert.DoesNotContain(intento, auditoria);
             Assert.Equal("[]", await cliente.GetStringAsync("/Auditoria?antesDe=1"));
+            Assert.Contains("Propietario", await cliente.GetStringAsync("/Accesos"));
+            var empleado = await db.ExecuteScalarAsync<int>("""
+                INSERT dbo.Usuarios(Nombre,Correo,PasswordHash,Rol)
+                VALUES ('Empleado','equipo@example.org','sin-acceso','Admin');
+                DECLARE @id int=SCOPE_IDENTITY();
+                INSERT dbo.PerfilesPanel(UsuarioId,Perfil) VALUES (@id,'Administrador');
+                SELECT @id;
+                """);
+            await Enviar("/Accesos/Asignar","/Admin/Panel",new()
+            {
+                ["usuarioId"]=empleado.ToString(), ["perfil"]="Vendedor", ["concedidos"]="Caja", ["denegados"]="Codigos"
+            },HttpStatusCode.NoContent);
+            var perfil = await new AccesoADatos.AccesosPanelDA(conexion).BuscarAsync(empleado);
+            Assert.True(LogicaDeNegocio.AccesosPanel.Permite(perfil,"Caja"));
+            Assert.False(LogicaDeNegocio.AccesosPanel.Permite(perfil,"Codigos"));
+            await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Perfil='Administrador' WHERE Perfil='Propietario'");
+            Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync("/Accesos")).StatusCode);
+            await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Perfil='Vendedor',Concedidos='Reportes' WHERE Perfil='Administrador'");
+            foreach (var restringida in new[] { "/Admin/Panel","/Caja","/Rentabilidad","/Auditoria","/Inventario",
+                "/Admin/Exportar?tipo=clientes&formato=xlsx","/Admin/Exportar?tipo=rentabilidad&formato=pdf" })
+                Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync(restringida)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK,(await cliente.GetAsync(pos)).StatusCode);
+            await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Denegados='Venta'");
+            Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync(pos)).StatusCode);
         }
         finally
         {

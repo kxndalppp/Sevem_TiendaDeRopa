@@ -1,4 +1,5 @@
 using Web.Areas.Admin.Services;
+using LogicaDeNegocio;
 using System.Net;
 using System.Security.Claims;
 using Abstracciones;
@@ -15,6 +16,7 @@ namespace Web.Areas.Admin.Controllers;
 [Area("Admin")]
 [Authorize(Roles = "Admin")]
 public class AdminController(
+    AccesosPanel accesos,
     ExportadorReportes exportador,
     IAutenticacionAdminBL autenticacion,
     ICompraBL compra,
@@ -109,7 +111,12 @@ public class AdminController(
         if (!string.IsNullOrWhiteSpace(modelo.ReturnUrl) && Url.IsLocalUrl(modelo.ReturnUrl))
             return LocalRedirect(modelo.ReturnUrl);
 
-        return RedirectToAction(nameof(Panel));
+        var perfil = await accesos.BuscarAsync(cuenta.UsuarioId);
+        if (AccesosPanel.Permite(perfil,"Resumen")) return RedirectToAction(nameof(Panel));
+        if (AccesosPanel.Permite(perfil,"Venta")) return RedirectToAction("VentaPresencial","Inventario");
+        if (AccesosPanel.Permite(perfil,"Inventario")) return RedirectToAction("Index","Inventario");
+        if (AccesosPanel.Permite(perfil,"Envios")) return RedirectToAction("Envios","Pedidos");
+        return LocalRedirect("~/");
     }
 
     [Authorize(Roles = "Admin")]
@@ -240,6 +247,13 @@ public class AdminController(
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Exportar(string tipo, string formato, DateTime? desde, DateTime? hasta, int? marcaId)
     {
+        var permiso = tipo switch
+        {
+            "clientes" => "Clientes", "rentabilidad" => "Rentabilidad",
+            "inventario" or "productos" => "Inventario", _ => "Reportes"
+        };
+        if (!AccesosPanel.Permite(HttpContext.Items[typeof(PerfilPanel)] as PerfilPanel, permiso))
+            return StatusCode(StatusCodes.Status403Forbidden);
         if (!ModelState.IsValid || tipo is not ("ventas" or "inventario" or "clientes" or "productos" or "rentabilidad") || formato is not ("xlsx" or "pdf"))
             return BadRequest("Seleccioná un tipo y formato de reporte válidos.");
 
