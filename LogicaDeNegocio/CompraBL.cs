@@ -4,7 +4,7 @@ namespace LogicaDeNegocio;
 
 public sealed class CompraBL(ICompraDA datos) : ICompraBL
 {
-    public async Task<Cotizacion> CotizarAsync(IReadOnlyDictionary<int, int> carrito, string metodo, int zonaId, string? codigo)
+    public async Task<Cotizacion> CotizarAsync(IReadOnlyDictionary<int, int> carrito, string metodo, int zonaId, string? codigo, int? usuarioId = null)
     {
         if (carrito.Count == 0 || carrito.Values.Any(n => n is < 1 or > 20))
             throw new ArgumentException("Revisá las cantidades del carrito.");
@@ -24,8 +24,8 @@ public sealed class CompraBL(ICompraDA datos) : ICompraBL
         codigo = codigo.Trim();
         if (codigo.Length > 30 || codigo.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
             throw new ArgumentException("Código de cupón inválido.");
-        var cupon = await datos.BuscarCuponActivoAsync(codigo.ToUpperInvariant())
-            ?? throw new ArgumentException("El cupón no existe o está inactivo.");
+        var cupon = await datos.BuscarCuponActivoAsync(codigo.ToUpperInvariant(),usuarioId)
+            ?? throw new ArgumentException("El cupón no está disponible para este pedido.");
         var descuento = cupon.Tipo == "Porcentaje"
             ? decimal.Round(subtotal * cupon.Valor / 100m, 2, MidpointRounding.AwayFromZero)
             : Math.Min(subtotal, cupon.Valor);
@@ -39,7 +39,17 @@ public sealed class CompraBL(ICompraDA datos) : ICompraBL
     public Task<IEnumerable<ZonaEnvio>> ListarTodasLasZonasEnvioAsync() => datos.ListarTodasLasZonasEnvioAsync();
     public Task<bool> GuardarTarifaEnvioAsync(int zonaId, decimal tarifa) => datos.GuardarTarifaEnvioAsync(zonaId, tarifa);
     public Task<IEnumerable<CuponDescuento>> ListarCuponesAsync() => datos.ListarCuponesAsync();
-    public Task<bool> CrearCuponAsync(CuponDescuento cupon) => datos.CrearCuponAsync(cupon);
+    private static bool ReglasValidas(ReglasCupon reglas) =>
+        reglas.LimiteUsos is not <= 0 && reglas.LimitePorCliente is not <= 0 &&
+        reglas.DestinatarioId is not <= 0 && (reglas.ValidoHasta is not DateTime fecha ||
+        (fecha.Year >= 1900 && fecha == fecha.Date));
+
+    public Task<bool> CrearCuponAsync(CuponDescuento cupon) =>
+        ReglasValidas(new(cupon.ValidoHasta,cupon.LimiteUsos,cupon.LimitePorCliente,cupon.PrimeraCompra,cupon.DestinatarioId))
+            ? datos.CrearCuponAsync(cupon) : Task.FromResult(false);
+
+    public Task<bool> GuardarReglasAsync(int cuponId, ReglasCupon reglas) =>
+        cuponId > 0 && ReglasValidas(reglas) ? datos.GuardarReglasAsync(cuponId,reglas) : Task.FromResult(false);
     public Task<bool> ActualizarCuponAsync(CuponDescuento cupon) => datos.ActualizarCuponAsync(cupon);
     public Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo) => datos.CambiarEstadoCuponAsync(cuponId, activo);
     public Task<Guid?> BuscarConfirmacionAsync(Guid intentoId, int? usuarioId) => datos.BuscarConfirmacionAsync(intentoId, usuarioId);

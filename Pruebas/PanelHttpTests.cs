@@ -120,6 +120,19 @@ public sealed partial class ReservasTests
                 ["nombre"]="Telas", ["activo"]="true"
             }, HttpStatusCode.OK);
             cliente.DefaultRequestHeaders.Add("RequestVerificationToken", await Token("/Admin/Panel"));
+            await Enviar("/Promociones/Crear","/Admin/Panel",new()
+            {
+                ["Nuevo.Codigo"]="VIP-1", ["Nuevo.Tipo"]="Porcentaje", ["Nuevo.Valor"]="10", ["Nuevo.LimiteUsos"]="5"
+            },HttpStatusCode.Redirect);
+            var promoId = await db.QuerySingleAsync<int>("SELECT CuponId FROM dbo.Cupones WHERE Codigo='VIP-1' AND LimiteUsos=5");
+            var rutaPromo = $"/Promociones/GuardarReglas?cuponId={promoId}";
+            Assert.Equal(HttpStatusCode.NoContent,(await cliente.PostAsJsonAsync(rutaPromo,new
+            {
+                validoHasta="2030-01-01", limiteUsos=2, limitePorCliente=(int?)null, primeraCompra=true, destinatarioId=(int?)null
+            })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,(await cliente.PostAsJsonAsync(rutaPromo,new {limiteUsos=5})).StatusCode);
+            var promos = await cliente.GetFromJsonAsync<JsonElement>("/Promociones/Reglas");
+            Assert.Equal(2,promos.EnumerateArray().Single(p=>p.GetProperty("codigo").GetString()=="VIP-1").GetProperty("limiteUsos").GetInt32());
             using var recepcion = await cliente.PostAsJsonAsync("/Abastecimiento/Recibir",
                 new { proveedorId=1, referencia="F-1", lineas=new[] { new { varianteId=2, cantidad=2, costoUnitario=3000 } } });
             Assert.Equal(HttpStatusCode.OK, recepcion.StatusCode);

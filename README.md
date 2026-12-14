@@ -276,3 +276,17 @@ Todas las operaciones de seguridad son personales. Los POST usan datos de formul
 5. `POST /Seguridad/Desactivar` requiere password y codigo vigente o de recuperación. Invalida las sesiones y elimina el secreto y los códigos restantes de esa cuenta.
 
 El secreto TOTP se protege con Data Protection. SQL conserva huellas SHA-256 de códigos aleatorios de recuperación de 128 bits. La copia de la base por sí sola no incluye el anillo de claves del alojamiento.
+
+### Cupones avanzados (migración 32)
+
+Los cupones existentes conservan sus condiciones. La fecha de vencimiento incluye todo el día indicado en Costa Rica. Cada pedido con cupón ocupa un uso desde la reserva. Las cancelaciones y las reservas pendientes vencidas liberan ese uso. La cotización es informativa y SQL Server vuelve a comprobar las reglas al confirmar el pedido.
+
+Las promociones de primera compra, por cliente y personales requieren una cuenta de cliente activa. La primera compra se calcula por cuenta según los pedidos web, excluyendo cancelaciones y reservas pendientes vencidas. Si se elimina la cuenta destinataria, el cupón personal queda inutilizable hasta que se editen sus reglas.
+
+Con permiso de Promociones, `GET /Promociones/Reglas` lista condiciones y usos. Para reemplazar las condiciones, enviar `POST /Promociones/GuardarReglas?cuponId=1` con token antifalsificación y los cinco campos JSON. Los límites deben ser positivos o nulos. Un destinatario nulo quita la restricción personal.
+
+```json
+{"validoHasta":"2030-01-01","limiteUsos":100,"limitePorCliente":1,"primeraCompra":false,"destinatarioId":null}
+```
+
+El alta admite esos mismos campos opcionales con el prefijo `Nuevo.` en el formulario. La edición de código, tipo y valor conserva las reglas. La interfaz para administrarlas queda pendiente.

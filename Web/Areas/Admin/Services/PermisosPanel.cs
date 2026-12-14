@@ -27,7 +27,7 @@ public sealed class PermisosPanel(RequestDelegate siguiente)
         ("ContenidoAdmin","Index" or "GuardarBanner" or "CambiarBanner" or "GuardarColeccion" or "GuardarSelecciones"
             or "GuardarPreguntaFrecuente" or "CambiarPreguntaFrecuente" or "EliminarPreguntaFrecuente"
             or "GuardarPaginaInformativa" or "GuardarMarca" or "EnviarAvisosLanzamiento") => "Contenido",
-        ("Promociones","Index" or "Crear" or "Actualizar" or "CambiarEstado") => "Promociones",
+        ("Promociones","Index" or "Crear" or "Actualizar" or "CambiarEstado" or "Reglas" or "GuardarReglas") => "Promociones",
         ("Accesos","Index" or "Asignar") => "Accesos",
         ("Seguridad","Estado" or "Iniciar" or "Confirmar" or "Desactivar") => "SeguridadPersonal",
         _ => null

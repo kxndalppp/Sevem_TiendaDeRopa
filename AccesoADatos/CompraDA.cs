@@ -74,20 +74,26 @@ public sealed class CompraDA(string conexion) : ICompraDA
             new { zonaId, tarifa }) > 0;
     }
 
-    public async Task<CuponDescuento?> BuscarCuponActivoAsync(string codigo)
+    public async Task<CuponDescuento?> BuscarCuponActivoAsync(string codigo, int? usuarioId)
     {
         using var db = new SqlConnection(conexion);
         return await db.QuerySingleOrDefaultAsync<CuponDescuento>(
-            "SELECT Tipo, Valor FROM dbo.Cupones WHERE Codigo = @codigo AND Activo = 1",
-            new { codigo = new DbString { Value = codigo, IsAnsi = true, Length = 30 } });
+            """
+            SELECT f.Tipo,f.Valor FROM dbo.Cupones c
+            CROSS APPLY dbo.fn_CuponDisponible(c.CuponId,@usuarioId,SYSUTCDATETIME()) f
+            WHERE c.Codigo=@codigo
+            """, new { usuarioId, codigo = new DbString { Value = codigo, IsAnsi = true, Length = 30 } });
     }
 
     public async Task<IEnumerable<CuponDescuento>> ListarCuponesAsync()
     {
         using var db = new SqlConnection(conexion);
         return await db.QueryAsync<CuponDescuento>("""
-            SELECT CuponId, Codigo, Tipo, Valor, Activo, CreadoEnUtc
-            FROM dbo.Cupones ORDER BY CreadoEnUtc DESC, CuponId DESC;
+            SELECT c.CuponId, Codigo, Tipo, Valor, Activo, CreadoEnUtc, ValidoHasta, LimiteUsos,
+                   LimitePorCliente, PrimeraCompra, Personalizado, DestinatarioId,
+                   (SELECT COUNT_BIG(*) FROM dbo.Pedidos p WHERE p.CuponId=c.CuponId AND p.Estado<>'Cancelado'
+                    AND (p.Estado<>'Pendiente' OR p.VenceEn>=SYSUTCDATETIME())) Usos
+            FROM dbo.Cupones c ORDER BY CreadoEnUtc DESC, c.CuponId DESC;
             """);
     }
 
@@ -97,12 +103,29 @@ public sealed class CompraDA(string conexion) : ICompraDA
         await db.OpenAsync();
         using var transaction = db.BeginTransaction(IsolationLevel.Serializable);
         var insertado = await db.ExecuteAsync("""
-            INSERT INTO dbo.Cupones (Codigo, Tipo, Valor, Activo)
-            SELECT @Codigo, @Tipo, @Valor, 1
-            WHERE NOT EXISTS (SELECT 1 FROM dbo.Cupones WITH (UPDLOCK, HOLDLOCK) WHERE Codigo = @Codigo);
+            INSERT INTO dbo.Cupones (Codigo, Tipo, Valor, Activo, ValidoHasta, LimiteUsos,
+                LimitePorCliente, PrimeraCompra, Personalizado, DestinatarioId)
+            SELECT @Codigo, @Tipo, @Valor, 1, @ValidoHasta, @LimiteUsos, @LimitePorCliente,
+                @PrimeraCompra, IIF(@DestinatarioId IS NULL,0,1), @DestinatarioId
+            WHERE NOT EXISTS (SELECT 1 FROM dbo.Cupones WITH (UPDLOCK, HOLDLOCK) WHERE Codigo = @Codigo)
+              AND (@DestinatarioId IS NULL OR EXISTS (SELECT 1 FROM dbo.Usuarios
+                  WHERE UsuarioId=@DestinatarioId AND Rol='Cliente' AND Suspendida=0));
             """, cupon, transaction);
         transaction.Commit();
         return insertado > 0;
+    }
+
+    public async Task<bool> GuardarReglasAsync(int cuponId, ReglasCupon reglas)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.ExecuteAsync("""
+            UPDATE dbo.Cupones
+            SET ValidoHasta=@ValidoHasta, LimiteUsos=@LimiteUsos, LimitePorCliente=@LimitePorCliente,
+                PrimeraCompra=@PrimeraCompra, Personalizado=IIF(@DestinatarioId IS NULL,0,1), DestinatarioId=@DestinatarioId
+            WHERE CuponId=@cuponId AND (@DestinatarioId IS NULL OR EXISTS
+                (SELECT 1 FROM dbo.Usuarios WITH(HOLDLOCK) WHERE UsuarioId=@DestinatarioId AND Rol='Cliente' AND Suspendida=0));
+            """, new { cuponId, reglas.ValidoHasta, reglas.LimiteUsos, reglas.LimitePorCliente,
+                reglas.PrimeraCompra, reglas.DestinatarioId }) == 1;
     }
 
     public async Task<bool> ActualizarCuponAsync(CuponDescuento cupon)

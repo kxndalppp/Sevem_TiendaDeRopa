@@ -49,6 +49,15 @@ public sealed class MovimientoCajaViewModel
 
 public sealed class CuponNuevoViewModel
 {
+    public DateOnly? ValidoHasta { get; set; }
+    [Range(1,int.MaxValue)]
+    public int? LimiteUsos { get; set; }
+    [Range(1,int.MaxValue)]
+    public int? LimitePorCliente { get; set; }
+    public bool PrimeraCompra { get; set; }
+    [Range(1,int.MaxValue)]
+    public int? DestinatarioId { get; set; }
+
     [Required(ErrorMessage = "Ingresá el código del cupón.")]
     [StringLength(30, MinimumLength = 3, ErrorMessage = "El código debe tener entre 3 y 30 caracteres.")]
     [RegularExpression("^[A-Za-z0-9-]+$", ErrorMessage = "Usá solo letras, números y guiones.")]

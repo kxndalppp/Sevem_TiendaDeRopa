@@ -171,8 +171,18 @@ public sealed class ReporteVentasResultado
     public IReadOnlyList<ProductoMasVendido> ProductosMenosVendidos { get; set; } = [];
 }
 
+public sealed record ReglasCupon(DateTime? ValidoHasta, int? LimiteUsos, int? LimitePorCliente,
+    bool PrimeraCompra, int? DestinatarioId);
+
 public sealed class CuponDescuento
 {
+    public DateTime? ValidoHasta { get; set; }
+    public int? LimiteUsos { get; set; }
+    public int? LimitePorCliente { get; set; }
+    public bool PrimeraCompra { get; set; }
+    public bool Personalizado { get; set; }
+    public int? DestinatarioId { get; set; }
+    public long Usos { get; set; }
     public int CuponId { get; set; }
     public string Codigo { get; set; } = "";
     public string Tipo { get; set; } = "";
@@ -188,7 +198,7 @@ public sealed record Cotizacion(decimal Subtotal, decimal Descuento, decimal Env
 
 public interface ICompraDA
 {
-    Task<CuponDescuento?> BuscarCuponActivoAsync(string codigo);
+    Task<CuponDescuento?> BuscarCuponActivoAsync(string codigo, int? usuarioId);
     Task<IEnumerable<VarianteCompra>> ListarVariantesProductoAsync(int productoId);
     Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId);
     Task<IEnumerable<VarianteCompra>> ObtenerItemsCarritoAsync(IEnumerable<int> varianteIds);
@@ -196,6 +206,7 @@ public interface ICompraDA
     Task<IEnumerable<ZonaEnvio>> ListarTodasLasZonasEnvioAsync();
     Task<bool> GuardarTarifaEnvioAsync(int zonaId, decimal tarifa);
     Task<IEnumerable<CuponDescuento>> ListarCuponesAsync();
+    Task<bool> GuardarReglasAsync(int cuponId, ReglasCupon reglas);
     Task<bool> CrearCuponAsync(CuponDescuento cupon);
     Task<bool> ActualizarCuponAsync(CuponDescuento cupon);
     Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo);
@@ -219,7 +230,7 @@ public interface ICompraDA
 
 public interface ICompraBL
 {
-    Task<Cotizacion> CotizarAsync(IReadOnlyDictionary<int, int> carrito, string metodo, int zonaId, string? codigo);
+    Task<Cotizacion> CotizarAsync(IReadOnlyDictionary<int, int> carrito, string metodo, int zonaId, string? codigo, int? usuarioId = null);
     Task<IEnumerable<VarianteCompra>> ListarVariantesProductoAsync(int productoId);
     Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId);
     Task<IEnumerable<VarianteCompra>> ObtenerItemsCarritoAsync(IEnumerable<int> varianteIds);
@@ -227,6 +238,7 @@ public interface ICompraBL
     Task<IEnumerable<ZonaEnvio>> ListarTodasLasZonasEnvioAsync();
     Task<bool> GuardarTarifaEnvioAsync(int zonaId, decimal tarifa);
     Task<IEnumerable<CuponDescuento>> ListarCuponesAsync();
+    Task<bool> GuardarReglasAsync(int cuponId, ReglasCupon reglas);
     Task<bool> CrearCuponAsync(CuponDescuento cupon);
     Task<bool> ActualizarCuponAsync(CuponDescuento cupon);
     Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo);

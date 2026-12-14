@@ -182,7 +182,9 @@ public sealed class CompraController(
         var carrito = await cesta.LeerAsync();
         try
         {
-            return Ok(await compra.CotizarAsync(carrito, metodoEntrega, zonaId, codigoCupon));
+            int? cliente = User.IsInRole("Cliente") && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+                ? id : null;
+            return Ok(await compra.CotizarAsync(carrito, metodoEntrega, zonaId, codigoCupon, cliente));
         }
         catch (ArgumentException ex) when (ex.GetType() == typeof(ArgumentException))
         {
@@ -378,7 +380,7 @@ public sealed class CompraController(
                 50002 => "Una o más prendas ya no tienen stock suficiente. Revisá el carrito e intentá de nuevo.",
                 50004 when modelo.MetodoEntrega == "UberFlash" => "La base de datos todavía no tiene habilitado Uber Flash sin tarifa. Ejecutá BaseDeDatos\\tienda_db_05_whatsapp_pagos.sql en SQL Server y volvé a intentar.",
                 50004 => "La zona de entrega todavía no tiene una tarifa configurada. Revisá la configuración de tarifas en el panel.",
-                50010 => "El cupón no existe o está inactivo. Revisá el código o quitálo para continuar.",
+                50010 => "El cupón no está disponible para este pedido. Revisá el código o quitalo para continuar.",
                 _ => "No se pudo completar el pedido."
             });
             carrito = await cesta.CargarAsync();

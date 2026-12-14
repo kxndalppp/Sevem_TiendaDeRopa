@@ -9,6 +9,28 @@ namespace Web.Areas.Admin.Controllers;
 [Authorize(Roles = "Admin")]
 public sealed class PromocionesController(ICompraBL compra) : Controller
 {
+    public sealed class Configuracion
+    {
+        public required DateOnly? ValidoHasta { get; init; }
+        public required int? LimiteUsos { get; init; }
+        public required int? LimitePorCliente { get; init; }
+        public required bool PrimeraCompra { get; init; }
+        public required int? DestinatarioId { get; init; }
+    }
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Reglas() => Ok(await compra.ListarCuponesAsync());
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> GuardarReglas(int cuponId, [FromBody] Configuracion modelo)
+    {
+        if (!ModelState.IsValid || modelo is null || cuponId < 1) return BadRequest();
+        var reglas = new ReglasCupon(modelo.ValidoHasta?.ToDateTime(TimeOnly.MinValue), modelo.LimiteUsos,
+            modelo.LimitePorCliente, modelo.PrimeraCompra, modelo.DestinatarioId);
+        return await compra.GuardarReglasAsync(cuponId,reglas)
+            ? NoContent() : BadRequest("Revisá el cupón, los límites y la cuenta de destino.");
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index() => View(new PromocionesViewModel
     {
@@ -36,11 +58,16 @@ public sealed class PromocionesController(ICompraBL compra) : Controller
             Codigo = codigo,
             Tipo = modelo.Nuevo.Tipo,
             Valor = modelo.Nuevo.Valor,
+            ValidoHasta = modelo.Nuevo.ValidoHasta?.ToDateTime(TimeOnly.MinValue),
+            LimiteUsos = modelo.Nuevo.LimiteUsos,
+            LimitePorCliente = modelo.Nuevo.LimitePorCliente,
+            PrimeraCompra = modelo.Nuevo.PrimeraCompra,
+            DestinatarioId = modelo.Nuevo.DestinatarioId,
             Activo = true
         });
         TempData[creado ? "Mensaje" : "Error"] = creado
             ? "Cupón creado y activado."
-            : "Ya existe un cupón con ese código.";
+            : "Revisá si el código ya existe o si las reglas y la cuenta de destino son válidas.";
         return RedirectToAction(nameof(Index));
     }
 
