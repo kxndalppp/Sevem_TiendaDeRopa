@@ -124,7 +124,9 @@ try {
             const t = reduce ? 1e9 : now - t0;
             const done = setPieces(it, t);
             const sway = reduce ? -0.3 : Math.sin(now / 1800) * 0.35 * (done ? 1 : 0.4);
-            it.group.rotation.y += ((done ? sway : 0) + it.px - it.group.rotation.y) * 0.08;
+            const sp = reduce ? 0 : Math.min(1, scrollY / innerHeight);   // al bajar, los logos giran y se acercan
+            it.group.scale.setScalar(1 + sp * 0.22);
+            it.group.rotation.y += ((done ? sway : 0) + it.px + sp * Math.PI * 0.9 - it.group.rotation.y) * 0.08;
             it.group.rotation.x += (it.py - it.group.rotation.x) * 0.08;
             it.renderer.render(it.scene, it.camera);
             if (done && !shown) { shown = true; setTimeout(showMenu, 250); }

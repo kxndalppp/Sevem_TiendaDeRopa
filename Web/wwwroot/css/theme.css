@@ -27,3 +27,120 @@ body[data-theme="dark"] .admin-card::before{filter:invert(1)}
 .history-table th{background:var(--color-ivory);color:var(--color-charcoal)}
 .filters-off :is(input[name=talla],input[name=color],input[name=marcaOriginal],input[name=epocaEstilo],input[type=number],select[name=tipoProducto],select[name=estadoPrenda],.catalog-check){display:none}
 .catalog-search-controls .filters-btn{background:transparent!important;color:var(--color-charcoal)!important}
+
+/* =====================================================================
+   P3-A · Botones, tarjetas, etiquetas y página de producto
+   ===================================================================== */
+:root{--ease:cubic-bezier(.23,1,.32,1);--focus:#c20f22}
+
+/* ---- Botones: una sola familia ---- */
+body :is(button,.product-link,.admin-panel-link,.dashboard-primary-action,.cta,input[type=submit]):not(.button-link,.mobile-nav-toggle,.product-thumbnail,.theme-toggle,.favorite-toggle,.filters-btn,.intro-skip){
+    display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+    min-height:48px;padding:0 1.25rem;
+    border:1px solid var(--color-charcoal);background:var(--color-charcoal);color:var(--color-ivory)!important;
+    font:600 .95rem/1 "Inter Tight",system-ui,sans-serif;letter-spacing:-.005em;text-decoration:none;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    transition:transform .16s var(--ease),background-color .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease),opacity .16s
+}
+body :is(button,.product-link,.admin-panel-link,.dashboard-primary-action,.cta,input[type=submit]):not(.button-link,.mobile-nav-toggle,.product-thumbnail,.theme-toggle,.favorite-toggle,.filters-btn,.intro-skip):active{transform:scale(.97)}
+body :is(button,.product-link,.admin-panel-link,.dashboard-primary-action,.cta,input[type=submit]):focus-visible,
+body :is(a,input,select,textarea,summary):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+body :is(button,input[type=submit]):disabled{opacity:.4;cursor:not-allowed;transform:none}
+@media(hover:hover){
+    body :is(button,.product-link,.admin-panel-link,.dashboard-primary-action,.cta,input[type=submit]):not(.button-link,.mobile-nav-toggle,.product-thumbnail,.theme-toggle,.favorite-toggle,.filters-btn,.intro-skip,:disabled):hover{
+        background:var(--color-ivory);color:var(--color-charcoal)!important;border-color:var(--color-charcoal)}
+}
+/* Botones secundarios (compartir, avisarme, favorito): contorno, sin relleno */
+body :is(.product-share-actions button,.restock-form button,.favorite-toggle):not(#_){
+    background:transparent;color:var(--color-charcoal)!important;border:1px solid var(--color-border);min-height:44px;padding:0 1rem;font-weight:500}
+@media(hover:hover){body :is(.product-share-actions button,.restock-form button,.favorite-toggle):not(#_):hover{background:var(--color-charcoal);color:var(--color-ivory)!important;border-color:var(--color-charcoal)}}
+body input:is([type=text],[type=email],[type=password],[type=tel],[type=number],[type=search]),body select,body textarea{
+    min-height:48px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-charcoal);padding:0 .85rem;font:inherit;font-size:1rem;transition:border-color .16s var(--ease)}
+body textarea{padding:.75rem .85rem}
+body :is(input,select,textarea):focus{border-color:var(--color-charcoal)}
+
+/* ---- Tarjetas de producto ---- */
+.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem .65rem;padding:1rem .8rem 2.5rem}
+@media(min-width:640px){.catalog-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1.75rem 1rem;padding-inline:clamp(1rem,4vw,3rem)}}
+.catalog-card{display:flex;flex-direction:column;border:0!important;border-radius:0;background:transparent;box-shadow:none!important;transform:none!important}
+.catalog-product-image{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:.55rem;aspect-ratio:4/5;overflow:hidden;background:#ececea;border-radius:2px;-webkit-tap-highlight-color:transparent}
+.catalog-product-image>img,.catalog-product-image>.image-placeholder{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.catalog-product-image>.image-placeholder{display:grid;place-items:center;background:#e4e4e1!important;color:var(--color-muted);font-weight:600}
+.catalog-product-image img{transition:transform .5s var(--ease)}
+@media(hover:hover){.catalog-card:hover .catalog-product-image img{transform:scale(1.04)}}
+.catalog-product-image:active img{transform:scale(1.02);transition-duration:.12s}
+.catalog-card-details{display:flex;flex-direction:column;gap:.2rem;padding:.7rem 0 0}
+.catalog-brand{margin:0;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase!important;color:var(--color-muted)}
+.catalog-card h2,.catalog-card h3{margin:0;min-height:0;font:500 .95rem/1.3 "Inter Tight",system-ui,sans-serif!important;letter-spacing:-.01em;color:var(--color-charcoal);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.catalog-price{margin:0;font-size:.95rem;font-weight:600;color:var(--color-charcoal);display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.catalog-card .product-link{margin-top:.6rem;width:100%}
+.catalog-card .favorite-toggle-form{margin:.35rem 0 0}
+
+/* ---- Etiquetas apiladas: viven dentro del contenedor, nunca se encimán ---- */
+.catalog-product-image>:is(.product-badge,.featured-badge,.sold-out-badge){
+    position:relative;inset:auto;z-index:1;transform:none;width:max-content;max-width:100%;
+    padding:.3rem .55rem;border-radius:2px;font:700 .65rem/1 "Inter Tight",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+    background:var(--color-charcoal);color:var(--color-ivory)}
+.catalog-product-image>.badge-new,.catalog-product-image>.featured-badge{background:#fff;color:#0d0d0d}
+.catalog-product-image>.badge-limited{background:var(--color-oxide);color:#fff}
+.catalog-product-image>.sold-out-badge{background:#6b6b68;color:#fff}
+.discount-badge{border-radius:2px!important;background:var(--color-oxide)!important;color:#fff!important;padding:.2rem .4rem!important;font-size:.68rem!important;font-weight:700;letter-spacing:.04em}
+.old-price{color:var(--color-muted);font-weight:400;text-decoration:line-through}
+
+/* ---- Página de producto ---- */
+.product-header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:0}  /* el título visible está en la ficha; el h1 queda para lectores y SEO */
+.purchase-content{padding:0}
+.purchase-card.product-detail-card{max-width:1240px;margin:0 auto;padding:0;border:0!important;background:transparent;box-shadow:none;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.product-gallery{min-width:0}
+.purchase-image{display:block;width:100%;max-height:none;aspect-ratio:4/5;object-fit:cover!important;border-radius:0!important;background:#ececea!important}
+.product-thumbnails{display:flex;flex-wrap:nowrap;gap:8px;margin:0;padding:.75rem 1rem;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.product-thumbnails::-webkit-scrollbar{display:none}
+.product-thumbnail{flex:none;width:56px;height:70px;padding:0;border:1px solid transparent!important;background:#ececea;opacity:.55;scroll-snap-align:start;transition:opacity .16s var(--ease),border-color .16s var(--ease)}
+.product-thumbnail{box-shadow:none!important;outline:0!important}
+.product-information,.product-information :is(p,dd,dt,summary,label,span):not(.discount-badge,.variant-stock,.variant-unavailable,.featured-label,.old-price){color:var(--color-charcoal)}
+.product-information :is(.variant-help,.admin-eyebrow,.variant-heading,dt){color:var(--color-muted)}
+.product-thumbnail.selected{opacity:1;border-color:var(--color-charcoal)!important;outline:0}
+.product-thumbnail img{width:100%;height:100%;object-fit:cover}
+.product-image-placeholder{display:grid;place-items:center;aspect-ratio:4/5;background:#ececea;color:var(--color-muted);font-weight:600}
+.product-information{display:flex;flex-direction:column;gap:.6rem;padding:1.25rem 1rem 3rem;min-width:0}
+/* La compra primero; reseñas, compartir y detalles después (solo cambia el orden visual) */
+.product-information>*{order:20}
+.product-information>.admin-eyebrow{order:0;margin:0;color:var(--color-muted);font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.product-information>h2{order:1;margin:0;font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.05}
+.product-information>.purchase-price{order:2;margin:.1rem 0 .4rem;font-size:1.35rem;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.product-information>.featured-label{order:3;margin:0;font-size:.82rem;font-weight:600;color:var(--color-oxide)}
+.product-information>:is(.error,.notice){order:4;margin:0}
+.product-information>.variant-heading{order:5;margin:1rem 0 0;font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--color-muted)}
+.product-information>.product-variants{order:6}
+.product-information>.variant-help{order:7;margin:.2rem 0 0;font-size:.8rem;color:var(--color-muted)}
+.product-information>form.favorite-toggle-form,.product-information>.favorite-toggle-form{order:8;margin:.4rem 0 0}
+.product-information>.product-description{order:9;margin:1.25rem 0 0;line-height:1.6;color:var(--color-charcoal)}
+.product-information>.garment-details{order:10;margin:1rem 0 0;padding-top:1rem;border-top:1px solid var(--color-border);font-size:.9rem}
+.product-information>.size-guide{order:11}
+.product-information>.product-share-actions{order:12}
+.product-information>.product-rating{order:13}
+.product-information>.product-reviews{order:14}
+.product-information>:is(.product-share-actions,.product-rating,.product-reviews,.size-guide){margin-top:.75rem;padding:1rem 0 0;border:0;border-top:1px solid var(--color-border);border-radius:0}
+.product-share-actions{display:flex;flex-wrap:wrap;gap:8px}
+.garment-details dt{color:var(--color-muted);font-weight:500}
+.size-guide summary{cursor:pointer;font:600 .95rem "Inter Tight",system-ui,sans-serif}
+.product-variants{display:grid;gap:8px}
+.product-variant-option{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:center;padding:.7rem .85rem;border:1px solid var(--color-border)!important;border-radius:2px;background:var(--color-surface)}
+.variant-option-details{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;min-width:0}
+.variant-option-details strong{min-width:2.4rem;padding:.3rem .55rem;text-align:center;background:var(--color-charcoal)!important;color:var(--color-ivory)!important;font-weight:600}
+.variant-stock{font-size:.78rem;font-weight:600;color:var(--color-success,#1a7f37)}
+.variant-unavailable{font-size:.78rem;font-weight:700;color:var(--color-muted)}
+.variant-add-form{display:flex;gap:6px}
+.variant-add-form input[type=number]{width:60px;padding:0 .4rem;text-align:center}
+.variant-add-form button{min-height:48px}
+@media(max-width:420px){.product-variant-option{grid-template-columns:1fr}.variant-add-form button{flex:1}}
+.restock-form{margin:0}
+@media(min-width:900px){
+    .purchase-card.product-detail-card{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(2rem,5vw,4.5rem);padding:2rem clamp(1rem,4vw,3rem) 4rem}
+    .product-gallery{position:sticky;top:84px;align-self:start}
+    .product-thumbnails{padding:.75rem 0;flex-wrap:wrap}
+    .product-thumbnail{width:68px;height:86px}
+    .product-information{padding:0}
+}
+@media(prefers-reduced-motion:reduce){.catalog-product-image img,body :is(button,.product-link,.cta){transition:none!important}}
+body .product-thumbnail:not(.selected):not(#_){border-color:transparent!important}
