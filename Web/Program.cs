@@ -131,9 +131,7 @@ app.Use(async (context, next) =>
     const string cookieName = "TiendaRopa.Visitante";
     var path = context.Request.Path;
     var isPing = path.Equals("/_activity/ping", StringComparison.OrdinalIgnoreCase);
-    var isAdmin = path.StartsWithSegments("/Admin")
-        || path.StartsWithSegments("/Inventario")
-        || path.StartsWithSegments("/Pedidos");
+    var isAdmin = string.Equals(context.Request.RouteValues["area"]?.ToString(), "Admin", StringComparison.OrdinalIgnoreCase);
     var isPageRequest = (context.Request.Method is "GET" or "POST")
         && !isAdmin
         && !System.IO.Path.HasExtension(path.Value);
@@ -186,8 +184,9 @@ app.Use(async (context, next) =>
     await next();
 });
 app.MapGet("/robots.txt", (HttpContext context) => Results.Text(
-    $"User-agent: *{Environment.NewLine}Allow: /{Environment.NewLine}Sitemap: {context.Request.Scheme}://{context.Request.Host}/sitemap.xml{Environment.NewLine}",
+    $"User-agent: *{Environment.NewLine}Allow: /{Environment.NewLine}Sitemap: {SeoCatalogo.Base(context.Request)}/sitemap.xml{Environment.NewLine}",
     "text/plain"));
+app.MapControllerRoute("producto", "producto/{id:int}/{slug}", new { controller = "Compra", action = "Producto" });
 app.MapAreaControllerRoute("panel", "Admin", "{controller}/{action=Index}/{id?}");
 app.MapControllerRoute("default", "{controller=Catalogo}/{action=Index}/{id?}");
 app.Run();

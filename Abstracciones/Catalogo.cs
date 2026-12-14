@@ -23,8 +23,13 @@ public class ProductoCatalogo
     public IReadOnlyList<string> Colores { get; set; } = [];
 }
 
+public sealed record ProductoMapa(int ProductoId, string Nombre);
+public sealed record MapaCatalogo(IEnumerable<ProductoMapa> Productos, IEnumerable<int> Marcas,
+    IEnumerable<int> Colecciones, IEnumerable<string> Paginas, IEnumerable<string> Categorias);
+
 public interface ICatalogoDA
 {
+    Task<MapaCatalogo> ObtenerMapaAsync();
     Task<(IReadOnlyList<ProductoCatalogo> Productos, int Total)> ListarPaginaAsync(int? marcaId, string? busqueda, string orden, string? talla, string? color, bool soloDisponible, decimal? precioMinimo, decimal? precioMaximo, bool soloExclusivo, string? categoria, bool soloAgotados, string? tipoProducto, string? estadoPrenda, string? marcaOriginal, string? epocaEstilo, int pagina, int tamanoPagina);
     Task<IEnumerable<ProductoCatalogo>> Listar(int? marcaId, string? busqueda, string orden, string? talla, string? color, bool soloDisponible, decimal? precioMinimo, decimal? precioMaximo, bool soloExclusivo);
     Task<IEnumerable<ProductoCatalogo>> ListarRelacionados(int productoId, int limite);
@@ -37,6 +42,7 @@ public interface ICatalogoDA
 
 public interface ICatalogoBL
 {
+    Task<MapaCatalogo> ObtenerMapaAsync();
     Task<(IReadOnlyList<ProductoCatalogo> Productos, int Total)> ListarPaginaAsync(int? marcaId, string? busqueda, string orden, string? talla, string? color, bool soloDisponible, decimal? precioMinimo, decimal? precioMaximo, bool soloExclusivo, string? categoria, bool soloAgotados, string? tipoProducto, string? estadoPrenda, string? marcaOriginal, string? epocaEstilo, int pagina, int tamanoPagina);
     Task<IEnumerable<ProductoCatalogo>> Listar(int? marcaId, string? busqueda, string orden, string? talla, string? color, bool soloDisponible, decimal? precioMinimo, decimal? precioMaximo, bool soloExclusivo);
     Task<IEnumerable<ProductoCatalogo>> ListarRelacionados(int productoId, int limite);

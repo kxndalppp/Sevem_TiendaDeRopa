@@ -7,6 +7,23 @@ namespace AccesoADatos;
 
 public class CatalogoDA(string conexion) : ICatalogoDA
 {
+    public async Task<MapaCatalogo> ObtenerMapaAsync()
+    {
+        using var db = new SqlConnection(conexion);
+        using var lector = await db.QueryMultipleAsync("""
+            SELECT p.ProductoId,p.Nombre,p.CategoriaId INTO #publicados FROM dbo.Productos p
+            WHERE p.Activo=1 AND p.Publicado=1 AND EXISTS(SELECT 1 FROM dbo.Variantes v WHERE v.ProductoId=p.ProductoId);
+            SELECT ProductoId,Nombre FROM #publicados ORDER BY ProductoId;
+            SELECT MarcaId FROM dbo.Marcas ORDER BY MarcaId;
+            SELECT ColeccionId FROM dbo.Colecciones WHERE Activa=1
+              AND (EsLanzamiento=0 OR LanzamientoEnUtc IS NULL OR LanzamientoEnUtc<=SYSUTCDATETIME()) ORDER BY ColeccionId;
+            SELECT Clave FROM dbo.PaginasInformativas WHERE Activa=1;
+            SELECT Nombre FROM dbo.Categorias WHERE CategoriaId IN (SELECT CategoriaId FROM #publicados) ORDER BY Nombre;
+            """);
+        return new(await lector.ReadAsync<ProductoMapa>(), await lector.ReadAsync<int>(),
+            await lector.ReadAsync<int>(), await lector.ReadAsync<string>(), await lector.ReadAsync<string>());
+    }
+
     public async Task<(IReadOnlyList<ProductoCatalogo> Productos, int Total)> ListarPaginaAsync(int? marcaId, string? busqueda, string orden, string? talla, string? color, bool soloDisponible, decimal? precioMinimo, decimal? precioMaximo, bool soloExclusivo, string? categoria, bool soloAgotados, string? tipoProducto, string? estadoPrenda, string? marcaOriginal, string? epocaEstilo, int pagina, int tamanoPagina)
     {
         pagina = Math.Clamp(pagina, 1, 1_000_000);

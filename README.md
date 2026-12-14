@@ -223,3 +223,7 @@ Aplicá la migración 28 antes de actualizar la web y recargá los formularios d
 ### Segmentos de clientes
 
 `GET /Admin/Segmentos` devuelve conteos agregados de cuentas de clientes. Los recurrentes tienen al menos dos pedidos aprobados en su historial y los frecuentes al menos tres durante los últimos 12 meses. Se usa la fecha de pago cuando existe. Un carrito persistente se cuenta como inactivo al pasar 24 horas sin cambios en ninguna de sus líneas. Esto no identifica invitados ni confirma que se abandonara la compra. No se envían mensajes automáticos.
+
+### Publicación del catálogo
+
+`/robots.txt` se genera desde la aplicación. El sitemap usa una sola llamada de lectura y omite borradores, productos sin variantes y lanzamientos futuros. Las fichas aceptan `/producto/{id}/{nombre-normalizado}` y la ruta anterior `/Compra/Producto/{id}`. Ambas indican como canónica la dirección con nombre. Los datos JSON-LD toman en cuenta el stock de todas las variantes. En producción configurá el dominio permitido y el esquema HTTPS en el alojamiento, ya que los enlaces absolutos usan el host y el esquema de la solicitud.

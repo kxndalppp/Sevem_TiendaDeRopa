@@ -43,6 +43,21 @@ public sealed partial class ReservasTests
             {
                 BaseAddress = await direccion.Task.WaitAsync(TimeSpan.FromSeconds(25))
             };
+            var robots = await cliente.GetStringAsync("/robots.txt");
+            Assert.Contains($"Sitemap: {cliente.BaseAddress}sitemap.xml", robots);
+            var mapa = System.Xml.Linq.XDocument.Parse(await cliente.GetStringAsync("/sitemap.xml"));
+            var rutas = mapa.Descendants().Where(e => e.Name.LocalName == "loc").Select(e => e.Value).ToList();
+            var producto = $"{cliente.BaseAddress}producto/1/prenda-vintage-de-prueba";
+            Assert.Contains(producto, rutas);
+            foreach (var url in rutas)
+            {
+                Assert.Equal(cliente.BaseAddress.Authority, new Uri(url).Authority);
+                using var respuesta = await cliente.GetAsync(url);
+                Assert.True(respuesta.IsSuccessStatusCode, $"{url}: {respuesta.StatusCode}");
+            }
+            var anterior = await cliente.GetStringAsync("/Compra/Producto/1");
+            Assert.Contains($"rel=\"canonical\" href=\"{producto}\"", anterior);
+            Assert.Contains("\"@type\":\"Product\"", await cliente.GetStringAsync(producto));
             async Task<string> Token(string ruta)
             {
                 var html = await cliente.GetStringAsync(ruta);

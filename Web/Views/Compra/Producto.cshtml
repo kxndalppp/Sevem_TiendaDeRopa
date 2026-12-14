@@ -1,6 +1,8 @@
 @model Web.Models.ProductoCompraViewModel
 @{
     var producto = Model.Producto;
+    var inicio = Web.Services.SeoCatalogo.Base(Context.Request);
+    var canonical = inicio + Web.Services.SeoCatalogo.Producto(producto.ProductoId, producto.Producto);
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -9,7 +11,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@producto.Producto | @producto.Marca</title>
     <meta name="description" content="@(string.IsNullOrWhiteSpace(producto.Descripcion) ? $"Comprá {producto.Producto} de {producto.Marca} en Sevem × rag3sh!t." : producto.Descripcion)" />
-    <link rel="canonical" href="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
+    <link rel="canonical" href="@canonical" />
+    <meta property="og:url" content="@canonical" />
+    <meta property="og:type" content="product" />
     <meta property="og:title" content="@producto.Producto | @producto.Marca" />
     <meta property="og:description" content="@(string.IsNullOrWhiteSpace(producto.Descripcion) ? $"Prenda {producto.Producto} de {producto.Marca}." : producto.Descripcion)" />
     @if (Model.Imagenes.Count > 0) { <meta property="og:image" content="@Model.Imagenes[0]" /> }
@@ -17,7 +21,7 @@
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
-    <script type="application/ld+json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @context = "https://schema.org", @type = "Product", name = producto.Producto, description = producto.Descripcion, brand = new { @type = "Brand", name = producto.Marca }, image = Model.Imagenes, offers = new { @type = "Offer", priceCurrency = "CRC", price = producto.Precio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), availability = producto.Stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", url = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}" } }))</script>
+    <script type="application/ld+json">@Html.Raw(Web.Services.SeoCatalogo.DatosProducto(Model, canonical))</script>
 </head>
 <body>
     <partial name="_StorefrontNav" />
@@ -286,7 +290,7 @@
         </section>
     }
     <dialog id="image-zoom-dialog" class="image-zoom-dialog"><button type="button" id="image-zoom-close" aria-label="Cerrar zoom">×</button><img id="image-zoomed" alt="" /></dialog>
-    <script type="application/ld+json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @context = "https://schema.org", @type = "BreadcrumbList", itemListElement = new[] { new { @type = "ListItem", position = 1, name = "Inicio", item = $"{Context.Request.Scheme}://{Context.Request.Host}/" }, new { @type = "ListItem", position = 2, name = producto.Producto, item = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}" } } }))</script>
+    <script type="application/ld+json">@Html.Raw(Web.Services.SeoCatalogo.Migas(inicio, producto.Producto, canonical))</script>
     <script>
         const shareUrl = document.querySelector('#share-whatsapp')?.getAttribute('data-url') || location.href;
         document.querySelector('#share-whatsapp')?.addEventListener('click', () => {

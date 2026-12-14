@@ -155,21 +155,16 @@ public class CatalogoController(ICatalogoBL catalogo, ICuentaClienteBL cuentas, 
     [HttpGet("/sitemap.xml")]
     public async Task<IActionResult> Sitemap()
     {
-        var baseUrl = $"{Request.Scheme}://{Request.Host}";
+        var baseUrl = Web.Services.SeoCatalogo.Base(Request);
+        var mapa = await catalogo.ObtenerMapaAsync();
         var urls = new List<string> { $"{baseUrl}/", $"{baseUrl}/Catalogo/Ayuda", $"{baseUrl}/Catalogo/Agotados" };
-        var paginasPublicadas = await contenido.ListarPaginasInformativasAsync();
-        if (paginasPublicadas.Any(pagina => pagina.Clave == "cambios" && pagina.Activa)) urls.Add($"{baseUrl}/Catalogo/Devoluciones");
-        if (paginasPublicadas.Any(pagina => pagina.Clave == "terminos" && pagina.Activa)) urls.Add($"{baseUrl}/Catalogo/Terminos");
-        if (paginasPublicadas.Any(pagina => pagina.Clave == "privacidad" && pagina.Activa)) urls.Add($"{baseUrl}/Catalogo/Privacidad");
-        foreach (var marca in await contenido.ListarMarcasAsync())
-            urls.Add($"{baseUrl}/Catalogo/Marca/{marca.Id}");
-        var pagina = 1;
-        (IReadOnlyList<ProductoCatalogo> Productos, int Total) resultado;
-        do
-        {
-            resultado = await catalogo.ListarPaginaAsync(null, null, "recientes", null, null, false, null, null, false, null, false, null, null, null, null, pagina++, 48);
-            urls.AddRange(resultado.Productos.Select(producto => $"{baseUrl}/Compra/Producto/{producto.ProductoId}"));
-        } while ((pagina - 1) * 48 < resultado.Total);
+        if (mapa.Paginas.Contains("cambios")) urls.Add($"{baseUrl}/Catalogo/Devoluciones");
+        if (mapa.Paginas.Contains("terminos")) urls.Add($"{baseUrl}/Catalogo/Terminos");
+        if (mapa.Paginas.Contains("privacidad")) urls.Add($"{baseUrl}/Catalogo/Privacidad");
+        urls.AddRange(mapa.Marcas.Select(id => $"{baseUrl}/Catalogo/Marca/{id}"));
+        urls.AddRange(mapa.Colecciones.Select(id => $"{baseUrl}/Catalogo/Coleccion/{id}"));
+        urls.AddRange(mapa.Categorias.Select(nombre => $"{baseUrl}/Catalogo/Categoria?categoria={Uri.EscapeDataString(nombre)}"));
+        urls.AddRange(mapa.Productos.Select(p => baseUrl + Web.Services.SeoCatalogo.Producto(p.ProductoId,p.Nombre)));
         var xml = new System.Text.StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
         foreach (var url in urls.Distinct())
             xml.Append("<url><loc>").Append(System.Security.SecurityElement.Escape(url)).Append("</loc></url>");
