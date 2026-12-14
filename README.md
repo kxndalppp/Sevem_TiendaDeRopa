@@ -123,3 +123,9 @@ Usá una instancia de SQL Server dedicada a pruebas. Definí la variable de ento
 ## Cotización de checkout
 
 `POST /Compra/Cotizar` recibe formulario con token antifalsificación, sesión del carrito, `metodoEntrega` (Correos o UberFlash), `zonaId` y `codigoCupon` opcional. Omitir el código recalcula sin descuento. Devuelve subtotal, descuento, envio y total en CRC o HTTP 400 con error. Uber Flash se paga aparte. La consulta no reserva unidades. El procedimiento del script 22 vuelve a calcular al confirmar. La conexión del formulario a esta API queda para la etapa visual.
+
+## Ventas y respaldo
+
+Ejecutá `./scripts/Respaldar.ps1` con permisos de respaldo en la instancia local. Genera una copia independiente con checksum y VERIFYONLY en el directorio de SQL Server. La frecuencia, retención, copia externa y ensayo de restauración se gestionan aparte.
+
+Después del 22 aplicá `BaseDeDatos/tienda_db_23_fecha_pago.sql` antes de actualizar la web. Los instantes de creación, pago, envío y entrega se guardan en UTC. Los reportes diarios agrupan por día de Costa Rica (UTC−6), por pago web o venta presencial. Los pagos históricos sin fecha usan creación como aproximación. El resumen diario incluye el envío web y el reporte de prendas lo excluye.

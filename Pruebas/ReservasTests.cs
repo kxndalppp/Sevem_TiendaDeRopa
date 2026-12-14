@@ -55,6 +55,38 @@ public sealed class ReservasTests : IAsyncLifetime
     private Task<int> Stock() => db.ExecuteScalarAsync<int>("SELECT Stock FROM dbo.Variantes WHERE VarianteId = 1");
 
     [Fact]
+    public async Task VentasPorPagoEnMedianocheDeCostaRica()
+    {
+        await Comprar(Guid.NewGuid());
+        var id = await db.QuerySingleAsync<int>("SELECT PedidoId FROM dbo.Pedidos");
+        await compra.AprobarPagoAsync(id, 1);
+        Assert.Single(await compra.ListarVentasDiariasAsync(7));
+        Assert.Equal(1, await db.ExecuteScalarAsync<int>("SELECT COUNT(PagadoEn) FROM dbo.Pedidos"));
+        await db.ExecuteAsync("""
+            UPDATE dbo.Pedidos SET PagadoEn='2026-01-02T05:59:59';
+            INSERT dbo.VentasPersona(MetodoPago,Fecha) VALUES ('Efectivo','2026-01-02T06:00:00');
+            INSERT dbo.VentaPersonaDetalle(VentaId,VarianteId,Cantidad,PrecioUnitario) VALUES (SCOPE_IDENTITY(),1,1,5000);
+            """);
+        var dia = new DateTime(2026,1,1);
+        var web = await compra.ObtenerReporteVentasAsync(dia, dia, null);
+        Assert.Equal(dia, Assert.Single(web.VentasDiarias).Fecha);
+        var pos = await compra.ObtenerReporteVentasAsync(dia.AddDays(1), dia.AddDays(1), null);
+        Assert.Equal(5000m, Assert.Single(pos.VentasDiarias).Total);
+        await Assert.ThrowsAsync<SqlException>(() => compra.RechazarPedidoAsync(id));
+        Assert.Equal(0, await Stock());
+    }
+
+    [Fact]
+    public async Task CancelarDosVecesDevuelveUnaUnidad()
+    {
+        await Comprar(Guid.NewGuid());
+        var id = await db.QuerySingleAsync<int>("SELECT PedidoId FROM dbo.Pedidos");
+        await compra.RechazarPedidoAsync(id);
+        await Assert.ThrowsAsync<SqlException>(() => compra.RechazarPedidoAsync(id));
+        Assert.Equal(1, await Stock());
+    }
+
+    [Fact]
     public async Task CotizarNoReservaYConfirmarRevalida()
     {
         var bl = new LogicaDeNegocio.CompraBL(compra);

@@ -236,20 +236,24 @@ public sealed class CompraDA(string conexion) : ICompraDA
     public async Task<IEnumerable<VentaDiaria>> ListarVentasDiariasAsync(int dias)
     {
         const string sql = """
-            DECLARE @Hoy DATE = CONVERT(date, SYSUTCDATETIME());
-            DECLARE @Desde DATE = DATEADD(day, 1 - @Dias, @Hoy);
-            SELECT CONVERT(date, p.CreadoEn) AS Fecha, COUNT(*) AS Pedidos,
-                   SUM(p.CostoEnvio + COALESCE(detalle.Subtotal, 0) - p.Descuento) AS Total
-            FROM dbo.Pedidos p
-            LEFT JOIN (
-                SELECT PedidoId, SUM(Cantidad * PrecioUnitario) AS Subtotal
-                FROM dbo.PedidoDetalle
-                GROUP BY PedidoId
-            ) detalle ON detalle.PedidoId = p.PedidoId
-            WHERE p.Estado IN ('Pagado', 'Entregado')
-              AND p.CreadoEn >= @Desde
-              AND p.CreadoEn < DATEADD(day, 1, @Hoy)
-            GROUP BY CONVERT(date, p.CreadoEn)
+            DECLARE @Hoy date = CONVERT(date, DATEADD(hour,-6,SYSUTCDATETIME()));
+            DECLARE @Inicio datetime2 = DATEADD(hour,6,CONVERT(datetime2,DATEADD(day,1-@Dias,@Hoy)));
+            DECLARE @Fin datetime2 = DATEADD(day,@Dias,@Inicio);
+            WITH Ventas AS (
+                SELECT COALESCE(p.PagadoEn,p.CreadoEn) AS Instante,
+                       p.CostoEnvio + SUM(d.Cantidad*d.PrecioUnitario) - p.Descuento AS Importe
+                FROM dbo.Pedidos p JOIN dbo.PedidoDetalle d ON d.PedidoId=p.PedidoId
+                WHERE p.Estado IN ('Pagado','Entregado')
+                  AND COALESCE(p.PagadoEn,p.CreadoEn) >= @Inicio AND COALESCE(p.PagadoEn,p.CreadoEn) < @Fin
+                GROUP BY p.PedidoId,p.PagadoEn,p.CreadoEn,p.CostoEnvio,p.Descuento
+                UNION ALL
+                SELECT v.Fecha,SUM(d.Cantidad*d.PrecioUnitario)
+                FROM dbo.VentasPersona v JOIN dbo.VentaPersonaDetalle d ON d.VentaId=v.VentaId
+                WHERE v.Fecha >= @Inicio AND v.Fecha < @Fin
+                GROUP BY v.VentaId,v.Fecha
+            )
+            SELECT CONVERT(date,DATEADD(hour,-6,Instante)) AS Fecha, COUNT(*) AS Pedidos, SUM(Importe) AS Total
+            FROM Ventas GROUP BY CONVERT(date,DATEADD(hour,-6,Instante))
             ORDER BY Fecha;
             """;
         using var db = new SqlConnection(conexion);
@@ -360,7 +364,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
     {
         const string sql = """
             WITH WebLineasBase AS (
-                SELECT p.PedidoId, p.CreadoEn AS Fecha, p.Descuento,
+                SELECT p.PedidoId, DATEADD(hour,-6,COALESCE(p.PagadoEn,p.CreadoEn)) AS Fecha, p.Descuento,
                        prod.ProductoId, prod.Nombre AS Producto, m.MarcaId, m.Nombre AS Marca,
                        d.Cantidad, d.VarianteId,
                        CONVERT(decimal(18,2), d.Cantidad * d.PrecioUnitario) AS ImporteBruto,
@@ -373,7 +377,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
                 JOIN dbo.Productos prod ON prod.ProductoId = v.ProductoId
                 JOIN dbo.Marcas m ON m.MarcaId = prod.MarcaId
                 WHERE p.Estado IN ('Pagado', 'Entregado')
-                  AND p.CreadoEn >= @desde AND p.CreadoEn < DATEADD(day, 1, @hasta)
+                  AND COALESCE(p.PagadoEn,p.CreadoEn) >= @desde AND COALESCE(p.PagadoEn,p.CreadoEn) < @fin
             ), WebLineasProvisionales AS (
                 SELECT *, ROUND(ImporteBruto * (Subtotal - Descuento) / NULLIF(Subtotal, 0), 2) AS ImporteProvisional
                 FROM WebLineasBase
@@ -389,7 +393,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
                 SELECT Tipo, DocumentoId, Fecha, ProductoId, Producto, MarcaId, Marca, Cantidad, Importe
                 FROM WebLineas
                 UNION ALL
-                SELECT CAST('Persona' AS varchar(10)), vp.VentaId, vp.Fecha,
+                SELECT CAST('Persona' AS varchar(10)), vp.VentaId, DATEADD(hour,-6,vp.Fecha),
                        prod.ProductoId, prod.Nombre, m.MarcaId, m.Nombre,
                        d.Cantidad, CONVERT(decimal(18,2), d.Cantidad * d.PrecioUnitario)
                 FROM dbo.VentasPersona vp
@@ -397,7 +401,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
                 JOIN dbo.Variantes v ON v.VarianteId = d.VarianteId
                 JOIN dbo.Productos prod ON prod.ProductoId = v.ProductoId
                 JOIN dbo.Marcas m ON m.MarcaId = prod.MarcaId
-                WHERE vp.Fecha >= @desde AND vp.Fecha < DATEADD(day, 1, @hasta)
+                WHERE vp.Fecha >= @desde AND vp.Fecha < @fin
             )
             SELECT * INTO #LineasReporte
             FROM Lineas
@@ -431,7 +435,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
             ORDER BY Unidades ASC, Total ASC, Producto;
             """;
         using var db = new SqlConnection(conexion);
-        using var resultados = await db.QueryMultipleAsync(sql, new { desde = desde.Date, hasta = hasta.Date, marcaId });
+        using var resultados = await db.QueryMultipleAsync(sql, new { desde = desde.Date.AddHours(6), fin = hasta.Date.AddDays(1).AddHours(6), marcaId });
         var reporte = await resultados.ReadSingleAsync<ReporteVentasResultado>();
         reporte.VentasDiarias = (await resultados.ReadAsync<VentaDiaria>()).ToList();
         reporte.ProductosMasVendidos = (await resultados.ReadAsync<ProductoMasVendido>()).ToList();
@@ -454,7 +458,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
                 UNION ALL
                 SELECT PedidoId, N'Pedido pagado sin despachar por más de 24 horas', NombreCliente, Estado, CreadoEn, VenceEn
                 FROM dbo.Pedidos
-                WHERE Estado = 'Pagado' AND EnviadoEn IS NULL AND CreadoEn <= DATEADD(hour, -24, @Ahora)
+                WHERE Estado = 'Pagado' AND EnviadoEn IS NULL AND COALESCE(PagadoEn,CreadoEn) <= DATEADD(hour, -24, @Ahora)
             )
             SELECT TOP (50) PedidoId, Tipo, NombreCliente, Estado, CreadoEn, VenceEn
             FROM Alertas

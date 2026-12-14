@@ -216,7 +216,7 @@ public class AdminController(
     [HttpGet]
     public async Task<IActionResult> Ventas(DateTime? desde, DateTime? hasta, int? marcaId)
     {
-        var hoy = DateTime.UtcNow.Date;
+        var hoy = DateTime.UtcNow.AddHours(-6).Date;
         var fechaDesde = (desde ?? hoy.AddDays(-29)).Date;
         var fechaHasta = (hasta ?? hoy).Date;
         if (fechaDesde > fechaHasta || (fechaHasta - fechaDesde).TotalDays > 365)
@@ -243,8 +243,8 @@ public class AdminController(
         if (tipo is not ("ventas" or "inventario" or "clientes" or "productos") || formato is not ("xlsx" or "pdf"))
             return BadRequest("Seleccioná un tipo y formato de reporte válidos.");
 
-        var desdeFecha = (desde ?? DateTime.UtcNow.Date.AddDays(-29)).Date;
-        var hastaFecha = (hasta ?? DateTime.UtcNow.Date).Date;
+        var desdeFecha = (desde ?? DateTime.UtcNow.AddHours(-6).Date.AddDays(-29)).Date;
+        var hastaFecha = (hasta ?? DateTime.UtcNow.AddHours(-6).Date).Date;
         if (desdeFecha > hastaFecha || (hastaFecha - desdeFecha).TotalDays > 365)
             return BadRequest("El rango debe ser válido y no puede superar 366 días.");
 
