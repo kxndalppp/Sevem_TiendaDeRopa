@@ -15,11 +15,11 @@ public sealed class CacheNavegacionTests
         {
             Interlocked.Increment(ref consultas);
             await Task.Yield();
-            return [new() { Id = 1, Nombre = "Sevem" }];
+            return [new() { Id = 1, Nombre = "RAGESHIT" }];
         }
         var respuestas = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => cache.MarcasAsync(Consultar)));
         respuestas[0].Single().Nombre = "Cambiado";
-        Assert.Equal("Sevem", (await cache.MarcasAsync(Consultar)).Single().Nombre);
+        Assert.Equal("RAGESHIT", (await cache.MarcasAsync(Consultar)).Single().Nombre);
         Assert.Equal(1, consultas);
     }
 

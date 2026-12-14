@@ -1,76 +1,8 @@
-@model IReadOnlyList<Abstracciones.OpcionInventario>
-<div class="a">
-    <section class="stage">
-        <h1 class="sr">Sevem y rag3sh!t</h1>
-        <div class="logo3d" data-logo="sevem" role="img" aria-label="Logo de Sevem"><img src="~/img/hero/logo-sevem.png" alt="" /></div>
-        <div class="logo3d" data-logo="rag" role="img" aria-label="Logo de rag3sh!t"><img src="~/img/hero/logo-rag.png" alt="" /></div>
-        <a class="stage-go" href="#catalogo">Ver las prendas</a>
-    </section>
-    <section class="scene scene--dark" data-scene style="--len:260svh" aria-label="Qué es Sevem × rag3sh!t">
-        <div class="pin pin--text">
-            <p class="reveal" data-reveal>Segunda mano escogida. Streetwear propio. Una sola tienda.</p>
-        </div>
-    </section>
-    @{
-        var sevem = Model.Take(2).FirstOrDefault(m => m.Id == 1);
-        var rag = Model.Take(2).FirstOrDefault(m => m.Id != 1);
-    }
-    <section class="scene scene--light" data-scene style="--len:260svh" aria-label="Sevem">
-        <div class="pin pin--obj">
-            <div class="obj obj--zoom"><img src="~/img/hero/sevem.webp" alt="Prenda vintage de Sevem" loading="lazy" /></div>
-            <div class="copy">
-                <span class="tag">Sevem</span>
-                <p class="reveal" data-reveal>Piezas vintage escogidas una por una.</p>
-                @if (sevem is not null)
-                {
-                    <a class="cta" asp-controller="Catalogo" asp-action="Marca" asp-route-id="@sevem.Id">Ver Sevem</a>
-                }
-            </div>
-        </div>
-    </section>
-    <section class="scene scene--dark" data-scene style="--len:300svh" aria-label="rag3sh!t">
-        <div class="pin pin--obj">
-            <div class="obj obj--spin"><img src="~/img/hero/rag-zip.webp" alt="Sudadera con cierre rag3sh!t con estampado de rostro y capucha SHITT" loading="lazy" /></div>
-            <div class="copy">
-                <span class="tag">rag3sh!t</span>
-                <p class="reveal" data-reveal>Streetwear propio. Est. 26.</p>
-                @if (rag is not null)
-                {
-                    <a class="cta" asp-controller="Catalogo" asp-action="Marca" asp-route-id="@rag.Id">Ver rag3sh!t</a>
-                }
-            </div>
-        </div>
-    </section>
-    <section class="scene scene--dark" data-scene style="--len:280svh" aria-label="Detalles de rag3sh!t">
-        <div class="pin pin--strip">
-            <p class="reveal" data-reveal>Caligrafía, estampados y mangas largas.</p>
-            <div class="strip">
-                <img src="~/img/hero/rag-foto.webp" alt="Sudadera negra con foto estampada y mangas con caligrafía" loading="lazy" />
-                <img src="~/img/hero/rag-tee-negra.webp" alt="Camiseta negra con caligrafía blanca" loading="lazy" />
-                <img src="~/img/hero/rag-tee-blanca.webp" alt="Camiseta blanca con caligrafía roja" loading="lazy" />
-                <img src="~/img/hero/rag-plana.webp" alt="Sudadera negra con capucha SHITT" loading="lazy" />
-            </div>
-        </div>
-    </section>
-    <section class="scene scene--dark" data-scene style="--len:220svh" aria-label="Ver las prendas">
-        <div class="pin pin--full">
-            <img class="bleed" src="~/img/hero/rag-ascensor.webp" alt="" loading="lazy" />
-            <div class="copy copy--bottom">
-                <p class="reveal" data-reveal>Elige tu pieza.</p>
-                <a class="cta" href="#catalogo">Ver las prendas</a>
-            </div>
-        </div>
-    </section>
-    <section class="duo">
-        @foreach (var m in Model.Take(2))
-        {
-            var s = m.Id == 1;
-            <a asp-controller="Catalogo" asp-action="Marca" asp-route-id="@m.Id">
-                <img src="~/img/hero/@(s ? "sevem" : "rag").webp" alt="" loading="lazy" />
-                <span><b>@m.Nombre</b>@(s ? "Segunda mano escogida" : "Streetwear propio")</span>
-            </a>
-        }
-    </section>
-</div>
-<script src="~/js/scenes.js" asp-append-version="true" defer></script>
-<script type="module" src="~/js/hero.js" asp-append-version="true"></script>
+<section class="rage-hero" aria-labelledby="rage-title">
+    <img src="~/img/hero/rag-ascensor.webp" alt="Sudadera negra RAGESHIT con estampado blanco en el puño" fetchpriority="high" />
+    <div class="rage-copy">
+        <p><i></i> Streetwear &nbsp; / &nbsp; Costa Rica</p>
+        <h1 id="rage-title">RAGESHIT</h1>
+        <a href="#catalogo">Explorar colección <span aria-hidden="true">↓</span></a>
+    </div>
+</section>

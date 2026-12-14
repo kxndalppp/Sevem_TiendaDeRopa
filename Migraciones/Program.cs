@@ -43,14 +43,14 @@ public static class Migrador
             validar.CommandText += """
 
                 DECLARE @resultado int;
-                EXEC @resultado=sys.sp_getapplock @Resource='Sevem.Migraciones', @LockMode='Exclusive',
+                EXEC @resultado=sys.sp_getapplock @Resource='RAGESHIT.Migraciones', @LockMode='Exclusive',
                     @LockOwner='Session', @LockTimeout=10000;
                 IF @resultado < 0 THROW 51001, 'Otra migración está en curso.', 1;
                 """;
         validar.ExecuteNonQuery();
         var motor = DeployChanges.To.SqlDatabase(conexion)
             .WithScriptsEmbeddedInAssembly(typeof(Migrador).Assembly)
-            .JournalToSqlTable("dbo", "SevemMigraciones")
+            .JournalToSqlTable("dbo", "RageshitMigraciones")
             .WithTransactionPerScript()
             .Build();
         var pendientes = motor.GetScriptsToExecute();

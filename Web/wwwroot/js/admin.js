@@ -105,11 +105,11 @@
                 const summary = form.closest(".ap-promo").querySelector("div > p");
                 summary.textContent = summary.textContent.split(" · ")[0] + " · " + (date ? "Válido hasta " + date : "Sin vencimiento");
                 if (dialog.open) dialog.close();
-                document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind:"success",message:"Reglas del cupón guardadas."}}));
+                document.dispatchEvent(new CustomEvent("rageshit:toast",{detail:{kind:"success",message:"Reglas del cupón guardadas."}}));
             } catch {
                 error.textContent = "No se pudo confirmar el guardado. Revisá los límites, el cliente y tu sesión.";
                 error.hidden = false;
-                if (!dialog.open) document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind:"error",message:error.textContent}}));
+                if (!dialog.open) document.dispatchEvent(new CustomEvent("rageshit:toast",{detail:{kind:"error",message:error.textContent}}));
             } finally {
                 delete dialog.dataset.saving;
                 dialog.querySelector("[data-ap-close]").disabled = false;
@@ -220,7 +220,7 @@
             const response = await fetch(form.action,{method:"POST",body,signal:AbortSignal.timeout(15000)});
             if (response.status !== 204) throw new Error();
             dialog.close();
-            document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind:"success",message:"Costo guardado para " + product + "."}}));
+            document.dispatchEvent(new CustomEvent("rageshit:toast",{detail:{kind:"success",message:"Costo guardado para " + product + "."}}));
         } catch {
             error.textContent = "No se pudo confirmar el cambio. Consultá el historial antes de reintentar.";
             error.hidden = false;

@@ -49,8 +49,8 @@ public sealed class SeguridadController(DobleFactor factor, IAutenticacionAdminB
         if (estado is null || estado.SecretoProtegido is not null) return Conflict();
         var alta = factor.Iniciar(Perfil.UsuarioId,Perfil.VersionAcceso);
         HttpContext.Session.SetString(Alta,alta.Solicitud);
-        var etiqueta = Uri.EscapeDataString($"Sevem:{User.FindFirstValue(ClaimTypes.Email)}");
-        return Ok(new { alta.Clave, uri = $"otpauth://totp/{etiqueta}?secret={alta.Clave}&issuer=Sevem&digits=6&period=30" });
+        var etiqueta = Uri.EscapeDataString($"RAGESHIT:{User.FindFirstValue(ClaimTypes.Email)}");
+        return Ok(new { alta.Clave, uri = $"otpauth://totp/{etiqueta}?secret={alta.Clave}&issuer=RAGESHIT&digits=6&period=30" });
     }
 
     [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("factor-panel")]

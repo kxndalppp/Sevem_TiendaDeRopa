@@ -1,6 +1,6 @@
 # TiendaRopa
 
-Tienda para las marcas Sevem y rag3sh!t, desarrollada con ASP.NET Core MVC (.NET 10), SQL Server y Dapper.
+Tienda de RAGESHIT, desarrollada con ASP.NET Core MVC (.NET 10), SQL Server y Dapper.
 
 ## Requisitos
 
@@ -96,7 +96,7 @@ En **Panel → Gestionar envíos y seguimiento**, registrá manualmente el núme
 
 ## Estado
 
-Implementado: portada con accesos visuales a Sevem y rag3sh!t, catálogo con filtros, fichas de producto con galería, borradores y productos destacados, gestión de productos, variantes y stock mínimo, configuración y autenticación de administración, registro e inicio de sesión de clientes, recuperación de contraseña, perfil, historial de pedidos, carrito, checkout y seguimiento privado. El panel incluye gestión de pedidos y clientes, moderación de reseñas, reportes de ventas y productos, exportación a Excel/PDF, cierres diarios de caja con fondo inicial y movimientos, cupones editables y contenido administrable de portada.
+Implementado: portada con accesos visuales a RAGESHIT, catálogo con filtros, fichas de producto con galería, borradores y productos destacados, gestión de productos, variantes y stock mínimo, configuración y autenticación de administración, registro e inicio de sesión de clientes, recuperación de contraseña, perfil, historial de pedidos, carrito, checkout y seguimiento privado. El panel incluye gestión de pedidos y clientes, moderación de reseñas, reportes de ventas y productos, exportación a Excel/PDF, cierres diarios de caja con fondo inicial y movimientos, cupones editables y contenido administrable de portada.
 
 Los clientes pueden consultar el historial de notificaciones desde **Mi cuenta → Notificaciones**; los cambios de estado, guía y entrega quedan registrados automáticamente. Desde **Mi cuenta → Mis datos → Eliminar mi cuenta**, la cuenta se elimina de forma permanente solo después de confirmar la contraseña actual. Los pedidos conservan su historial operativo, pero pierden la referencia a la cuenta eliminada.
 
@@ -118,7 +118,7 @@ El formulario reutiliza el intento en la misma sesión mientras no cambien el cl
 
 ## Pruebas de integración
 
-Usá una instancia de SQL Server dedicada a pruebas. Definí la variable de entorno SEVEM_TEST_SQL con una conexión que permita crear y eliminar bases de prueba. No guardés credenciales en el repositorio. Ejecutá `dotnet test TiendaRopa.slnx`. Cada prueba crea una base temporal con nombre aleatorio, aplica los scripts con datos de ejemplo y elimina esa base al terminar.
+Usá una instancia de SQL Server dedicada a pruebas. Definí la variable de entorno RAGESHIT_TEST_SQL con una conexión que permita crear y eliminar bases de prueba. No guardés credenciales en el repositorio. Ejecutá `dotnet test TiendaRopa.slnx`. Cada prueba crea una base temporal con nombre aleatorio, aplica los scripts con datos de ejemplo y elimina esa base al terminar.
 
 ## Cotización de checkout
 
@@ -148,7 +148,7 @@ SMTP requiere TLS por defecto y las credenciales se configuran en pareja. Solo s
 
 ### Respaldo diario local
 
-Con PowerShell 7 ejecutá una vez `./scripts/ProgramarRespaldo.ps1`. Registra la tarea de Windows **Sevem - Respaldo diario TiendaRopa** a las 21:00 locales para la instancia MSSQLSERVER01. Requiere sesión iniciada, acceso al repositorio en su ubicación actual, sqlcmd y permisos de respaldo en SQL Server. Intenta recuperar ejecuciones omitidas cuando esté disponible. Consultá el último resultado con `Get-ScheduledTaskInfo -TaskName 'Sevem - Respaldo diario TiendaRopa'`. El código 0 indica éxito. No elimina copias antiguas. Revisá el espacio libre y mantené una copia fuera del equipo.
+Con PowerShell 7 ejecutá una vez `./scripts/ProgramarRespaldo.ps1`. Registra la tarea de Windows **RAGESHIT - Respaldo diario TiendaRopa** a las 21:00 locales para la instancia MSSQLSERVER01. Requiere sesión iniciada, acceso al repositorio en su ubicación actual, sqlcmd y permisos de respaldo en SQL Server. Intenta recuperar ejecuciones omitidas cuando esté disponible. Consultá el último resultado con `Get-ScheduledTaskInfo -TaskName 'RAGESHIT - Respaldo diario TiendaRopa'`. El código 0 indica éxito. No elimina copias antiguas. Revisá el espacio libre y mantené una copia fuera del equipo.
 
 ### Migraciones con DbUp a partir del script 24
 
@@ -164,7 +164,7 @@ dotnet run --project Migraciones -- --aplicar
 dotnet run --project Migraciones
 ```
 
-El último comando debe mostrar cero pendientes. En otros ambientes definí la variable con la conexión del destino correspondiente. El ejecutor registra cada script en `dbo.SevemMigraciones` dentro de su transacción. Usa bloqueo exclusivo por sesión para serializar actualizaciones. No edites ni renombres scripts registrados. Agregá nuevos archivos numerados sin USE ni CREATE DATABASE. El 24 agrega un índice filtrado de vencimiento para pedidos pendientes.
+El último comando debe mostrar cero pendientes. En otros ambientes definí la variable con la conexión del destino correspondiente. El ejecutor registra cada script en `dbo.RageshitMigraciones` dentro de su transacción. Usa bloqueo exclusivo por sesión para serializar actualizaciones. No edites ni renombres scripts registrados. Agregá nuevos archivos numerados sin USE ni CREATE DATABASE. El 24 agrega un índice filtrado de vencimiento para pedidos pendientes.
 
 ### Carrito e intentos de compra
 
@@ -317,7 +317,7 @@ Para cancelar, enviar `POST /Compra/CancelarAvisoReposicion` con `varianteId`, s
 
 ### Avisos y confirmaciones compartidas
 
-El Tag Helper de `body` incluye `_Feedback` una vez por documento. Usá `TempData["Mensaje"]` para éxitos, `TempData["Aviso"]` para información y `TempData["Error"]` para errores. Los mensajes se muestran como texto. Los éxitos se ocultan a los seis segundos y el temporizador se pausa con el puntero, el foco o la pestaña oculta. Los demás avisos se descartan manualmente. Desde JavaScript se puede emitir el evento `sevem:toast` en `document` con `detail.message` y `detail.kind` (`success`, `info` o `error`).
+El Tag Helper de `body` incluye `_Feedback` una vez por documento. Usá `TempData["Mensaje"]` para éxitos, `TempData["Aviso"]` para información y `TempData["Error"]` para errores. Los mensajes se muestran como texto. Los éxitos se ocultan a los seis segundos y el temporizador se pausa con el puntero, el foco o la pestaña oculta. Los demás avisos se descartan manualmente. Desde JavaScript se puede emitir el evento `rageshit:toast` en `document` con `detail.message` y `detail.kind` (`success`, `info` o `error`).
 
 Para confirmar una acción, agregá `data-confirm` con la explicación y `data-accept` con el nombre de la acción al formulario. Usá `data-danger` si es destructiva. El diálogo permite volver con Escape y conserva la validación del formulario. El checkout consulta `/Compra/Cotizar` antes de habilitar la confirmación. El servidor sigue validando la compra al crear el pedido.
 
@@ -358,3 +358,11 @@ El botón de cada tarjeta consulta /Compra/VistaRapida/{id} al abrirse. Solo se 
 ### Navegación del catálogo
 
 La búsqueda y el orden se mantienen visibles. Más filtros permite seleccionar marca, talla, color, precios y otras características. Cada etiqueta quita un filtro y vuelve a la primera página conservando el resto. Las búsquedas y los listados ordenados muestran los resultados en el orden de la consulta, sin intercalar colecciones de portada.
+
+## RAGESHIT
+
+La instalación nueva usa una sola marca con identificador 2. El catálogo conserva los identificadores existentes de productos y variantes. La portada utiliza la foto local de la colección. El panel mantiene la operación de inventario bajo la marca propia.
+
+La cuenta reúne pedidos, avisos, favoritos, beneficios, direcciones y perfil. Si falla el servicio de ubicaciones, el formulario permite escribir la provincia, el cantón y el distrito. La reserva muestra el monto para SINPE, separa Uber Flash del importe de prendas y deja de ofrecer el pago al vencer. El teléfono SINPE solo aparece si se configuró Contacto__Sinpe con ocho dígitos.
+
+En bases existentes, comprobá que el historial DbUp esté en dbo.RageshitMigraciones antes de aplicar scripts. La conversión de la base local fue una operación única y no se repite en instalaciones nuevas. El cambio de identificadores afecta a los secretos de desarrollo y al propósito de protección TOTP. Antes de actualizar otro ambiente, conservá su configuración y planificá la migración de los factores activos.

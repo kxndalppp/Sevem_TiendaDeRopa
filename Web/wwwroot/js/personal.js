@@ -1,6 +1,6 @@
 (() => {
-    const show = message => document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind:"success",message}}));
-    const key = "sevem.panel.saved";
+    const show = message => document.dispatchEvent(new CustomEvent("rageshit:toast",{detail:{kind:"success",message}}));
+    const key = "rageshit.panel.saved";
     try {
         const note = sessionStorage.getItem(key);
         sessionStorage.removeItem(key);

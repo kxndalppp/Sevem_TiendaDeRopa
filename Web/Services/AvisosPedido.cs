@@ -39,7 +39,7 @@ public sealed class AvisosPedido(string conexion, IEmailSender correo, ILogger<A
         {
             if (!MailAddress.TryCreate(aviso.Correo,out var destino) || destino.Address != aviso.Correo)
                 throw new FormatException();
-            await correo.SendAsync(destino.Address,$"Sevem | {asunto} · Pedido #{aviso.PedidoId}",texto);
+            await correo.SendAsync(destino.Address,$"RAGESHIT | {asunto} · Pedido #{aviso.PedidoId}",texto);
         }
         catch (Exception ex) when (!token.IsCancellationRequested)
         {

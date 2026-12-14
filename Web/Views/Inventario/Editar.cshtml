@@ -27,7 +27,7 @@
             <input asp-for="Nombre" maxlength="120" />
             <span asp-validation-for="Nombre" class="admin-validation"></span>
             <label asp-for="MarcaId">Marca</label>
-            <select asp-for="MarcaId" asp-items="Model.Marcas"><option value="0">Seleccioná una marca</option></select>
+            <select asp-for="MarcaId" asp-items="Model.Marcas"></select>
             <span asp-validation-for="MarcaId" class="admin-validation"></span>
             <label asp-for="CategoriaId">Categoría</label>
             <select asp-for="CategoriaId" asp-items="Model.Categorias"><option value="0">Seleccioná una categoría</option></select>
@@ -38,29 +38,21 @@
             <label asp-for="PrecioAnterior">Precio anterior (opcional)</label>
             <input asp-for="PrecioAnterior" type="number" min="0" step="0.01" />
             <span asp-validation-for="PrecioAnterior" class="admin-validation"></span>
-            <label asp-for="TipoProducto">Tipo de producto</label>
-            <select asp-for="TipoProducto">
-                <option value="SegundaMano">SEVEM · Prenda de segunda mano</option>
-                <option value="MarcaPropia">RAG3SH!T · Marca propia</option>
-            </select>
+            <input type="hidden" name="TipoProducto" value="MarcaPropia" />
             <span asp-validation-for="TipoProducto" class="admin-validation"></span>
             <label asp-for="EstadoPrenda">Estado de la prenda</label>
             <select asp-for="EstadoPrenda">
                 <option>Sin especificar</option><option>Nuevo con etiqueta</option><option>Excelente</option><option>Muy bueno</option><option>Bueno</option><option>Con detalles</option>
             </select>
             <span asp-validation-for="EstadoPrenda" class="admin-validation"></span>
-            <label asp-for="MarcaOriginal">Marca original (opcional, para prendas vintage)</label>
-            <input asp-for="MarcaOriginal" maxlength="80" placeholder="Marca de la etiqueta original" />
             <label asp-for="EpocaEstilo">Década o estilo (opcional)</label>
             <input asp-for="EpocaEstilo" maxlength="60" placeholder="Ej. años 90, workwear, Y2K" />
             <label asp-for="MedidasReales">Medidas reales (opcional)</label>
             <textarea asp-for="MedidasReales" rows="3" maxlength="1200" placeholder="Ancho de pecho, largo, cintura, tiro... indicá cm"></textarea>
             <label asp-for="DetallesEstado">Detalles, desgaste o imperfecciones (opcional)</label>
             <textarea asp-for="DetallesEstado" rows="3" maxlength="1000" placeholder="Describí cualquier detalle visible o escribí que no presenta detalles conocidos"></textarea>
-            <label asp-for="ReferenciaCalce">Referencia de calce/modelo (opcional, para RAG3SH!T)</label>
+            <label asp-for="ReferenciaCalce">Referencia de calce/modelo (opcional, para RAGESHIT)</label>
             <input asp-for="ReferenciaCalce" maxlength="300" placeholder="Talla que usa el modelo y sus medidas" />
-            <label class="admin-checkbox"><input asp-for="EsPiezaUnica" /> Pieza única (solo 1 unidad total)</label>
-            <span class="admin-help">En prendas de segunda mano, las fotos existentes de la galería pueden mostrar etiquetas, textura y defectos. Una pieza única no puede superar 1 unidad sumando todas sus variantes.</span>
             <label class="admin-checkbox"><input asp-for="Exclusivo" /> Producto exclusivo</label>
             <label class="admin-checkbox"><input asp-for="Publicado" /> Publicado en la tienda</label>
             <span asp-validation-for="Publicado" class="admin-validation"></span>

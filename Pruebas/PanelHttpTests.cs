@@ -26,7 +26,7 @@ public sealed partial class ReservasTests
     {
         var destino = new SqlConnectionStringBuilder(conexion);
         Assert.Equal(nombre, destino.InitialCatalog);
-        Assert.StartsWith("SevemPruebas_", nombre);
+        Assert.StartsWith("RageshitPruebas_", nombre);
         var opciones = new ProcessStartInfo("dotnet", "Web.dll --urls http://127.0.0.1:0")
         {
             WorkingDirectory = AppContext.BaseDirectory,
@@ -60,6 +60,10 @@ public sealed partial class ReservasTests
             using var beneficios = await cliente.GetAsync("/Beneficios");
             Assert.Equal(HttpStatusCode.Redirect, beneficios.StatusCode);
             Assert.Equal("/Cuenta/Ingresar?returnUrl=%2FBeneficios", beneficios.Headers.Location?.OriginalString);
+            var tienda = await cliente.GetStringAsync("/");
+            Assert.Contains("RAGESHIT",tienda);
+            Assert.DoesNotContain("Todas las marcas",tienda);
+            Assert.Single(Regex.Matches(tienda,"id=\"rage-title\"").Cast<Match>());
             var robots = await cliente.GetStringAsync("/robots.txt");
             Assert.Contains($"Sitemap: {cliente.BaseAddress}sitemap.xml", robots);
             var mapa = System.Xml.Linq.XDocument.Parse(await cliente.GetStringAsync("/sitemap.xml"));
@@ -147,9 +151,9 @@ public sealed partial class ReservasTests
             Assert.Contains("href=\"/Rentabilidad/Informe\"",panel);
             Assert.Contains("id=\"ap-search\"",panel);
             Assert.Contains("id=\"ap-export\"",panel);
-            var informe = await cliente.GetStringAsync("/Rentabilidad/Informe?marcaId=1");
-            Assert.Contains("selected=\"selected\" value=\"1\"",informe);
-            Assert.Contains("marcaId=1",informe);
+            var informe = await cliente.GetStringAsync("/Rentabilidad/Informe?marcaId=2");
+            Assert.Contains("selected=\"selected\" value=\"2\"",informe);
+            Assert.Contains("marcaId=2",informe);
             Assert.DoesNotContain("class=\"metric-label\">Gastos",informe);
             Assert.Contains("class=\"metric-label\">Gastos",await cliente.GetStringAsync("/Rentabilidad/Informe"));
             var etiqueta = await cliente.GetByteArrayAsync("/Codigos/Etiqueta?varianteId=1&formato=qr");
@@ -310,7 +314,7 @@ public sealed partial class ReservasTests
                 WHILE @i<=25
                 BEGIN
                     INSERT dbo.Productos(MarcaId,CategoriaId,Nombre,Precio,Publicado)
-                    SELECT 1,CategoriaId,CONCAT('SerieFiltro ',@i),5000+@i,1 FROM dbo.Productos WHERE ProductoId=1;
+                    SELECT 2,CategoriaId,CONCAT('SerieFiltro ',@i),5000+@i,1 FROM dbo.Productos WHERE ProductoId=1;
                     INSERT dbo.Variantes(ProductoId,Talla,Color,Stock) VALUES(SCOPE_IDENTITY(),'M','Azul',1);
                     SET @i+=1;
                 END

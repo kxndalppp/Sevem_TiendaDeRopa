@@ -16,7 +16,7 @@
         }
     });
 
-    const themeKey = 'sevem-store-theme';
+    const themeKey = 'rageshit-store-theme';
     const storedTheme = localStorage.getItem(themeKey);
     const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
     const initialTheme = storedTheme === 'dark' || (!storedTheme && prefersDark) ? 'dark' : 'light';

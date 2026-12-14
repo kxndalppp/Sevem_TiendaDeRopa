@@ -1,6 +1,6 @@
 param([datetime]$Hora = [datetime]::Today.AddHours(21))
 $ErrorActionPreference = 'Stop'
-$nombre = 'Sevem - Respaldo diario TiendaRopa'
+$nombre = 'RAGESHIT - Respaldo diario TiendaRopa'
 $script = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'Respaldar.ps1')).Path
 $usuario = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $accion = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'pwsh.exe') -Argument ('-NoProfile -NonInteractive -File "{0}"' -f $script)

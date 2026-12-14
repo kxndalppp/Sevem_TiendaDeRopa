@@ -31,7 +31,7 @@ UPDATE p
 SET TipoProducto = N'MarcaPropia'
 FROM dbo.Productos p
 JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
-WHERE LOWER(m.Nombre) LIKE N'%rag3sh%';
+WHERE m.Nombre=N'RAGESHIT';
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Productos_TipoProducto')

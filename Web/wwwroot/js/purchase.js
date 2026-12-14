@@ -3,7 +3,7 @@
 (() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cart = document.querySelector(".cart-page main.flow");
-    const toast = (message, kind="success") => document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind,message}}));
+    const toast = (message, kind="success") => document.dispatchEvent(new CustomEvent("rageshit:toast",{detail:{kind,message}}));
     const enhance = () => cart?.querySelectorAll("[data-qty]").forEach(form => {
         const field = form.elements.cantidad;
         form.dataset.enhanced = "1";
@@ -86,10 +86,10 @@
             try {
                 await navigator.clipboard.writeText(window.location.href);
                 button.textContent = "Enlace copiado";
-                document.dispatchEvent(new CustomEvent("sevem:toast", { detail: { kind: "success", message: "Enlace copiado." } }));
+                document.dispatchEvent(new CustomEvent("rageshit:toast", { detail: { kind: "success", message: "Enlace copiado." } }));
             } catch {
                 button.textContent = "No se pudo copiar";
-                document.dispatchEvent(new CustomEvent("sevem:toast", { detail: { kind: "error", message: "No se pudo copiar el enlace. Copialo desde la barra de direcciones." } }));
+                document.dispatchEvent(new CustomEvent("rageshit:toast", { detail: { kind: "error", message: "No se pudo copiar el enlace. Copialo desde la barra de direcciones." } }));
             }
             window.setTimeout(() => { button.textContent = original; }, reduceMotion ? 1500 : 2000);
         });
@@ -145,9 +145,9 @@
         button.addEventListener("click",async()=>{
             try {
                 await navigator.clipboard.writeText(button.dataset.copyValue);
-                document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind:"success",message:"Copiado al portapapeles."}}));
+                document.dispatchEvent(new CustomEvent("rageshit:toast",{detail:{kind:"success",message:"Copiado al portapapeles."}}));
             } catch {
-                document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind:"error",message:"Copialo manualmente desde el botón."}}));
+                document.dispatchEvent(new CustomEvent("rageshit:toast",{detail:{kind:"error",message:"Copialo manualmente desde el botón."}}));
             }
         });
     });

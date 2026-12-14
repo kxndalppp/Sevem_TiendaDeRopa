@@ -20,8 +20,8 @@
     var paginaActual = ViewData["Pagina"] as int? ?? 1;
     var paginas = ViewData["Paginas"] as int? ?? 1;
     var totalProductos = ViewData["TotalProductos"] as int? ?? productos.Count;
-    var tituloCatalogo = ViewData["CatalogTitle"] as string ?? "Sevem × rag3sh!t | Tienda";
-    var descripcionCatalogo = ViewData["CatalogDescription"] as string ?? "Descubrí prendas vintage y streetwear de Sevem y rag3sh!t.";
+    var tituloCatalogo = ViewData["CatalogTitle"] as string ?? "RAGESHIT | Tienda";
+    var descripcionCatalogo = ViewData["CatalogDescription"] as string ?? "Descubrí streetwear de RAGESHIT.";
     var bannersInicio = ViewData["BannersInicio"] as IReadOnlyList<Abstracciones.BannerInicio> ?? [];
     var seleccionesInicio = ViewData["SeleccionesInicio"] as IReadOnlyList<Abstracciones.SeleccionInicio> ?? [];
     var productosPortada = ViewData["ProductosPortada"] as IReadOnlyList<Abstracciones.ProductoCatalogo> ?? [];
@@ -42,7 +42,7 @@
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=IBM+Plex+Mono&family=Inter:wght@400;600&family=Inter+Tight:wght@400&display=swap" rel="stylesheet" />
-    <link href="/css/hero.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/hero.css" rel="stylesheet" asp-append-version="true" />
     <script src="/js/storefront.js" defer></script>
     <link rel="stylesheet" href="~/css/vista-rapida.css" asp-append-version="true" />
     <script src="~/js/vista-rapida.js" asp-append-version="true" defer></script>
@@ -68,39 +68,20 @@
         ["precioMax"]=(precioMaxActual?.ToString(System.Globalization.CultureInfo.InvariantCulture),$"Hasta ₡{precioMaxActual:N0}")
     }.Where(x=>!string.IsNullOrWhiteSpace(x.Value.Valor)).ToDictionary();
     var inicio = filtros.Count==0 && paginaActual==1 && ordenActual=="recientes";
-    var esPortada = inicio && marcas.Count>=2;
-    }
-    @if (esPortada)
-    {
-        <partial name="_Intro" />
+    var esPortada = inicio;
     }
     <partial name="_StorefrontNav" />
+    <main id="main-content">
     @if (esPortada)
     {
-        <partial name="_HomeHero" model="marcas" />
+        <partial name="_HomeHero" />
     }
     else
     {
-    <header class="store-header home-hero">
-        <p class="store-kicker">Vintage · Streetwear · Costa Rica</p>
-        <h1>@(marcaActual.HasValue ? tituloCatalogo : "Sevem × rag3sh!t")</h1>
-        <nav aria-label="Accesos de tienda">
-            <a asp-action="Index" asp-route-q="@busquedaActual" asp-route-orden="@ordenActual" aria-current="@(marcaActual is null ? "page" : null)">Todo</a>
-            <a asp-action="Agotados">Agotados</a>
-            <a asp-controller="Catalogo" asp-action="Ayuda">Ayuda</a>
-            @if (User.IsInRole("Cliente"))
-            {
-                <a asp-controller="Cuenta" asp-action="Pedidos">Mi cuenta</a>
-                <a asp-controller="Cuenta" asp-action="Favoritos">Favoritos</a>
-            }
-            else
-            {
-                <a asp-controller="Cuenta" asp-action="Ingresar">Iniciar sesión</a>
-            }
-            <a asp-area="Admin" asp-controller="Admin" asp-action="Login">Administración</a>
-            <a class="store-cart-link" asp-controller="Compra" asp-action="Carrito">Carrito</a>
-        </nav>
-    </header>
+        <header class="rage-heading">
+            <p>RAGESHIT / Costa Rica</p>
+            <h1>@(soloAgotados ? "Agotados" : categoriaActual ?? "Catálogo")</h1>
+        </header>
     }
     @if (inicio && bannersInicio.Count > 0)
     {
@@ -137,34 +118,13 @@
             }
         </section>
     }
-    @if (inicio && ViewData["Error"] is null && marcas.Count > 0)
-    {
-        <section class="brand-landing" aria-label="Explorá nuestras marcas">
-            <p class="brand-landing-kicker">Marcas de la tienda</p>
-            <h2>¿Qué va con vos?</h2>
-            <div class="brand-feature-grid">
-                @foreach (var marca in marcas.Take(2))
-                {
-                    var destacado = productos.FirstOrDefault(p => p.MarcaId == marca.Id && p.Destacado && !string.IsNullOrWhiteSpace(p.Imagen))
-                        ?? productos.FirstOrDefault(p => p.MarcaId == marca.Id && !string.IsNullOrWhiteSpace(p.Imagen));
-                    var claseMarca = marca.Id == 1 ? "brand-feature-sevem" : "brand-feature-rag";
-                    <a class="brand-feature @claseMarca" asp-action="Marca" asp-route-id="@marca.Id">
-                        @if (destacado is not null) { <img src="@destacado.Imagen" alt="" loading="lazy" /> }
-                        <span class="brand-feature-shade"></span>
-                        <span class="brand-feature-copy"><span class="brand-feature-tag">@marca.Nombre</span><strong>@marca.Nombre</strong><span>Descubrí las prendas de @marca.Nombre.</span><span class="brand-feature-cta">Explorar @marca.Nombre <span aria-hidden="true">↗</span></span></span>
-                    </a>
-                }
-            </div>
-            <a class="brand-all-link" href="#catalogo">Ver todas las prendas <span aria-hidden="true">↓</span></a>
-        </section>
-    }
     <section id="catalogo" class="catalog-tools" aria-label="Buscar y ordenar productos">
         <form asp-action="Index" method="get" asp-fragment="catalogo" class="catalog-search-form">
 @if (categoriaActual is not null) { <input type="hidden" name="categoria" value="@categoriaActual" /> }
             @if (soloAgotados) { <input type="hidden" name="soloAgotados" value="true" /> }
             <label class="visually-hidden" for="catalog-search">Buscar prendas</label>
             <div class="browse-tools"><div class="browse-search">
-                <input id="catalog-search" type="search" name="q" value="@busquedaActual" placeholder="Nombre o marca" maxlength="100" />
+                <input id="catalog-search" type="search" name="q" value="@busquedaActual" placeholder="Buscar prendas" maxlength="100" />
                 <div id="smart-suggestions" class="smart-suggestions" hidden></div>
                 </div>
                 <label class="visually-hidden" for="catalog-sort">Ordenar</label>
@@ -179,22 +139,9 @@
             <details class="browse-options">
                 <summary>Más filtros</summary>
                 <div class="browse-fields">
-                    <label>Marca<select name="marca">
-                        <option value="">Todas las marcas</option>
-                        @foreach (var m in marcas) { <option value="@m.Id" selected="@(m.Id==marcaActual)">@m.Nombre</option> }
-                    </select></label>
                 <input type="search" name="talla" value="@tallaActual" placeholder="Talla (ej. M)" maxlength="10" aria-label="Filtrar por talla" />
                 <input type="search" name="color" value="@colorActual" placeholder="Color" maxlength="30" aria-label="Filtrar por color" />
-                <select name="tipoProducto" aria-label="Tipo de producto">
-                    <option value="">Todas las propuestas</option>
-                    <option value="SegundaMano" selected="@(tipoProductoActual == "SegundaMano")">Segunda mano · SEVEM</option>
-                    <option value="MarcaPropia" selected="@(tipoProductoActual == "MarcaPropia")">Marca propia · RAG3SH!T</option>
-                </select>
-                <select name="estadoPrenda" aria-label="Estado de la prenda">
-                    <option value="">Cualquier estado</option><option selected="@(estadoPrendaActual == "Nuevo con etiqueta")">Nuevo con etiqueta</option><option selected="@(estadoPrendaActual == "Excelente")">Excelente</option><option selected="@(estadoPrendaActual == "Muy bueno")">Muy bueno</option><option selected="@(estadoPrendaActual == "Bueno")">Bueno</option><option selected="@(estadoPrendaActual == "Con detalles")">Con detalles</option><option selected="@(estadoPrendaActual == "Sin especificar")">Sin especificar</option>
-                </select>
-                <input type="search" name="marcaOriginal" value="@marcaOriginalActual" placeholder="Marca original" maxlength="80" aria-label="Marca de la etiqueta original" />
-                <input type="search" name="epocaEstilo" value="@epocaEstiloActual" placeholder="Década o estilo" maxlength="60" aria-label="Filtrar por década o estilo" />
+                <input type="search" name="epocaEstilo" value="@epocaEstiloActual" placeholder="Estilo" maxlength="60" aria-label="Filtrar por década o estilo" />
                 <input type="number" name="precioMin" value="@(precioMinActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio mínimo" min="0" step="0.01" aria-label="Precio mínimo" />
                 <input type="number" name="precioMax" value="@(precioMaxActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio máximo" min="0" step="0.01" aria-label="Precio máximo" />
                 @if (!soloAgotados) { <label class="catalog-check"><input type="checkbox" name="disponible" value="true" checked="@disponibleActual" /> Disponible</label> }
@@ -226,7 +173,7 @@
     </section>
     @if (ViewData["Error"] is string error)
     {
-        <main class="catalog-grid"><p class="error">@error</p></main>
+        <div class="catalog-grid"><p class="error">@error</p></div>
     }
     else
     {
@@ -319,25 +266,17 @@
                 </div>
             </section>
         }
-        var colecciones = productos
-            .GroupBy(producto => inicio ? producto.Marca : "Resultados")
-            .OrderBy(grupo => grupo.Key == "Sevem" ? 0 : grupo.Key == "rag3sh!t" ? 1 : 2);
-        @foreach (var coleccion in colecciones)
+        @if (productos.Count > 0)
         {
-            var marcaId = coleccion.Key == "Sevem" ? 1 : coleccion.Key == "rag3sh!t" ? 2 : (int?)null;
             <section class="brand-collection browse-list">
                 <header class="brand-collection-header">
                     <div>
                         <p class="catalog-brand">@(inicio ? "Colección" : $"Página {paginaActual} de {paginas}")</p>
-                        <h2>@coleccion.Key</h2>
+                        <h2>@(inicio ? "Todas las prendas" : "Resultados")</h2>
                     </div>
-                    @if (marcaId.HasValue)
-                    {
-                        <a asp-action="Marca" asp-route-id="@marcaId" class="brand-collection-link">Ver toda la colección ↗</a>
-                    }
                 </header>
                 <div class="catalog-grid">
-                    @foreach (var p in coleccion)
+                    @foreach (var p in productos)
                     {
                         <article class="catalog-card">
                             <a class="catalog-product-image" data-preview="@p.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId" aria-label="Ver @p.Nombre">
@@ -407,7 +346,7 @@
             else
             {
                 <h2>Estamos preparando la tienda</h2>
-                <p>Pronto vas a encontrar prendas de Sevem y rag3sh!t.</p>
+                <p>Pronto vas a encontrar prendas de RAGESHIT.</p>
             }
         </section>
     }
@@ -425,6 +364,7 @@
             }
         </nav>
     }
+    </main>
     <partial name="_StorefrontFooter" />
     <dialog id="quick-look" aria-label="Vista rápida">
         <form method="dialog"><button aria-label="Cerrar vista rápida" autofocus>×</button></form>

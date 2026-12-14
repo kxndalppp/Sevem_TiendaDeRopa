@@ -99,7 +99,7 @@
                                     : null;
                                 var enlaceSeguimiento = Url.Action("Confirmacion", "Compra", new { area = "", codigo = pedido.Codigo }, Context.Request.Scheme);
                                 var mensajeCliente = pedido.Estado == "Entregado"
-                                    ? $"Hola {pedido.NombreCliente}, tu pedido #{pedido.PedidoId} figura como entregado. Gracias por comprar en Sevem × rag3sh!t. Seguimiento: {enlaceSeguimiento}"
+                                    ? $"Hola {pedido.NombreCliente}, tu pedido #{pedido.PedidoId} figura como entregado. Gracias por comprar en RAGESHIT. Seguimiento: {enlaceSeguimiento}"
                                     : pedido.EnviadoEn is not null
                                         ? $"Hola {pedido.NombreCliente}, tu pedido #{pedido.PedidoId} ya fue despachado por {(pedido.MetodoEntrega == "Correos" ? "Correos de Costa Rica" : "Uber Flash")}. Guía/referencia: {pedido.NumeroGuia}. Seguimiento: {enlaceSeguimiento}"
                                         : $"Hola {pedido.NombreCliente}, confirmamos el pago de tu pedido #{pedido.PedidoId}. Estamos preparando tu pedido. Seguimiento: {enlaceSeguimiento}";

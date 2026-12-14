@@ -29,7 +29,7 @@ public sealed class RecuperacionCarritos(string conexion, IEmailSender correo, I
             if (!MailAddress.TryCreate(email,out var destino) || destino.Address!=email) continue;
             try
             {
-                await correo.SendAsync(destino.Address,"Sevem | Tu carrito guardado",
+                await correo.SendAsync(destino.Address,"RAGESHIT | Tu carrito guardado",
                     $"Podés retomar tu compra ingresando con tu cuenta en {enlace}\nLos precios y las existencias pueden cambiar.");
             }
             catch (Exception ex) when (!token.IsCancellationRequested)

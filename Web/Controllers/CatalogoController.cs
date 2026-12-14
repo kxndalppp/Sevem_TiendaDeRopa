@@ -50,7 +50,7 @@ public class CatalogoController(ICatalogoBL catalogo, ICuentaClienteBL cuentas, 
             ViewData["Paginas"] = totalPaginas;
             ViewData["TotalProductos"] = paginaCatalogo.Total;
             var productos = paginaCatalogo.Productos.ToList();
-            if (marca is null && categoria is null && !soloAgotados && busqueda is null && pagina == 1
+            if (paginaCatalogo.Total > 8 && marca is null && categoria is null && !soloAgotados && busqueda is null && pagina == 1
                 && ordenValidado == "recientes" && string.IsNullOrWhiteSpace(talla) && string.IsNullOrWhiteSpace(color)
                 && !disponible && precioMin is null && precioMax is null && !exclusivo
                 && tipoProducto is null && estadoPrenda is null && marcaOriginal is null && epocaEstilo is null)
@@ -79,10 +79,10 @@ public class CatalogoController(ICatalogoBL catalogo, ICuentaClienteBL cuentas, 
             var marcas = (await contenido.ListarMarcasAsync()).ToList();
             ViewData["Marcas"] = marcas;
             var nombreMarca = marcas.SingleOrDefault(item => item.Id == marca)?.Nombre;
-            ViewData["CatalogTitle"] = soloAgotados ? "Prendas agotadas" : categoria ?? nombreMarca ?? "Sevem × rag3sh!t | Tienda";
+            ViewData["CatalogTitle"] = soloAgotados ? "Prendas agotadas" : categoria ?? nombreMarca ?? "RAGESHIT | Tienda";
             ViewData["CatalogDescription"] = soloAgotados
-                ? "Consultá las prendas agotadas y descubrí otras opciones de Sevem y rag3sh!t."
-                : categoria is not null ? $"Explorá prendas de {categoria} en Sevem y rag3sh!t." : $"Descubrí prendas de {nombreMarca ?? "Sevem y rag3sh!t"} en Costa Rica.";
+                ? "Consultá las prendas agotadas y descubrí otras opciones de RAGESHIT."
+                : categoria is not null ? $"Explorá prendas de {categoria} en RAGESHIT." : $"Descubrí prendas de {nombreMarca ?? "RAGESHIT"} en Costa Rica.";
             ViewData["BannersInicio"] = (await contenido.ListarBannersAsync(true)).Select(banner =>
             {
                 if (!string.IsNullOrWhiteSpace(banner.Enlace)
@@ -131,9 +131,9 @@ public class CatalogoController(ICatalogoBL catalogo, ICuentaClienteBL cuentas, 
             productos = await catalogo.ListarPaginaAsync(id, null, "recientes", null, null, false, null, null, false, null, false,
                 null, null, null, null, pagina, tamanoPagina);
         }
-        ViewData["CatalogTitle"] = $"{marca.Nombre} | SEVEM × RAG3SH!T";
+        ViewData["CatalogTitle"] = $"{marca.Nombre} | RAGESHIT";
         ViewData["CatalogDescription"] = string.IsNullOrWhiteSpace(perfil.Eslogan)
-            ? $"Descubrí la propuesta y las prendas de {marca.Nombre} en SEVEM × RAG3SH!T."
+            ? $"Descubrí la propuesta y las prendas de {marca.Nombre} en RAGESHIT."
             : perfil.Eslogan;
         return View(new Web.Models.MarcaCatalogoViewModel
         {
@@ -253,7 +253,7 @@ public class CatalogoController(ICatalogoBL catalogo, ICuentaClienteBL cuentas, 
         var viewModel = new Web.Models.PaginaInformativaPublicaViewModel
         {
             Pagina = pagina,
-            Descripcion = $"{pagina.Titulo} de SEVEM × RAG3SH!T. Información para clientes."
+            Descripcion = $"{pagina.Titulo} de RAGESHIT. Información para clientes."
         };
         return View("PaginaInformativa", viewModel);
     }

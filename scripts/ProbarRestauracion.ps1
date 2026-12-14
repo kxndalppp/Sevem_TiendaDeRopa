@@ -2,7 +2,7 @@ param([string]$Instancia = '.\MSSQLSERVER01')
 $ErrorActionPreference = 'Stop'
 # El destino nunca se toma de un parámetro. El servidor usa archivos independientes.
 $id = [Guid]::NewGuid().ToString('N')
-$destino = "SevemRestauracion_$id"
+$destino = "RAGESHITRestauracion_$id"
 $sql = @"
 SET NOCOUNT ON;
 DECLARE @ruta nvarchar(4000)=CONVERT(nvarchar(3800),SERVERPROPERTY('InstanceDefaultBackupPath'))+N'\TiendaRopa-$id.bak',
@@ -30,7 +30,7 @@ BEGIN TRY
                   (SELECT COUNT(*) FROM [$destino].dbo.VentasPersona) POS,
                   (SELECT COUNT(*) FROM [$destino].dbo.Productos) Productos,
                   (SELECT SUM(Stock) FROM [$destino].dbo.Variantes) Stock,
-                  (SELECT COUNT(*) FROM [$destino].dbo.SevemMigraciones) Migraciones;');
+                  (SELECT COUNT(*) FROM [$destino].dbo.RageshitMigraciones) Migraciones;');
 END TRY
 BEGIN CATCH
     DROP DATABASE [$destino];

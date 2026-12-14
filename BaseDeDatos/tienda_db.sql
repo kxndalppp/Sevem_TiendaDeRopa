@@ -1,4 +1,4 @@
--- Tienda Sevem + rag3sh!t (SQL Server). Fechas en UTC.
+-- Tienda RAGESHIT (SQL Server). Fechas en UTC.
 CREATE DATABASE TiendaRopa;
 GO
 USE TiendaRopa;
@@ -78,7 +78,9 @@ CREATE TYPE dbo.ItemsPedido AS TABLE (
     VarianteId INT PRIMARY KEY,
     Cantidad INT NOT NULL CHECK (Cantidad > 0)
 );
-INSERT INTO dbo.Marcas (Nombre) VALUES (N'Sevem'), (N'rag3sh!t');
+SET IDENTITY_INSERT dbo.Marcas ON;
+INSERT INTO dbo.Marcas (MarcaId,Nombre) VALUES (2,N'RAGESHIT');
+SET IDENTITY_INSERT dbo.Marcas OFF;
 GO
 
 CREATE PROCEDURE dbo.sp_LiberarPedidosVencidos AS

@@ -74,7 +74,7 @@
     [...stack.children].forEach(enhance);
     const error = document.querySelector(".validation-summary-errors li, .field-validation-error:not(:empty)");
     if (error) notify(error.textContent.trim(), "error");
-    document.addEventListener("sevem:toast", e => {
+    document.addEventListener("rageshit:toast", e => {
         const { message, kind } = e.detail || {};
         if (typeof message === "string") notify(message, ["error","success"].includes(kind) ? kind : "info");
     });

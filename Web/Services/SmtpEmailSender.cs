@@ -66,7 +66,7 @@ public sealed class SmtpEmailSender(IConfiguration configuration) : IEmailSender
         var enableSsl = Cifrado ?? true;
         using var email = new MailMessage
         {
-            From = new MailAddress(fromAddress, configuration["Email:FromName"] ?? "Sevem × rag3sh!t"),
+            From = new MailAddress(fromAddress, configuration["Email:FromName"] ?? "RAGESHIT"),
             Subject = subject,
             SubjectEncoding = Encoding.UTF8,
             Body = message,

@@ -5,7 +5,7 @@ body.mi-cuenta { margin:0; background:#f6f5f1; color:#22251f; font:16px/1.5 "Seg
 .ac-top,.ac-user,.ac-order header,.ac-total,.ac-order footer { display:flex; align-items:center; gap:14px; flex-wrap:wrap }
 .ac-top { padding:14px max(5vw,calc((100vw - 1120px)/2)); border-bottom:1px solid var(--line); background:white; font-size:.9rem; font-weight:600 }
 .ac-top a,.ac-nav a { text-decoration:none }
-.ac-top .ac-brand { margin-right:auto; font:bold 34px/1.2 Arial,sans-serif; letter-spacing:-2.5px }
+.ac-top .ac-brand { margin-right:auto; font:900 23px/1.2 Arial,sans-serif; letter-spacing:-1.6px }
 .ac-brand span { color:#358b70 }
 .ac-shell { margin:clamp(24px,5vw,66px) auto; width:min(90%,1120px); display:grid; grid-template-columns:250px minmax(0,1fr); gap:clamp(24px,5vw,76px); align-items:start }
 .ac-shell aside { position:sticky; top:22px; min-width:0 }

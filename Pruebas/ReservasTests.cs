@@ -9,15 +9,15 @@ using Xunit;
 
 public sealed partial class ReservasTests : IAsyncLifetime
 {
-    private readonly string nombre = $"SevemPruebas_{Guid.NewGuid():N}";
+    private readonly string nombre = $"RageshitPruebas_{Guid.NewGuid():N}";
     private readonly SqlConnection db = new();
     private CompraDA compra = null!;
     private string conexion = null!;
 
     public async Task InitializeAsync()
     {
-        var config = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("SEVEM_TEST_SQL")
-            ?? throw new InvalidOperationException("Configurá SEVEM_TEST_SQL con una instancia de pruebas."))
+        var config = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("RAGESHIT_TEST_SQL")
+            ?? throw new InvalidOperationException("Configurá RAGESHIT_TEST_SQL con una instancia de pruebas."))
             { InitialCatalog = "master", Pooling = false };
         db.ConnectionString = config.ConnectionString;
         await db.OpenAsync();
@@ -36,6 +36,14 @@ public sealed partial class ReservasTests : IAsyncLifetime
                 try { await db.ExecuteAsync(lote); }
                 catch (SqlException ex) { throw new Exception($"{Path.GetFileName(archivo)}: {ex.Message}", ex); }
             }
+            // Caso histórico aislado para verificar filtros de marca y piezas únicas.
+            if (Path.GetFileName(archivo) == "tienda_db_03_prueba.sql")
+                await db.ExecuteAsync("""
+                    SET IDENTITY_INSERT dbo.Marcas ON;
+                    INSERT dbo.Marcas(MarcaId,Nombre) VALUES(1,'Pruebas de inventario');
+                    SET IDENTITY_INSERT dbo.Marcas OFF;
+                    UPDATE dbo.Productos SET MarcaId=1 WHERE ProductoId=1;
+                    """);
         }
         Migraciones.Migrador.Ejecutar(conexion, true);
     }
@@ -135,7 +143,7 @@ public sealed partial class ReservasTests : IAsyncLifetime
         var todas = (await inventario.ListarExistenciasAsync(null)).ToList();
         Assert.Equal(2, todas.Count);
         var fila = Assert.Single(await inventario.ListarExistenciasAsync(2));
-        Assert.Equal("rag3sh!t", fila.Marca);
+        Assert.Equal("RAGESHIT", fila.Marca);
         Assert.Equal("L", fila.Talla);
         Assert.Equal(5, fila.Stock);
         Assert.Contains(fila, todas);
@@ -146,7 +154,7 @@ public sealed partial class ReservasTests : IAsyncLifetime
     {
         Assert.Equal(0, Migraciones.Migrador.Ejecutar(conexion, true));
         Assert.Equal(1, await db.ExecuteScalarAsync<int>(
-            "SELECT COUNT(*) FROM dbo.SevemMigraciones WHERE ScriptName LIKE '%tienda_db_24_reservas_pendientes.sql'"));
+            "SELECT COUNT(*) FROM dbo.RageshitMigraciones WHERE ScriptName LIKE '%tienda_db_24_reservas_pendientes.sql'"));
         Assert.Equal(1, await db.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.Pedidos') AND name='IX_Pedidos_Pendientes_VenceEn' AND has_filter=1"));
     }

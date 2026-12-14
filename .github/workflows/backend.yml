@@ -7,7 +7,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      SEVEM_TEST_SQL: 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;TrustServerCertificate=true'
+      RAGESHIT_TEST_SQL: 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;TrustServerCertificate=true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

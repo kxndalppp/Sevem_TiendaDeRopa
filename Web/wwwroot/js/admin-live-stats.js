@@ -26,7 +26,7 @@
         }
     }
     function toast(kind,message) {
-        document.dispatchEvent(new CustomEvent("sevem:toast",{detail:{kind,message}}));
+        document.dispatchEvent(new CustomEvent("rageshit:toast",{detail:{kind,message}}));
     }
     refresh.addEventListener("click", () => update(true));
     window.setInterval(() => update(false),300000);

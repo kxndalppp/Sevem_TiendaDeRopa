@@ -64,7 +64,7 @@
         const option = [...template.content.querySelectorAll('option')].find(o => o.value === variant);
         const announce = (kind,message) => {
             scanner.querySelector('small').textContent = message;
-            document.dispatchEvent(new CustomEvent('sevem:toast',{detail:{kind,message}}));
+            document.dispatchEvent(new CustomEvent('rageshit:toast',{detail:{kind,message}}));
             input.value = '';
             input.focus();
         };

@@ -293,7 +293,7 @@ public sealed class ContenidoAdminController(
         foreach (var correo in correos)
         {
             await emailSender.SendAsync(correo, $"Ya está disponible: {coleccion.Nombre}",
-                $"La colección {coleccion.Nombre} ya está disponible en SEVEM × RAG3SH!T. Explorala en {emailSender.PublicBaseUri}Catalogo/Coleccion/{coleccionId}");
+                $"La colección {coleccion.Nombre} ya está disponible en RAGESHIT. Explorala en {emailSender.PublicBaseUri}Catalogo/Coleccion/{coleccionId}");
             if (!await contenido.MarcarAvisoLanzamientoEnviadoAsync(coleccionId, correo))
                 throw new InvalidOperationException($"No se pudo registrar el aviso enviado a {correo} para la colección {coleccionId}.");
         }

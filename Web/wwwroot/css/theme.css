@@ -22,7 +22,7 @@ body[data-theme="dark"] :is(.storefront-brand,.admin-card) img[src*="logo-"]{fil
 .store-header nav,.product-header nav{display:none}
 .admin-sidebar{background:#0d0d0d}
 .admin-brand-mark{background:#fff url(/img/hero/logo-rag.png) center/80% no-repeat!important;font-size:0}
-.admin-page:not(.admin-layout) .admin-card::before{content:"";height:56px;background:url(/img/hero/logo-sevem.png) left/contain no-repeat}
+.admin-page:not(.admin-layout) .admin-card::before{content:"";height:56px;background:url(/img/hero/logo-rag.png) left/contain no-repeat}
 body[data-theme="dark"] .admin-card::before{filter:invert(1)}
 .history-table th{background:var(--color-ivory);color:var(--color-charcoal)}
 .filters-off :is(input[name=talla],input[name=color],input[name=marcaOriginal],input[name=epocaEstilo],input[type=number],select[name=tipoProducto],select[name=estadoPrenda],.catalog-check){display:none}

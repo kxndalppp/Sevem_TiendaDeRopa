@@ -549,7 +549,7 @@ public sealed class CuentaController(
             {
                 await emailSender.SendAsync(
                     modelo.Correo.Trim(),
-                    "Restablecer contraseña de Sevem × rag3sh!t",
+                    "Restablecer contraseña de RAGESHIT",
                     $"Recibimos una solicitud para cambiar la contraseña de tu cuenta. Abrí este enlace dentro de los próximos 30 minutos:\n\n{enlace}\n\nSi no solicitaste este cambio, ignorá este correo.");
             }
             catch (SmtpException exception)

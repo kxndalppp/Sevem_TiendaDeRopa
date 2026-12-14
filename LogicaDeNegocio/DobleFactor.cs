@@ -8,9 +8,9 @@ namespace LogicaDeNegocio;
 
 public sealed class DobleFactor(IFactorPanelDA datos, IDataProtectionProvider proteccion)
 {
-    public const string VersionClaim = "sevem:version-panel";
+    public const string VersionClaim = "rageshit:version-panel";
 
-    private IDataProtector Protector(int id) => proteccion.CreateProtector("Sevem.Panel.Totp.v1", id.ToString());
+    private IDataProtector Protector(int id) => proteccion.CreateProtector("RAGESHIT.Panel.Totp.v1", id.ToString());
     private ITimeLimitedDataProtector Alta(int id, Guid? version) =>
         Protector(id).CreateProtector($"Alta:{version:N}").ToTimeLimitedDataProtector();
 

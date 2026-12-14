@@ -36,7 +36,7 @@ public sealed class ProductoInventarioViewModel
     public bool Exclusivo { get; set; }
 
     [Required]
-    public string TipoProducto { get; set; } = "SegundaMano";
+    public string TipoProducto { get; set; } = "MarcaPropia";
 
     [Required, StringLength(30)]
     public string EstadoPrenda { get; set; } = "Sin especificar";

@@ -1,15 +1,13 @@
-@inject Abstracciones.IContenidoTiendaBL Contenido
 @inject Abstracciones.IInventarioBL Inventario
 @inject IConfiguration Configuration
 @{
-    var marcas = (await Contenido.ListarMarcasAsync()).ToList();
     var categorias = (await Inventario.ListarCategoriasAsync()).ToList();
     var whatsapp = Configuration["Contacto:WhatsApp"];
     var whatsappDigits = string.IsNullOrWhiteSpace(whatsapp) ? "" : new string(whatsapp.Where(char.IsDigit).ToArray());
 }
 <a class="skip-to-content" href="#main-content">Saltar al contenido</a>
 <nav class="storefront-nav" aria-label="Navegación principal" data-storefront-nav>
-    <a class="storefront-brand" asp-controller="Catalogo" asp-action="Index"><img src="~/img/hero/logo-sevem.png" alt="Sevem" /><img src="~/img/hero/logo-rag.png" alt="rag3sh!t" /></a>
+    <a class="storefront-brand" asp-controller="Catalogo" asp-action="Index"><img src="~/img/hero/logo-rag.png" alt="" /><b class="rage-word">RAGESHIT</b></a>
     <button class="mobile-nav-toggle" type="button" aria-controls="storefront-nav-links" aria-expanded="false" data-mobile-nav-toggle>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         <span>Menú</span>
@@ -27,15 +25,7 @@
             }
         </div>
     </details>
-    <details class="store-nav-dropdown">
-        <summary>Marcas</summary>
-        <div class="store-nav-menu">
-            @foreach (var marca in marcas)
-            {
-                <a asp-controller="Catalogo" asp-action="Marca" asp-route-id="@marca.Id">@marca.Nombre</a>
-            }
-        </div>
-    </details>
+
     <a asp-controller="Catalogo" asp-action="Agotados">Agotados</a>
     <a asp-controller="Catalogo" asp-action="Ayuda">Ayuda</a>
     @if (User.IsInRole("Cliente"))
