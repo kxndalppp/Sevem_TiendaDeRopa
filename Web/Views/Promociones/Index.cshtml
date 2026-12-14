@@ -7,12 +7,14 @@
     <title>Cupones | Panel</title>
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
 </head>
 <body class="admin-page admin-layout">
     @await Html.PartialAsync("_AdminSidebar")
     <div class="admin-main">
         <header class="admin-header"><p>Promociones</p><h1>Cupones de descuento</h1></header>
-        <main class="dashboard-content">
+        <main class="dashboard-content ap-coupons">
             <section class="dashboard-panel">
                 <h2>Crear cupón</h2>
                 <p>Los cupones se aplican al subtotal de prendas de pedidos web, no al envío. Cada compra admite un solo cupón. Podés activar o desactivar códigos manualmente.</p>
@@ -28,6 +30,14 @@
                     <label asp-for="Nuevo.Valor">Valor</label>
                     <input asp-for="Nuevo.Valor" type="number" min="0.01" max="10000000" step="0.01" />
                     <span asp-validation-for="Nuevo.Valor" class="admin-validation"></span>
+                    <details class="ap-options">
+                        <summary>Vigencia y restricciones opcionales</summary>
+                        <label>Último día válido en Costa Rica<input asp-for="Nuevo.ValidoHasta" type="date" /></label>
+                        <label>Máximo de usos<input asp-for="Nuevo.LimiteUsos" type="number" min="1" /></label>
+                        <label>Máximo por cliente<input asp-for="Nuevo.LimitePorCliente" type="number" min="1" /></label>
+                        <label>ID de cliente exclusivo<input asp-for="Nuevo.DestinatarioId" type="number" min="1" /></label>
+                        <label><input asp-for="Nuevo.PrimeraCompra" /> Solo primera compra</label>
+                    </details>
                     <button type="submit">Crear cupón</button>
                 </form>
             </section>
@@ -39,34 +49,56 @@
                 }
                 else
                 {
-                    <div class="dashboard-table-wrap"><table class="dashboard-table"><thead><tr><th>Código</th><th>Descuento</th><th>Estado</th><th>Creado</th><th>Acción</th></tr></thead><tbody>
+                    <div class="ap-promo-list">
                     @foreach (var cupon in Model.Cupones)
                     {
-                        <tr>
-                            <td colspan="2">
-                                <form asp-action="Actualizar" method="post" class="coupon-edit-form">
-                                    @Html.AntiForgeryToken()
+                        <article class="ap-promo">
+                            <div>
+                                <span class="ap-pill @(cupon.Activo ? "ap-on" : "")">@(cupon.Activo ? "Activo" : "Inactivo")</span>
+                                <h3>@cupon.Codigo</h3>
+                                <strong>@(cupon.Tipo == "Porcentaje" ? $"{cupon.Valor:0.##}%" : $"₡{cupon.Valor:N2}") de descuento</strong>
+                                <p>@cupon.Usos usos · @(cupon.ValidoHasta?.ToString("dd/MM/yyyy") is string fecha ? $"Válido hasta {fecha}" : "Sin vencimiento")</p>
+                                <small>Creado @cupon.CreadoEnUtc.ToString("dd/MM/yyyy HH:mm 'UTC'")</small>
+                            </div>
+                            <div class="ap-actions">
+                                <button type="button" class="ap-secondary" data-ap-open="edit-@cupon.CuponId">Editar</button>
+                                <button type="button" class="ap-secondary" data-ap-open="rules-@cupon.CuponId">Reglas</button>
+                                <form asp-action="CambiarEstado" method="post" data-confirm="El cambio se aplicará de inmediato al cupón @cupon.Codigo." data-accept="@(cupon.Activo ? "Desactivar cupón" : "Activar cupón")">
+                                    <input type="hidden" name="id" value="@cupon.CuponId" />
+                                    <input type="hidden" name="activo" value="@(!cupon.Activo)" />
+                                    <button type="submit">@(cupon.Activo ? "Desactivar" : "Activar")</button>
+                                </form>
+                            </div>
+                            <dialog class="ap-dialog" id="edit-@cupon.CuponId" aria-label="Editar cupón">
+                                <div class="ap-heading"><h2>Editar cupón</h2><button class="ap-dismiss" type="button" data-ap-close aria-label="Cerrar">×</button></div>
+                                <form asp-action="Actualizar" method="post">
                                     <input type="hidden" name="CuponId" value="@cupon.CuponId" />
-                                    <label class="visually-hidden" for="codigo-@cupon.CuponId">Código</label>
-                                    <input id="codigo-@cupon.CuponId" name="Codigo" value="@cupon.Codigo" maxlength="30" required />
-                                    <label class="visually-hidden" for="tipo-@cupon.CuponId">Tipo</label>
-                                    <select id="tipo-@cupon.CuponId" name="Tipo"><option value="Porcentaje" selected="@(cupon.Tipo == "Porcentaje")">Porcentaje</option><option value="MontoFijo" selected="@(cupon.Tipo == "MontoFijo")">Monto fijo</option></select>
-                                    <label class="visually-hidden" for="valor-@cupon.CuponId">Valor</label>
-                                    <input id="valor-@cupon.CuponId" name="Valor" type="number" min="0.01" max="10000000" step="0.01" value="@cupon.Valor.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                    <label>Código<input name="Codigo" value="@cupon.Codigo" maxlength="30" required /></label>
+                                    <label>Tipo<select name="Tipo"><option value="Porcentaje" selected="@(cupon.Tipo == "Porcentaje")">Porcentaje</option><option value="MontoFijo" selected="@(cupon.Tipo == "MontoFijo")">Monto fijo</option></select></label>
+                                    <label>Valor<input name="Valor" type="number" min="0.01" max="10000000" step="0.01" value="@cupon.Valor.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label>
                                     <button type="submit">Guardar cambios</button>
                                 </form>
-                            </td>
-                            <td>@(cupon.Activo ? "Activo" : "Inactivo")</td>
-                            <td>@cupon.CreadoEnUtc.ToString("yyyy-MM-dd HH:mm 'UTC'")</td>
-                            <td><form asp-action="CambiarEstado" method="post" data-confirm="El cambio se aplicará de inmediato al cupón @cupon.Codigo." data-accept="@(cupon.Activo ? "Desactivar cupón" : "Activar cupón")">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@cupon.CuponId" />
-                                <input type="hidden" name="activo" value="@(!cupon.Activo)" />
-                                <button type="submit">@(cupon.Activo ? "Desactivar" : "Activar")</button>
-                            </form></td>
-                        </tr>
+                            </dialog>
+                            <dialog class="ap-dialog" id="rules-@cupon.CuponId" aria-label="Reglas del cupón">
+                                <div class="ap-heading"><h2>Reglas · @cupon.Codigo</h2><button class="ap-dismiss" type="button" data-ap-close aria-label="Cerrar">×</button></div>
+                                <form asp-action="GuardarReglas" asp-route-cuponId="@cupon.CuponId" method="post" data-ap-rules>
+                                    <p>Dejá un campo vacío para quitar esa restricción.</p>
+                                    <label>Último día válido en Costa Rica<input name="validoHasta" type="date" value="@cupon.ValidoHasta?.ToString("yyyy-MM-dd")" /></label>
+                                    <label>Máximo de usos<input name="limiteUsos" type="number" min="1" value="@cupon.LimiteUsos" /></label>
+                                    <label>Máximo por cliente<input name="limitePorCliente" type="number" min="1" value="@cupon.LimitePorCliente" /></label>
+                                    <label>ID de cliente exclusivo<input name="destinatarioId" type="number" min="1" value="@cupon.DestinatarioId" /></label>
+                                    @if (cupon.Personalizado && cupon.DestinatarioId is null)
+                                    {
+                                        <label><input type="checkbox" required /> La cuenta original fue eliminada. Entiendo que sin ID se quitará la restricción personal.</label>
+                                    }
+                                    <label><input type="checkbox" name="primeraCompra" checked="@cupon.PrimeraCompra" /> Solo primera compra</label>
+                                    <p role="alert" class="admin-validation" hidden></p>
+                                    <button type="submit">Guardar reglas</button>
+                                </form>
+                            </dialog>
+                        </article>
                     }
-                    </tbody></table></div>
+                    </div>
                 }
             </section>
         </main>

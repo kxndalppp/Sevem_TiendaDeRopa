@@ -12,12 +12,14 @@
     <title>Contenido de la tienda | Panel</title>
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
 </head>
 <body class="admin-layout">
     @await Html.PartialAsync("_AdminSidebar")
     <div class="admin-main">
         <header class="admin-header"><p>Administración</p><h1>Contenido de la tienda</h1></header>
-        <main class="dashboard-content">
+        <main class="dashboard-content ap-content">
 
             <section class="dashboard-panel">
                 <h2>Preguntas frecuentes</h2>

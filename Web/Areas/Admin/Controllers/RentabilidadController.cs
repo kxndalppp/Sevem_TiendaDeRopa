@@ -12,6 +12,26 @@ namespace Web.Areas.Admin.Controllers;
 public sealed class RentabilidadController(IRentabilidadBL rentabilidad, IInventarioBL inventario) : Controller
 {
     [HttpGet]
+    public async Task<IActionResult> Informe(DateTime? desde, DateTime? hasta, int? marcaId)
+    {
+        var marcas = (await inventario.ListarMarcasAsync()).ToList();
+        var fin = (hasta ?? DateTime.UtcNow.AddHours(-6)).Date;
+        if (!ModelState.IsValid || fin.Year < 1900 || marcaId.HasValue && !marcas.Any(m => m.Id == marcaId))
+        {
+            TempData["Error"] = "Revisá el período y la marca. Se muestran los últimos 30 días.";
+            return RedirectToAction(nameof(Informe));
+        }
+        ViewData["Marcas"] = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(marcas,"Id","Nombre",marcaId);
+        ViewData["MarcaId"] = marcaId;
+        try { return View(await rentabilidad.ReporteAsync(desde ?? fin.AddDays(-29), fin, marcaId)); }
+        catch (ArgumentException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction(nameof(Informe));
+        }
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Index(DateTime? desde, DateTime? hasta, int? marcaId)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -61,13 +81,17 @@ public sealed class RentabilidadController(IRentabilidadBL rentabilidad, IInvent
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Costo(int productoId, decimal? costo)
+    public async Task<IActionResult> Costo(int productoId, string? costo)
     {
-        if (!ModelState.IsValid || costo is null) return BadRequest("Indicá el costo de adquisición.");
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(costo)
+            || !System.Text.RegularExpressions.Regex.IsMatch(costo.Trim(), @"^[0-9]{1,10}([.,][0-9]{1,2})?$")
+            || !decimal.TryParse(costo.Trim().Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out var importe))
+            return BadRequest("Indicá el costo sin separadores de miles.");
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var admin)) return Forbid();
         try
         {
-            await rentabilidad.RegistrarCostoAsync(productoId, costo.Value, admin);
+            await rentabilidad.RegistrarCostoAsync(productoId, importe, admin);
             return NoContent();
         }
         catch (ArgumentException ex) { return BadRequest(ex.Message); }

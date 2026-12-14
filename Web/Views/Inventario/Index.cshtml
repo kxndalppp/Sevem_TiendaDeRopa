@@ -1,4 +1,7 @@
 @model Web.Models.InventarioIndexViewModel
+@{
+    var costos = LogicaDeNegocio.AccesosPanel.Permite(Context.Items[typeof(Abstracciones.PerfilPanel)] as Abstracciones.PerfilPanel,"Rentabilidad");
+}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,6 +10,8 @@
     <title>Inventario | Sevem × rag3sh!t</title>
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
 </head>
 <body class="admin-layout">
     @await Html.PartialAsync("_AdminSidebar")
@@ -71,12 +76,16 @@
                             <td>@producto.CantidadVariantes</td>
                             <td>@producto.Stock</td>
                             <td>
-                                @if (!producto.Activo) { <span>Desactivado</span> }
-                                else if (producto.Publicado) { <span>Publicado</span> }
-                                else { <span>Borrador</span> }
+                                @if (!producto.Activo) { <span class="ap-pill ap-off">Desactivado</span> }
+                                else if (producto.Publicado) { <span class="ap-pill ap-on">Publicado</span> }
+                                else { <span class="ap-pill">Borrador</span> }
                                 @if (producto.Destacado) { <small class="featured-label"> · Destacado</small> }
                             </td>
                             <td class="inventory-actions">
+                                @if (costos)
+                                {
+                                    <button type="button" class="ap-secondary" data-ap-cost="@producto.ProductoId" data-name="@producto.Nombre" aria-haspopup="dialog">Costo</button>
+                                }
                                 <a asp-action="Editar" asp-route-id="@producto.ProductoId">Editar</a>
                                 <a asp-action="Variantes" asp-route-id="@producto.ProductoId">Variantes / stock</a>
                                 <form asp-action="Duplicar" method="post" data-confirm="Se creará una copia como borrador, con las variantes sin stock. ¿Continuar?" data-accept="Crear borrador">
@@ -108,6 +117,22 @@
             @if (Model.Productos.Count == 0) { <p class="empty-state">No hay productos con estos filtros.</p> }
         </div>
     </main>
+    @if (costos)
+    {
+        <dialog id="ap-cost" class="ap-dialog" aria-labelledby="ap-cost-title">
+            <div class="ap-heading"><h2 id="ap-cost-title">Costo de adquisición</h2><button type="button" class="ap-dismiss" data-ap-close aria-label="Cerrar">×</button></div>
+            <strong id="ap-product"></strong>
+            <p id="ap-current" role="status"></p>
+            <form asp-controller="Rentabilidad" asp-action="Costo" method="post">
+                <input type="hidden" name="productoId" />
+                <label>Costo por unidad (₡)<input required name="costo" type="number" inputmode="decimal" min="0" max="9999999999.99" step="0.01" /></label>
+                <p class="admin-help">El cambio se aplica a futuras ventas. Ingresá cero solo si la prenda no tuvo costo.</p>
+                <p role="alert" class="admin-validation" hidden></p>
+                <button type="submit">Guardar costo</button>
+            </form>
+            <details class="ap-breakdown"><summary>Historial de costos</summary><ul></ul></details>
+        </dialog>
+    }
     </div>
 </body>
 </html>

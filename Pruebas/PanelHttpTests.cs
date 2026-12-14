@@ -102,6 +102,14 @@ public sealed partial class ReservasTests
             }, HttpStatusCode.Redirect);
             await Enviar("/Admin/Login", "/Admin/Login", new() { ["Correo"]=correo, ["Password"]=clave }, HttpStatusCode.Redirect);
             var panel = await cliente.GetStringAsync("/Admin/Panel");
+            Assert.Contains("href=\"/Rentabilidad/Informe\"",panel);
+            Assert.Contains("id=\"ap-search\"",panel);
+            Assert.Contains("id=\"ap-export\"",panel);
+            var informe = await cliente.GetStringAsync("/Rentabilidad/Informe?marcaId=1");
+            Assert.Contains("selected=\"selected\" value=\"1\"",informe);
+            Assert.Contains("marcaId=1",informe);
+            Assert.DoesNotContain("class=\"metric-label\">Gastos",informe);
+            Assert.Contains("class=\"metric-label\">Gastos",await cliente.GetStringAsync("/Rentabilidad/Informe"));
             var etiqueta = await cliente.GetByteArrayAsync("/Codigos/Etiqueta?varianteId=1&formato=qr");
             Assert.Equal("image/png", Web.Services.ImagenSubida.Validar(etiqueta).Tipo);
             Assert.Contains("\"disponible\":true",await cliente.GetStringAsync("/Codigos/Consultar?codigo=SV0000000001"));
@@ -120,6 +128,9 @@ public sealed partial class ReservasTests
             Assert.Equal(HttpStatusCode.BadRequest, denegada.StatusCode);
             await Enviar("/Rentabilidad/Costo", "/Admin/Panel", new() { ["productoId"]="1", ["costo"]="5000" }, HttpStatusCode.NoContent);
             Assert.Contains("\"costoAdquisicion\":5000", await cliente.GetStringAsync("/Rentabilidad/Historial?productoId=1"));
+            Assert.Contains("id=\"ap-cost\"",await cliente.GetStringAsync("/Inventario"));
+            await Enviar("/Rentabilidad/Costo","/Inventario",new(){["productoId"]="1",["costo"]="1,000"},HttpStatusCode.BadRequest);
+            await Enviar("/Rentabilidad/Costo","/Inventario",new(){["productoId"]="1",["costo"]="5000,00"},HttpStatusCode.NoContent);
             await Enviar("/Rentabilidad/RegistrarGasto", "/Admin/Panel", new()
             {
                 ["IntentoId"]=Guid.NewGuid().ToString(), ["Fecha"]="2025-04-05", ["Monto"]="1200",
@@ -149,6 +160,9 @@ public sealed partial class ReservasTests
             Assert.Equal(HttpStatusCode.BadRequest,(await cliente.PostAsJsonAsync(rutaPromo,new {limiteUsos=5})).StatusCode);
             var promos = await cliente.GetFromJsonAsync<JsonElement>("/Promociones/Reglas");
             Assert.Equal(2,promos.EnumerateArray().Single(p=>p.GetProperty("codigo").GetString()=="VIP-1").GetProperty("limiteUsos").GetInt32());
+            var vistaCupon = await cliente.GetStringAsync("/Promociones");
+            Assert.Contains($"id=\"rules-{promoId}\"",vistaCupon);
+            Assert.Contains("value=\"2030-01-01\"",vistaCupon);
             using var recepcion = await cliente.PostAsJsonAsync("/Abastecimiento/Recibir",
                 new { proveedorId=1, referencia="F-1", lineas=new[] { new { varianteId=2, cantidad=2, costoUnitario=3000 } } });
             Assert.Equal(HttpStatusCode.OK, recepcion.StatusCode);
@@ -204,6 +218,17 @@ public sealed partial class ReservasTests
                 "/Admin/Exportar?tipo=clientes&formato=xlsx","/Admin/Exportar?tipo=rentabilidad&formato=pdf" })
                 Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync(restringida)).StatusCode);
             Assert.Equal(HttpStatusCode.OK,(await cliente.GetAsync(pos)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync("/Rentabilidad/Informe")).StatusCode);
+            await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Concedidos='Resumen'");
+            var limitado = await cliente.GetStringAsync("/Admin/Panel");
+            Assert.Contains("href=\"/Inventario/VentaPresencial\"",limitado);
+            Assert.DoesNotContain("href=\"/Inventario\"",limitado);
+            Assert.DoesNotContain("id=\"ap-export\"",limitado);
+            Assert.DoesNotContain("href=\"/Rentabilidad/Informe\"",limitado);
+            Assert.DoesNotContain("reservations-panel",limitado);
+            await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Concedidos='Inventario'");
+            Assert.DoesNotContain("id=\"ap-cost\"",await cliente.GetStringAsync("/Inventario"));
+            await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Concedidos='Reportes'");
             await db.ExecuteAsync("UPDATE dbo.PerfilesPanel SET Denegados='Venta'");
             Assert.Equal(HttpStatusCode.Forbidden,(await cliente.GetAsync(pos)).StatusCode);
             cliente.DefaultRequestHeaders.Remove("RequestVerificationToken");

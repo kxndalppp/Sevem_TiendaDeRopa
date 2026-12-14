@@ -1,5 +1,8 @@
 @model Web.Models.PedidosAdministrativosViewModel
 @{
+    var perfil = Context.Items[typeof(Abstracciones.PerfilPanel)] as Abstracciones.PerfilPanel;
+    var pagos = LogicaDeNegocio.AccesosPanel.Permite(perfil, "Pagos");
+    var envios = LogicaDeNegocio.AccesosPanel.Permite(perfil, "Envios");
     string UrlPedidos(int pagina) => Url.Action("Index", new { Model.Estado, Model.MetodoEntrega, desde = Model.Desde?.ToString("yyyy-MM-dd"), hasta = Model.Hasta?.ToString("yyyy-MM-dd"), busqueda = Model.Busqueda, pagina }) ?? "/Pedidos";
     var returnUrl = UrlPedidos(Model.Pagina);
 }
@@ -11,6 +14,8 @@
     <title>Pedidos | Panel</title>
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
 </head>
 <body class="admin-layout">
     @await Html.PartialAsync("_AdminSidebar")
@@ -56,7 +61,7 @@
                             @if (!string.IsNullOrWhiteSpace(pedido.Direccion)) { <p>Dirección: @pedido.Direccion</p> }
                             @if (!string.IsNullOrWhiteSpace(pedido.NumeroGuia)) { <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p> }
                             <a class="tracking-link" href="@Url.Action("Confirmacion", "Compra", new { area = "", codigo = pedido.Codigo }, Context.Request.Scheme)" target="_blank" rel="noopener">Abrir seguimiento privado ↗</a>
-                            @if (pedido.Estado is "Pendiente" or "EnRevision")
+                            @if (pagos && pedido.Estado is ("Pendiente" or "EnRevision"))
                             {
                                 <div class="receipt-actions">
                                     <form asp-controller="Pedidos" asp-action="Aprobar" method="post" data-confirm="¿Confirmás que verificaste el pago en SINPE?" data-accept="Aprobar pago">
@@ -69,7 +74,7 @@
                                     </form>
                                 </div>
                             }
-                            else if (pedido.Estado == "Pagado" && pedido.EnviadoEn is null)
+                            else if (envios && pedido.Estado == "Pagado" && pedido.EnviadoEn is null)
                             {
                                 <form asp-controller="Pedidos" asp-action="RegistrarEnvio" method="post" data-confirm="Verificá el número de guía. El pedido quedará marcado como enviado." data-accept="Registrar despacho">
                                     @Html.AntiForgeryToken()<input type="hidden" name="PedidoId" value="@pedido.PedidoId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
@@ -78,7 +83,7 @@
                                     <button type="submit">Registrar despacho</button>
                                 </form>
                             }
-                            else if (pedido.Estado == "Pagado" && pedido.EnviadoEn is not null)
+                            else if (envios && pedido.Estado == "Pagado" && pedido.EnviadoEn is not null)
                             {
                                 <p>Despachado: @pedido.EnviadoEn.Value.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
                                 <form asp-controller="Pedidos" asp-action="MarcarEntregado" method="post" data-confirm="¿Confirmás que el pedido fue entregado?" data-accept="Confirmar entrega">

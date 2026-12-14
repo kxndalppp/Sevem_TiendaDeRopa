@@ -23,7 +23,7 @@ public sealed class PermisosPanel(RequestDelegate siguiente)
         ("Codigos","Etiqueta" or "Consultar") => "Codigos",
         ("Abastecimiento","Proveedores" or "GuardarProveedor" or "Compras" or "Detalle" or "Recibir") => "Compras",
         ("Auditoria","Index") => "Auditoria",
-        ("Rentabilidad","Index" or "Gastos" or "RegistrarGasto" or "AnularGasto" or "Historial" or "Costo") => "Rentabilidad",
+        ("Rentabilidad","Index" or "Informe" or "Gastos" or "RegistrarGasto" or "AnularGasto" or "Historial" or "Costo") => "Rentabilidad",
         ("ContenidoAdmin","Index" or "GuardarBanner" or "CambiarBanner" or "GuardarColeccion" or "GuardarSelecciones"
             or "GuardarPreguntaFrecuente" or "CambiarPreguntaFrecuente" or "EliminarPreguntaFrecuente"
             or "GuardarPaginaInformativa" or "GuardarMarca" or "EnviarAvisosLanzamiento") => "Contenido",

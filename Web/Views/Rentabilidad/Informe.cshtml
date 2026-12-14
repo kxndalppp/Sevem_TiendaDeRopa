@@ -1,0 +1,101 @@
+@model Abstracciones.ReporteRentabilidad
+@{
+    string Monto(decimal? valor) => valor.HasValue ? $"₡{valor:N2}" : "Sin calcular";
+    var desde = Model.Desde.ToString("yyyy-MM-dd");
+    var hasta = Model.Hasta.ToString("yyyy-MM-dd");
+    var marcaId = ViewData["MarcaId"] as int?;
+    var exportar = LogicaDeNegocio.AccesosPanel.Permite(Context.Items[typeof(Abstracciones.PerfilPanel)] as Abstracciones.PerfilPanel,"Reportes");
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rentabilidad | Sevem</title>
+    <link href="/css/site.css" rel="stylesheet" />
+    <link href="/css/theme.css" rel="stylesheet" />
+    <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
+</head>
+<body class="admin-layout">
+    <partial name="_AdminSidebar" />
+    <div class="admin-main">
+        <header class="admin-header">
+            <div><p class="admin-eyebrow">Gestión</p><h1>Rentabilidad</h1></div>
+            @if (exportar)
+            {
+                <div class="ap-download">
+                    @foreach (var formato in new[] { "xlsx", "pdf" })
+                    {
+                        <a asp-controller="Admin" asp-action="Exportar" asp-route-tipo="rentabilidad" asp-route-formato="@formato"
+                           asp-route-desde="@desde" asp-route-hasta="@hasta" asp-route-marcaId="@marcaId">Descargar @(formato=="xlsx" ? "Excel" : "PDF")</a>
+                    }
+                </div>
+            }
+        </header>
+        <main class="dashboard-content">
+            <form class="order-filters" method="get">
+                <label>Desde<input type="date" name="desde" value="@desde" required min="1900-01-01" /></label>
+                <label>Hasta<input type="date" name="hasta" value="@hasta" required /></label>
+                <label>Marca @Html.DropDownList("marcaId", (Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewData["Marcas"]!, "Todas")</label>
+                <button type="submit">Ver informe</button>
+            </form>
+            <p class="admin-help">@Model.Desde.ToString("dd/MM/yyyy") – @Model.Hasta.ToString("dd/MM/yyyy") · Costa Rica · Ventas web y presenciales, sin envío.</p>
+            <section class="dashboard-metrics report-metrics">
+                @foreach (var item in new[] {
+                    ("Ingresos",Model.Total.Ingresos,(decimal?)Model.PeriodoAnterior.Ingresos),
+                    ("Ganancia bruta",Model.Total.GananciaBruta,Model.PeriodoAnterior.GananciaBruta),
+                    ("Gastos",Model.GastosOperativos,Model.GastosAnteriores),
+                    ("Resultado operativo",Model.ResultadoOperativo,Model.ResultadoOperativoAnterior)
+                })
+                {
+                    if (marcaId.HasValue && item.Item1 is "Gastos" or "Resultado operativo") continue;
+                    <article class="dashboard-metric">
+                        <span class="metric-label">@item.Item1</span>
+                        <strong>@Monto(item.Item2)</strong>
+                        <small>Período anterior · @Monto(item.Item3)</small>
+                    </article>
+                }
+            </section>
+            @if (Model.Total.UnidadesSinCosto > 0)
+            {
+                <p class="ap-warning">Falta registrar el costo de @Model.Total.UnidadesSinCosto unidades vendidas. La ganancia y el margen quedan pendientes.</p>
+            }
+            @if (marcaId.HasValue)
+            {
+                <p class="admin-help">Los gastos son de toda la tienda. El resultado operativo se muestra al consultar todas las marcas.</p>
+            }
+            <section class="dashboard-panel">
+                <div class="dashboard-panel-heading">
+                    <h2>Desglose de ventas</h2><span>@Model.Total.Transacciones transacciones · @Model.Total.Unidades unidades</span>
+                </div>
+                @if (Model.Desglose.Count == 0)
+                {
+                    <p class="empty-state">No hay ventas registradas en este período.</p>
+                }
+                @foreach (var grupo in Model.Desglose.GroupBy(m => m.Grupo).OrderBy(g => g.Key=="Canal" ? 0 : 1))
+                {
+                    <details class="ap-breakdown" open="@(grupo.Key=="Canal")">
+                        <summary>@(grupo.Key=="Categoria" ? "Categoría" : grupo.Key) · @grupo.Count()</summary>
+                        <table>
+                            <thead><tr><th>Nombre</th><th>Unidades</th><th>Ingresos</th><th>Ganancia bruta</th><th>Margen</th></tr></thead>
+                            <tbody>
+                            @foreach (var fila in grupo)
+                            {
+                                <tr><td>@fila.Nombre</td><td>@fila.Unidades</td><td>@Monto(fila.Ingresos)</td>
+                                    <td>@Monto(fila.GananciaBruta)</td><td>@(fila.MargenPorcentaje is decimal margen ? $"{margen:N2} %" : "—")</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </details>
+                }
+            </section>
+            <section class="dashboard-panel">
+                <h2>Valor del inventario actual</h2>
+                <p>@Model.InventarioActual.Unidades unidades · Al costo @Monto(Model.InventarioActual.ValorAlCosto) · A precio de venta @Monto(Model.InventarioActual.ValorDeVenta)</p>
+                <small>Incluye borradores y productos desactivados. Unidades sin costo registrado · @Model.InventarioActual.UnidadesSinCosto</small>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

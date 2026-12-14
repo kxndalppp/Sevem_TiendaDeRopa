@@ -302,8 +302,8 @@ public sealed class CompraDA(string conexion) : ICompraDA
     {
         const string sql = """
             SELECT
-                (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado IN ('Pendiente', 'EnRevision')) AS PagosPorVerificar,
-                (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pendiente') AS PedidosPendientes,
+                (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'EnRevision' OR (Estado = 'Pendiente' AND VenceEn > SYSUTCDATETIME())) AS PagosPorVerificar,
+                (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pendiente' AND VenceEn > SYSUTCDATETIME()) AS PedidosPendientes,
                 (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pagado') AS PedidosPagados,
                 (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pagado' AND EnviadoEn IS NULL) AS PedidosPorEnviar,
                 (SELECT COUNT(*) FROM dbo.Variantes v JOIN dbo.Productos p ON p.ProductoId = v.ProductoId

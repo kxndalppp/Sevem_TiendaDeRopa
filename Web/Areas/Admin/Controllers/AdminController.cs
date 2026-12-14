@@ -124,6 +124,7 @@ public class AdminController(
         if (AccesosPanel.Permite(perfil,"Venta")) return RedirectToAction("VentaPresencial","Inventario");
         if (AccesosPanel.Permite(perfil,"Inventario")) return RedirectToAction("Index","Inventario");
         if (AccesosPanel.Permite(perfil,"Envios")) return RedirectToAction("Envios","Pedidos");
+        if (AccesosPanel.Permite(perfil,"Rentabilidad")) return RedirectToAction("Informe","Rentabilidad");
         return LocalRedirect("~/");
     }
 
@@ -131,27 +132,28 @@ public class AdminController(
     [HttpGet]
     public async Task<IActionResult> Panel()
     {
-        var resumen = await compra.ObtenerResumenAdministrativoAsync();
-        var ventasTask = compra.ListarVentasDiariasAsync(7);
-        var stockTask = compra.ListarVariantesStockBajoAsync(10);
-        var reservasTask = compra.ListarPagosPendientesAsync();
-        var alertasTask = compra.ListarAlertasOperativasAsync();
-        var clientesTask = cuentas.ContarClientesAsync();
-        await Task.WhenAll(ventasTask, stockTask, reservasTask, alertasTask, clientesTask);
+        bool Puede(string permiso) => AccesosPanel.Permite(HttpContext.Items[typeof(PerfilPanel)] as PerfilPanel, permiso);
+        var resumen = compra.ObtenerResumenAdministrativoAsync();
+        var ventasTask = Puede("Reportes") ? compra.ListarVentasDiariasAsync(7) : null;
+        var stockTask = Puede("Inventario") ? compra.ListarVariantesStockBajoAsync(10) : null;
+        var reservasTask = Puede("Pagos") ? compra.ListarPagosPendientesAsync() : null;
+        var alertasTask = Puede("Pedidos") ? compra.ListarAlertasOperativasAsync() : null;
+        var clientesTask = Puede("Clientes") ? cuentas.ContarClientesAsync() : null;
+        await Task.WhenAll(new Task?[] { resumen, ventasTask, stockTask, reservasTask, alertasTask, clientesTask }.OfType<Task>());
         var actividad = storefrontTracker.GetSnapshot(DateTimeOffset.UtcNow);
 
         return View(new AdminDashboardViewModel
         {
-            Resumen = resumen,
+            Resumen = await resumen,
             VisitantesActivos = actividad.Visitors,
             CarritosActivos = actividad.Carts,
-            ClientesRegistrados = await clientesTask,
-            VentasSieteDias = (await ventasTask).ToList(),
-            AlertasStock = (await stockTask).ToList(),
-            ReservasActivas = (await reservasTask)
+            ClientesRegistrados = clientesTask is null ? 0 : await clientesTask,
+            VentasSieteDias = ventasTask is null ? [] : (await ventasTask).ToList(),
+            AlertasStock = stockTask is null ? [] : (await stockTask).ToList(),
+            ReservasActivas = reservasTask is null ? [] : (await reservasTask)
                 .Where(pedido => pedido.Estado == "Pendiente" && pedido.VenceEn > DateTime.UtcNow)
                 .ToList(),
-            AlertasOperativas = (await alertasTask).ToList()
+            AlertasOperativas = alertasTask is null ? [] : (await alertasTask).ToList()
         });
     }
 
@@ -307,6 +309,7 @@ public class AdminController(
     }
 
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult LiveStats() => Json(storefrontTracker.GetSnapshot(DateTimeOffset.UtcNow));
 
     [HttpGet]

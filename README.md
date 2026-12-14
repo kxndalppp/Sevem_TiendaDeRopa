@@ -249,7 +249,7 @@ Con sesión administrativa, `GET /Admin/Exportar?tipo=rentabilidad&formato=xlsx`
 
 ### Perfiles y permisos del panel
 
-Aplicá la migración 30 antes de iniciar esta versión. El rol general Admin sigue separando al personal de las cuentas de clientes. Cada solicitud protegida del panel comprueba en SQL el perfil de la cuenta y si está suspendida. Las modificaciones de permisos rigen desde la siguiente solicitud. No se alteran las vistas ni la navegación según el perfil.
+Aplicá la migración 30 antes de iniciar esta versión. El rol general Admin sigue separando al personal de las cuentas de clientes. Cada solicitud protegida del panel comprueba en SQL el perfil de la cuenta y si está suspendida. Las modificaciones de permisos rigen desde la siguiente solicitud. El menú y el resumen muestran las secciones habilitadas para el perfil. Las comprobaciones de permisos se mantienen en el servidor.
 
 | Perfil | Acceso inicial |
 | --- | --- |
@@ -289,7 +289,7 @@ Con permiso de Promociones, `GET /Promociones/Reglas` lista condiciones y usos. 
 {"validoHasta":"2030-01-01","limiteUsos":100,"limitePorCliente":1,"primeraCompra":false,"destinatarioId":null}
 ```
 
-El alta admite esos mismos campos opcionales con el prefijo `Nuevo.` en el formulario. La edición de código, tipo y valor conserva las reglas. La interfaz para administrarlas queda pendiente.
+El alta admite esos mismos campos opcionales con el prefijo `Nuevo.` en el formulario. La edición de código, tipo y valor conserva las reglas. Desde Cupones, usá Reglas para editar los límites, la fecha y el destinatario. El formulario de alta incluye estos campos opcionales.
 
 ### Correos transaccionales de pedidos (migración 33)
 
@@ -320,3 +320,13 @@ Para cancelar, enviar `POST /Compra/CancelarAvisoReposicion` con `varianteId`, s
 El Tag Helper de `body` incluye `_Feedback` una vez por documento. Usá `TempData["Mensaje"]` para éxitos, `TempData["Aviso"]` para información y `TempData["Error"]` para errores. Los mensajes se muestran como texto. Los éxitos se ocultan a los seis segundos y el temporizador se pausa con el puntero, el foco o la pestaña oculta. Los demás avisos se descartan manualmente. Desde JavaScript se puede emitir el evento `sevem:toast` en `document` con `detail.message` y `detail.kind` (`success`, `info` o `error`).
 
 Para confirmar una acción, agregá `data-confirm` con la explicación y `data-accept` con el nombre de la acción al formulario. Usá `data-danger` si es destructiva. El diálogo permite volver con Escape y conserva la validación del formulario. El checkout consulta `/Compra/Cotizar` antes de habilitar la confirmación. El servidor sigue validando la compra al crear el pedido.
+
+### Navegación administrativa
+
+El menú agrupa operación, catálogo y gestión. Ctrl+K o Cmd+K abre el buscador de secciones. Las flechas recorren los resultados y Escape cierra el diálogo. En celular, abrí el menú desde la barra superior. Los filtros de listados se despliegan con Buscar y filtrar.
+
+El resumen permite actualizar visitantes y carritos sin recargar. Los demás indicadores se consultan al cargar la página. Cada vista usa los mismos permisos que las rutas protegidas. Las reservas vencidas se excluyen de los contadores de pendientes incluso antes de la siguiente liberación automática.
+
+Con permiso de Rentabilidad, `/Rentabilidad/Informe` muestra el período seleccionado en hora de Costa Rica y lo compara con el anterior de igual duración. El filtro por marca excluye los gastos generales. Las descargas además requieren Reportes. El endpoint JSON `/Rentabilidad` sigue disponible.
+
+En Inventario, el botón Costo requiere acceso adicional a Rentabilidad. El diálogo consulta el historial y guarda el costo unitario de adquisición en CRC. Usá punto o coma decimal, sin separadores de miles y con un máximo de dos decimales. El historial se presenta en hora de Costa Rica.

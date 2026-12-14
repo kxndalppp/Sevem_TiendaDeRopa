@@ -1,37 +1,71 @@
+@using Abstracciones
+@using LogicaDeNegocio
+@using Web.Areas.Admin.Services
 @{
-    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
-    bool IsCurrent(string controller, string? action = null) =>
-        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
-        && (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase));
+    var perfil = Context.Items[typeof(PerfilPanel)] as PerfilPanel;
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var links = new (string Group, string Controller, string Action, string Title, string Path)[] {
+        ("Operación","Admin","Panel","Resumen","M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"),
+        ("Operación","Pedidos","Index","Pedidos","M4 7h16l1 14H3z M9 10V6a3 3 0 0 1 6 0v4"),
+        ("Operación","Pedidos","Comprobantes","Pagos y reservas","M2 5h20v14H2z M2 10h20 M6 15h4"),
+        ("Operación","Pedidos","Envios","Envíos","M3 17V5h12v12H9 M15 9h4l3 4v4h-1 M6 20a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M18 20a2 2 0 1 0 0-4 2 2 0 1 0 0 4"),
+        ("Operación","Inventario","VentaPresencial","Venta presencial","M3 3h2l3 12h11l2-9H6 M10 20h.01 M18 20h.01"),
+        ("Operación","Caja","Index","Cierre de caja","M3 7h18v13H3z M7 7V3h10v4 M3 13h18 M10 16h4"),
+        ("Catálogo","Inventario","Index","Inventario","M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7 5l9 5"),
+        ("Catálogo","Inventario","Crear","Agregar producto","M12 5v14 M5 12h14"),
+        ("Catálogo","Inventario","Historial","Historial de stock","M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v6l4 2"),
+        ("Catálogo","Promociones","Index","Cupones","M3 12V3h9l10 10-9 9z M8 8h.1"),
+        ("Catálogo","ContenidoAdmin","Index","Contenido y marcas","M3 4h18v16H3z M3 10h18 M10 10v10"),
+        ("Gestión","Admin","Clientes","Clientes","M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21a8 7 0 0 1 16 0 M18 5q6 4 0 8"),
+        ("Gestión","Admin","Resenas","Reseñas","M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"),
+        ("Gestión","Admin","Ventas","Reporte de ventas","M4 20V9 M12 20V4 M20 20v-7"),
+        ("Gestión","Rentabilidad","Informe","Rentabilidad","M3 18l7-7 4 4 7-9 M15 6h6v6"),
+        ("Gestión","Admin","Envios","Tarifas de envío","M12 22S4 14 4 10a8 8 0 0 1 16 0c0 4-8 12-8 12 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0")
+    };
+    var available = links.Where(l => AccesosPanel.Permite(perfil,PermisosPanel.Requerido(l.Controller,l.Action))).ToArray();
+    var selected = available.FirstOrDefault(l => l.Controller==controller && l.Action==action);
+    if (selected.Title is null && controller=="Inventario") selected=available.FirstOrDefault(l=>l.Controller=="Inventario" && l.Action=="Index");
+    if (controller=="Admin" && action=="Cliente") selected=available.FirstOrDefault(l=>l.Action=="Clientes");
 }
-<aside class="admin-sidebar">
-    <a class="admin-sidebar-brand" asp-controller="Admin" asp-action="Panel">
-        <span class="admin-brand-mark">S×R</span>
-        <span>Sevem × rag3sh!t<small>ADMINISTRACIÓN</small></span>
-    </a>
+<div class="ap-bar">
+    <button type="button" class="ap-menu" data-ap-open="ap-drawer" aria-label="Abrir navegación" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <span class="ap-location">@selected.Group <b>/</b> <strong>@selected.Title</strong></span>
+    <button type="button" class="ap-find" data-ap-open="ap-search" aria-haspopup="dialog" aria-label="Buscar sección">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg>
+        <span>Buscar sección</span><kbd>Ctrl K</kbd>
+    </button>
+    <a href="/" class="ap-shop">Ver tienda ↗</a>
+</div>
+<dialog class="ap-dialog" id="ap-drawer" aria-label="Navegación"></dialog>
+<aside class="admin-sidebar" id="ap-sidebar">
+    <div class="ap-brand"><strong>sevem<span>.</span></strong><small>ADMIN</small>
+        <button class="ap-dismiss" type="button" data-ap-close aria-label="Cerrar navegación">×</button>
+    </div>
     <nav aria-label="Navegación de administración">
-        <a class="@(IsCurrent("Admin", "Panel") ? "active" : null)" asp-controller="Admin" asp-action="Panel"><span>▦</span> Resumen</a>
-        <a class="@(IsCurrent("Inventario") ? "active" : null)" asp-controller="Inventario" asp-action="Index"><span>▤</span> Inventario</a>
-        <a asp-controller="Inventario" asp-action="Crear"><span>＋</span> Agregar producto</a>
-        <a class="@(IsCurrent("Inventario", "VentaPresencial") ? "active" : null)" asp-controller="Inventario" asp-action="VentaPresencial"><span>＄</span> Venta presencial</a>
-        <a class="@(IsCurrent("Caja") ? "active" : null)" asp-controller="Caja" asp-action="Index"><span>▣</span> Cierre de caja</a>
-        <a class="@(IsCurrent("Pedidos", "Index") ? "active" : null)" asp-controller="Pedidos" asp-action="Index"><span>▣</span> Pedidos</a>
-        <a class="@(IsCurrent("Admin", "Clientes") || IsCurrent("Admin", "Cliente") ? "active" : null)" asp-controller="Admin" asp-action="Clientes"><span>◎</span> Clientes</a>
-        <a class="@(IsCurrent("Admin", "Resenas") ? "active" : null)" asp-controller="Admin" asp-action="Resenas"><span>☆</span> Reseñas</a>
-        <a class="@(IsCurrent("ContenidoAdmin") ? "active" : null)" asp-controller="ContenidoAdmin" asp-action="Index"><span>▣</span> Contenido y marcas</a>
-        <a class="@(IsCurrent("Admin", "Ventas") ? "active" : null)" asp-controller="Admin" asp-action="Ventas"><span>▥</span> Reporte de ventas</a>
-        <a class="@(IsCurrent("Promociones") ? "active" : null)" asp-controller="Promociones" asp-action="Index"><span>％</span> Cupones</a>
-        <a class="@(IsCurrent("Pedidos", "Comprobantes") ? "active" : null)" asp-controller="Pedidos" asp-action="Comprobantes"><span>◷</span> Pagos y reservas</a>
-        <a class="@(IsCurrent("Pedidos", "Envios") ? "active" : null)" asp-controller="Pedidos" asp-action="Envios"><span>↗</span> Envíos</a>
-        <a class="@(IsCurrent("Inventario", "Historial") ? "active" : null)" asp-controller="Inventario" asp-action="Historial"><span>≡</span> Historial de stock</a>
-        <a class="@(IsCurrent("Admin", "Envios") ? "active" : null)" asp-controller="Admin" asp-action="Envios"><span>⌖</span> Tarifas de envío</a>
+        @foreach (var group in available.GroupBy(l=>l.Group))
+        {
+            <div class="ap-group">@group.Key</div>
+            @foreach (var link in group)
+            {
+                <a asp-controller="@link.Controller" asp-action="@link.Action" aria-current="@(link==selected ? "page" : null)">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="@link.Path"/></svg>@link.Title
+                </a>
+            }
+        }
     </nav>
     <div class="admin-sidebar-bottom">
-        <a href="/"><span>↙</span> Ver tienda</a>
-        <form asp-controller="Admin" asp-action="CerrarSesion" method="post">
-            @Html.AntiForgeryToken()
-            <button type="submit"><span>⇥</span> Cerrar sesión</button>
+        <div class="ap-user"><strong>@User.Identity?.Name</strong><small>@perfil?.Perfil</small></div>
+        <form asp-controller="Admin" asp-action="CerrarSesion" method="post" data-confirm="Vas a salir del panel en este dispositivo." data-accept="Cerrar sesión">
+            <button type="submit" aria-label="Cerrar sesión" title="Cerrar sesión"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5"/></svg></button>
         </form>
     </div>
 </aside>
+<dialog id="ap-search" class="ap-dialog" aria-labelledby="ap-search-title">
+    <div class="ap-heading"><h2 id="ap-search-title">Buscar sección</h2><button type="button" class="ap-dismiss" data-ap-close aria-label="Cerrar">×</button></div>
+    <input type="search" placeholder="Pedidos, inventario, clientes…" aria-label="Filtrar secciones" autofocus />
+    <nav aria-label="Resultados"></nav>
+    <p hidden>No encontramos esa sección.</p>
+</dialog>

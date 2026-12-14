@@ -1,5 +1,7 @@
+@using LogicaDeNegocio
 @model Web.Models.AdminDashboardViewModel
 @{
+    bool Puede(string permiso) => AccesosPanel.Permite(Context.Items[typeof(Abstracciones.PerfilPanel)] as Abstracciones.PerfilPanel, permiso);
     var ventasPorDia = Model.VentasSieteDias.ToDictionary(venta => venta.Fecha.Date);
     var primerDia = DateTime.UtcNow.Date.AddDays(-6);
     var diasGrafico = Enumerable.Range(0, 7)
@@ -18,6 +20,8 @@
     <title>Panel | Sevem × rag3sh!t</title>
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
+    <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
 </head>
 <body class="admin-page admin-layout">
     @await Html.PartialAsync("_AdminSidebar")
@@ -26,57 +30,73 @@
             <div>
                 <p class="admin-eyebrow">Resumen de la tienda</p>
                 <h1>Hola, @User.Identity?.Name</h1>
-                <p>Actividad, ventas e inventario en un solo lugar.</p>
             </div>
-            <a class="dashboard-primary-action" asp-controller="Inventario" asp-action="Crear">＋ Agregar producto</a>
+            <div class="ap-actions">
+                @if (Puede("Reportes"))
+                {
+                    <button type="button" class="ap-secondary" data-ap-open="ap-export" aria-haspopup="dialog">Exportar reportes ↓</button>
+                }
+                @if (Puede("Inventario"))
+                {
+                    <a class="dashboard-primary-action" asp-controller="Inventario" asp-action="Crear">＋ Agregar producto</a>
+                }
+            </div>
         </header>
+        @if (Puede("Reportes"))
+        {
+            <dialog id="ap-export" class="ap-dialog" aria-labelledby="ap-export-title">
+                <div class="ap-heading"><h2 id="ap-export-title">Exportar reportes</h2><button class="ap-dismiss" type="button" data-ap-close aria-label="Cerrar">×</button></div>
+                @foreach (var item in new[] { ("ventas","Ventas","Reportes"), ("inventario","Inventario","Inventario"), ("clientes","Clientes","Clientes"), ("productos","Productos","Inventario") })
+                {
+                    if (!Puede(item.Item3)) continue;
+                    <div class="ap-download">
+                        <strong>@item.Item2</strong>
+                        <a asp-controller="Admin" asp-action="Exportar" asp-route-tipo="@item.Item1" asp-route-formato="xlsx" aria-label="@item.Item2 en Excel">Excel</a>
+                        <a asp-controller="Admin" asp-action="Exportar" asp-route-tipo="@item.Item1" asp-route-formato="pdf" aria-label="@item.Item2 en PDF">PDF</a>
+                    </div>
+                }
+            </dialog>
+        }
         <main class="dashboard-content">
-
-            <section class="dashboard-metrics" aria-label="Actividad en vivo y pedidos">
-                <article class="dashboard-metric live-metric">
-                    <span class="metric-icon">●</span><span class="metric-label">Visitantes activos</span>
-                    <strong id="active-visitors-count">@Model.VisitantesActivos</strong><small>En los últimos 5 minutos</small>
+            <section class="dashboard-metrics" aria-label="Actividad y pedidos">
+                @if (Puede("Reportes"))
+                {
+                    <article class="dashboard-metric sales-metric">
+                        <span class="metric-label">Ventas pagadas</span>
+                        <strong>₡@Model.Resumen.VentasAprobadas.ToString("N0")</strong>
+                        <small>Acumulado de pedidos web</small>
+                    </article>
+                }
+                @foreach (var card in new[] {
+                    ("Pagos","Reservas activas",Model.Resumen.PedidosPendientes,"Pedidos","Comprobantes","Ver reservas"),
+                    ("Pagos","Pagos por verificar",Model.Resumen.PagosPorVerificar,"Pedidos","Comprobantes","Revisar pagos"),
+                    ("Envios","Por enviar",Model.Resumen.PedidosPorEnviar,"Pedidos","Envios","Gestionar envíos"),
+                    ("Inventario","Stock bajo",Model.Resumen.VariantesStockBajo,"Inventario","Index","Ver inventario"),
+                    ("Clientes","Clientes",Model.ClientesRegistrados,"Admin","Clientes","Ver clientes")
+                })
+                {
+                    if (!Puede(card.Item1)) continue;
+                    <article class="dashboard-metric">
+                        <span class="metric-label">@card.Item2</span><strong>@card.Item3</strong>
+                        <small><a asp-controller="@card.Item4" asp-action="@card.Item5">@card.Item6 ↗</a></small>
+                    </article>
+                }
+                <article class="dashboard-metric">
+                    <span class="metric-label">Visitantes activos</span><strong id="active-visitors-count">@Model.VisitantesActivos</strong><small>Últimos 5 minutos</small>
                 </article>
                 <article class="dashboard-metric">
-                    <span class="metric-icon">▣</span><span class="metric-label">Carritos activos</span>
-                    <strong id="active-carts-count">@Model.CarritosActivos</strong><small>Con prendas agregadas · últimos 30 min</small>
-                </article>
-                <article class="dashboard-metric">
-                    <span class="metric-icon">◷</span><span class="metric-label">Reservas de stock</span>
-                    <strong>@Model.Resumen.PedidosPendientes</strong><small><a asp-controller="Pedidos" asp-action="Comprobantes">Revisar o cancelar</a></small>
-                </article>
-                <article class="dashboard-metric">
-                    <span class="metric-icon">$</span><span class="metric-label">Pagos por verificar</span>
-                    <strong>@Model.Resumen.PagosPorVerificar</strong><small><a asp-controller="Pedidos" asp-action="Comprobantes">Abrir pedidos</a></small>
-                </article>
-                <article class="dashboard-metric">
-                    <span class="metric-icon">↗</span><span class="metric-label">Pedidos por enviar</span>
-                    <strong>@Model.Resumen.PedidosPorEnviar</strong><small><a asp-controller="Pedidos" asp-action="Envios">Gestionar entregas</a></small>
-                </article>
-                <article class="dashboard-metric">
-                    <span class="metric-icon">◎</span><span class="metric-label">Clientes registrados</span>
-                    <strong>@Model.ClientesRegistrados</strong><small><a asp-controller="Admin" asp-action="Clientes">Ver y gestionar</a></small>
-                </article>
-                <article class="dashboard-metric sales-metric">
-                    <span class="metric-icon">₡</span><span class="metric-label">Ventas pagadas</span>
-                    <strong>₡@Model.Resumen.VentasAprobadas.ToString("N0")</strong><small>Acumulado de pedidos pagados y entregados</small>
+                    <span class="metric-label">Carritos activos</span><strong id="active-carts-count">@Model.CarritosActivos</strong><small>Últimos 30 minutos</small>
                 </article>
             </section>
-            <p class="live-update-note"><span class="live-dot"></span> En vivo · <span id="live-stats-updated">Actualización automática cada 5 minutos</span></p>
-            <section class="dashboard-panel">
-                <h2>Exportar reportes</h2>
-                <nav class="report-export-links" aria-label="Exportar reportes">
-                    @foreach (var tipo in new[] { "ventas", "inventario", "clientes", "productos" })
-                    {
-                        <a asp-controller="Admin" asp-action="Exportar" asp-route-tipo="@tipo" asp-route-formato="xlsx">@tipo · Excel</a>
-                        <a asp-controller="Admin" asp-action="Exportar" asp-route-tipo="@tipo" asp-route-formato="pdf">@tipo · PDF</a>
-                    }
-                </nav>
-            </section>
-
+            <div class="ap-live">
+                <span class="live-dot"></span><span id="live-stats-updated" role="status">Visitantes y carritos · cada 5 minutos</span>
+                <button type="button" id="ap-refresh">Actualizar actividad</button>
+            </div>
             <section class="dashboard-panels">
+                @if (Puede("Reportes"))
+                {
                 <article class="dashboard-panel sales-chart-panel">
-                    <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Rendimiento</p><h2>Ventas de los últimos 7 días</h2></div><span class="chart-period">UTC</span></div>
+                    <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Rendimiento</p><h2>Ventas de los últimos 7 días</h2></div><span class="chart-period">₡@diasGrafico.Sum(v => v.Total).ToString("N0") · UTC</span></div>
                     @if (diasGrafico.All(venta => venta.Total == 0))
                     {
                         <p class="empty-state chart-empty">Todavía no hay ventas pagadas en este período.</p>
@@ -96,6 +116,9 @@
                         </div>
                     }
                 </article>
+                }
+                @if (Puede("Inventario"))
+                {
                 <article class="dashboard-panel inventory-alert-panel">
                     <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Atención</p><h2>Stock bajo</h2></div><span class="alert-count">@Model.Resumen.VariantesStockBajo</span></div>
                     @if (Model.AlertasStock.Count == 0)
@@ -113,8 +136,11 @@
                         <a class="dashboard-text-link" asp-controller="Inventario" asp-action="Index">Ver inventario completo →</a>
                     }
                 </article>
+                }
             </section>
 
+            @if (Puede("Pagos"))
+            {
             <section class="dashboard-panel reservations-panel">
                 <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Inventario reservado</p><h2>Reservas activas</h2></div><a class="dashboard-text-link" asp-controller="Pedidos" asp-action="Comprobantes">Ver pagos por verificar →</a></div>
                 @if (Model.ReservasActivas.Count == 0)
@@ -125,7 +151,7 @@
                 {
                     <div class="dashboard-table-wrap">
                         <table class="dashboard-table">
-                            <thead><tr><th>Pedido</th><th>Cliente</th><th>Entrega</th><th>Total prendas</th><th>Vence</th><th>Acciones</th></tr></thead>
+                            <thead><tr><th>Pedido</th><th>Cliente</th><th>Entrega</th><th>Total del pedido</th><th>Vence</th><th>Acciones</th></tr></thead>
                             <tbody>
                                 @foreach (var reserva in Model.ReservasActivas)
                                 {
@@ -143,6 +169,9 @@
                 }
             </section>
 
+            }
+            @if (Puede("Pedidos"))
+            {
             <section class="dashboard-panel reservations-panel">
                 <div class="dashboard-panel-heading">
                     <div><p class="admin-eyebrow">Atención requerida</p><h2>Alertas de pedidos</h2></div>
@@ -174,8 +203,9 @@
                     </div>
                 }
             </section>
+            }
         </main>
     </div>
-    <script src="/js/admin-live-stats.js" defer></script>
+    <script src="~/js/admin-live-stats.js" asp-append-version="true" defer></script>
 </body>
 </html>
