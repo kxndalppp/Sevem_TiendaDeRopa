@@ -179,3 +179,5 @@ El servidor ofrece Brotli y Gzip para CSS, JavaScript y SVG. El HTML y las respu
 ### Área administrativa
 
 Los controladores administrativos están en `Web/Areas/Admin/Controllers`. El área Admin conserva las rutas anteriores (/Admin/Panel, /Inventario, /Pedidos, /Caja, /Promociones y /ContenidoAdmin) y reutiliza las vistas en Web/Views. Los enlaces entre áreas especifican el área de destino. Inventario usa modelos tipados para categorías, opciones de edición y variantes.
+
+El servicio `ExportadorReportes` genera los archivos Excel y PDF. La exportación de inventario obtiene las variantes de todas las prendas seleccionadas en una consulta, conservando el filtro por marca.

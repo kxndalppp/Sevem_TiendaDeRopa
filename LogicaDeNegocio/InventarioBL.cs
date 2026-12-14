@@ -4,6 +4,7 @@ namespace LogicaDeNegocio;
 
 public sealed class InventarioBL(IInventarioDA datos, CacheNavegacion cache) : IInventarioBL
 {
+    public Task<IEnumerable<ExistenciaInventario>> ListarExistenciasAsync(int? marcaId) => datos.ListarExistenciasAsync(marcaId);
     public Task<IEnumerable<ProductoInventario>> ListarProductosAsync(int? marcaId, string? estado, string? busqueda) => datos.ListarProductosAsync(marcaId, estado, busqueda);
     public Task<ProductoInventario?> ObtenerProductoAsync(int productoId) => datos.ObtenerProductoAsync(productoId);
     public Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId) => datos.ListarImagenesProductoAsync(productoId);

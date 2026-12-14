@@ -7,6 +7,19 @@ namespace AccesoADatos;
 
 public sealed class InventarioDA(string conexion) : IInventarioDA
 {
+    public async Task<IEnumerable<ExistenciaInventario>> ListarExistenciasAsync(int? marcaId)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<ExistenciaInventario>("""
+            SELECT p.Nombre AS Producto, m.Nombre AS Marca, v.Talla, v.Color, v.Stock, v.StockMinimo
+            FROM dbo.Productos p
+            JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
+            JOIN dbo.Variantes v ON v.ProductoId = p.ProductoId
+            WHERE @marcaId IS NULL OR p.MarcaId = @marcaId
+            ORDER BY p.Activo DESC, p.Publicado DESC, p.Destacado DESC, p.ProductoId DESC, v.Talla, v.Color;
+            """, new { marcaId });
+    }
+
     public async Task<IEnumerable<ProductoInventario>> ListarProductosAsync(int? marcaId, string? estado, string? busqueda)
     {
         const string sql = """

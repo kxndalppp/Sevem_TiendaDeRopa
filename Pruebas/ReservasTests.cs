@@ -41,6 +41,19 @@ public sealed class ReservasTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ExportacionDeExistenciasIncluyeVariantesYRespetaMarca()
+    {
+        var inventario = new InventarioDA(conexion);
+        var todas = (await inventario.ListarExistenciasAsync(null)).ToList();
+        Assert.Equal(2, todas.Count);
+        var fila = Assert.Single(await inventario.ListarExistenciasAsync(2));
+        Assert.Equal("rag3sh!t", fila.Marca);
+        Assert.Equal("L", fila.Talla);
+        Assert.Equal(5, fila.Stock);
+        Assert.Contains(fila, todas);
+    }
+
+    [Fact]
     public async Task MigracionDeReservasSeRegistraUnaSolaVez()
     {
         Assert.Equal(0, Migraciones.Migrador.Ejecutar(conexion, true));

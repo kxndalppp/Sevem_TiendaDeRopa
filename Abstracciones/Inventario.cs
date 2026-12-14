@@ -29,6 +29,8 @@ public sealed class ProductoInventario
     public int CantidadVariantes { get; set; }
 }
 
+public sealed record ExistenciaInventario(string Producto, string Marca, string Talla, string Color, int Stock, int StockMinimo);
+
 public sealed class VarianteInventario
 {
     public int VarianteId { get; set; }
@@ -104,6 +106,7 @@ public interface IInventarioDA
     Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId);
     Task<IEnumerable<MovimientoInventario>> ListarMovimientosAsync(int pagina, int cantidadPorPagina);
     Task<int> ContarMovimientosAsync();
+    Task<IEnumerable<ExistenciaInventario>> ListarExistenciasAsync(int? marcaId);
     Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId);
     Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync();
     Task RegistrarVentaPresencialAsync(string metodoPago, IEnumerable<ItemVentaInventario> items);
@@ -130,6 +133,7 @@ public interface IInventarioBL
     Task<IEnumerable<string>> ListarImagenesProductoAsync(int productoId);
     Task<IEnumerable<MovimientoInventario>> ListarMovimientosAsync(int pagina, int cantidadPorPagina);
     Task<int> ContarMovimientosAsync();
+    Task<IEnumerable<ExistenciaInventario>> ListarExistenciasAsync(int? marcaId);
     Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId);
     Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync();
     Task RegistrarVentaPresencialAsync(string metodoPago, IEnumerable<ItemVentaInventario> items);

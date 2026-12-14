@@ -27,6 +27,7 @@ builder.Services.AddScoped<ISession>(sp =>
     ?? throw new InvalidOperationException("La sesión requiere una solicitud activa."));
 builder.Services.AddScoped<ServicioCarrito>();
 builder.Services.AddScoped<ServicioCheckout>();
+builder.Services.AddScoped<Web.Areas.Admin.Services.ExportadorReportes>();
 builder.Services.AddHostedService<LiberadorReservas>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddMemoryCache();
