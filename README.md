@@ -135,3 +135,7 @@ Después del 22 aplicá `BaseDeDatos/tienda_db_23_fecha_pago.sql` antes de actua
 Los errores no controlados se registran con Serilog en consola. La respuesta HTTP usa Problem Details con identificador de solicitud. Restringí el acceso a los registros. Para sobreescribir la configuración local usá variables de entorno como `ConnectionStrings__Tienda` y `BlobStorage__ConnectionString`. No subás secretos ni respaldos.
 
 El flujo de GitHub Actions compila en Release y ejecuta las pruebas en Windows con LocalDB en cada push o solicitud de cambios.
+
+### Archivos de reseñas y banners
+
+Los archivos nuevos se decodifican con SkiaSharp antes de contactar a Azure. Se aceptan JPG, PNG y WebP estáticos de hasta 5 MiB, 16 megapíxeles y 8192 píxeles por lado. El límite de la solicitud es 6 MiB. Se conserva el original, incluidos sus metadatos. Las pruebas locales son para Windows. Verificá los componentes nativos de SkiaSharp si desplegás en Linux.

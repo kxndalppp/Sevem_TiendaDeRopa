@@ -44,6 +44,7 @@ public sealed class ContenidoAdminController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> GuardarBanner(BannerInicioViewModel modelo)
     {
         if (!ModelState.IsValid)
