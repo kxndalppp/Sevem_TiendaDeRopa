@@ -7,9 +7,17 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Web.Services;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
-var conexion = builder.Configuration.GetConnectionString("Tienda")!;
+builder.Services.AddSerilog(config => config
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
+    .WriteTo.Console());
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+    context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
+var conexion = builder.Configuration.GetConnectionString("Tienda")
+    ?? throw new InvalidOperationException("Falta ConnectionStrings:Tienda.");
 builder.Services.AddControllersWithViews();
 builder.Services.AddHostedService<LiberadorReservas>();
 builder.Services.AddDistributedMemoryCache();
@@ -88,6 +96,7 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+app.UseExceptionHandler();
 app.UseStaticFiles();
 app.UseSession();
 app.UseRouting();

@@ -129,3 +129,9 @@ Usá una instancia de SQL Server dedicada a pruebas. Definí la variable de ento
 Ejecutá `./scripts/Respaldar.ps1` con permisos de respaldo en la instancia local. Genera una copia independiente con checksum y VERIFYONLY en el directorio de SQL Server. La frecuencia, retención, copia externa y ensayo de restauración se gestionan aparte.
 
 Después del 22 aplicá `BaseDeDatos/tienda_db_23_fecha_pago.sql` antes de actualizar la web. Los instantes de creación, pago, envío y entrega se guardan en UTC. Los reportes diarios agrupan por día de Costa Rica (UTC−6), por pago web o venta presencial. Los pagos históricos sin fecha usan creación como aproximación. El resumen diario incluye el envío web y el reporte de prendas lo excluye.
+
+## Operación del backend
+
+Los errores no controlados se registran con Serilog en consola. La respuesta HTTP usa Problem Details con identificador de solicitud. Restringí el acceso a los registros. Para sobreescribir la configuración local usá variables de entorno como `ConnectionStrings__Tienda` y `BlobStorage__ConnectionString`. No subás secretos ni respaldos.
+
+El flujo de GitHub Actions compila en Release y ejecuta las pruebas en Windows con LocalDB en cada push o solicitud de cambios.
