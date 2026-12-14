@@ -14,7 +14,7 @@
     <meta name="robots" content="noindex,follow" />
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
-    <link href="/css/purchase.css" rel="stylesheet" />
+    <link href="~/css/purchase.css" asp-append-version="true" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
     <script src="~/js/purchase.js" asp-append-version="true" defer></script>
 </head>
@@ -34,7 +34,7 @@
         {
             var totalPrendas = carrito.Items.Sum(item => item.Cantidad);
             <details class="order-items" open>
-                <summary><span>Tu pedido · @totalPrendas @(totalPrendas == 1 ? "prenda" : "prendas")</span><strong>₡@carrito.Subtotal.ToString("N0")</strong></summary>
+                <summary><span>Tu pedido · @totalPrendas @(totalPrendas == 1 ? "prenda" : "prendas")</span><strong>₡@carrito.Subtotal.ToString("N2")</strong></summary>
                 <ul>
                     @foreach (var item in carrito.Items)
                     {
@@ -44,19 +44,19 @@
                                 <p class="order-items-name">@item.Producto</p>
                                 <p class="order-items-meta">@item.Talla · @item.Color · x@item.Cantidad</p>
                             </div>
-                            <span>₡@((item.Cantidad * item.Precio).ToString("N0"))</span>
+                            <span>₡@((item.Cantidad * item.Precio).ToString("N2"))</span>
                         </li>
                     }
                 </ul>
             </details>
         }
-        <form asp-action="Checkout" method="post" data-confirm="Al confirmar, reservaremos tus prendas durante 30 minutos para que completés el pago." data-accept="Confirmar pedido">
+        <form asp-action="Checkout" method="post" data-confirm="Reservaremos tus prendas 30 minutos. El pago por SINPE se hace después de confirmar." data-accept="Confirmar pedido">
             <input asp-for="IntentoId" type="hidden" />
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
             <p id="checkout-form-error" class="admin-validation" role="alert" hidden></p>
             <section class="step">
-                <h2>Tus datos</h2>
+                <h2><span class="step-no">1</span> Datos de contacto</h2>
                 <div class="field">
                     <label asp-for="Nombre">Nombre completo</label>
                     <input asp-for="Nombre" autocomplete="name" required />
@@ -74,7 +74,7 @@
                 </div>
             </section>
             <section class="step">
-                <h2>Entrega</h2>
+                <h2><span class="step-no">2</span> Elegí la entrega</h2>
                 <div class="field">
                     <label asp-for="MetodoEntrega">Método de entrega</label>
                     <select asp-for="MetodoEntrega"><option value="Correos">Correos de Costa Rica</option><option value="UberFlash">Uber Flash</option></select>
@@ -86,7 +86,7 @@
                     <option value="0">Seleccioná GAM o fuera de la GAM</option>
                     @foreach (var zona in zonas)
                     {
-                        <option value="@zona.ZonaId" data-tarifa="@zona.Tarifa?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">@zona.Nombre — ₡@zona.Tarifa?.ToString("N0")</option>
+                        <option value="@zona.ZonaId" data-tarifa="@zona.Tarifa?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">@zona.Nombre — ₡@zona.Tarifa?.ToString("N2")</option>
                     }
                 </select>
                 <span asp-validation-for="ZonaId" class="admin-validation"></span>
@@ -169,14 +169,15 @@
                     <p class="admin-help">Se aplica un solo cupón al subtotal de prendas; no descuenta el envío. El código se valida al confirmar el pedido.</p>
                 </div>
             </details>
+            <h2 class="review-heading"><span class="step-no">3</span> Revisá el total</h2>
             <section class="flow-summary" aria-live="polite">
-                <div><span>Subtotal</span><strong id="checkout-subtotal">₡@carrito?.Subtotal.ToString("N0")</strong></div>
+                <div><span>Subtotal</span><strong id="checkout-subtotal">₡@carrito?.Subtotal.ToString("N2")</strong></div>
                 <div id="discount-line" hidden><span>Descuento</span><strong></strong></div>
                 <div><span>Envío</span><strong id="checkout-shipping">Seleccioná una zona</strong></div>
-                <div class="flow-summary-total"><span>Total</span><strong id="checkout-total">₡@carrito?.Subtotal.ToString("N0")</strong></div>
+                <div class="flow-summary-total"><span>Total</span><strong id="checkout-total">₡@carrito?.Subtotal.ToString("N2")</strong></div>
             </section>
             <div class="submit-bar">
-                <p class="submit-total"><span>Total</span><strong data-total-mirror>₡@carrito?.Subtotal.ToString("N0")</strong></p>
+                <p class="submit-total"><span>Total</span><strong data-total-mirror>₡@carrito?.Subtotal.ToString("N2")</strong></p>
                 <button type="submit" id="checkout-submit">Confirmar pedido</button>
             </div>
             <p class="submit-note">Al confirmar apartamos tus prendas 30 minutos. Después enviás el comprobante SINPE por WhatsApp.</p>
@@ -184,6 +185,7 @@
         <a class="flow-link flow-help" asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes y contacto</a>
     </main>
     <partial name="_StorefrontFooter" />
+    <script src="~/js/direccion-manual.js" asp-append-version="true" defer></script>
     <script src="~/js/checkout.js" asp-append-version="true" data-subtotal="@subtotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" defer></script>
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>

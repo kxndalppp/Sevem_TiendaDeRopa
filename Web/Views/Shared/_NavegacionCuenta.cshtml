@@ -1,20 +1,19 @@
-<nav class="customer-account-nav" aria-label="Cuenta de cliente">
-    <a asp-controller="Catalogo" asp-action="Index">Tienda</a>
-    @if (User.IsInRole("Cliente"))
+@{
+    var seccion = ViewData["Seccion"] as string;
+    var enlaces = new[] {
+        ("Pedidos","Pedidos","M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M8 5l9 4"),
+        ("Notificaciones","Avisos","M5 11a7 7 0 0 1 14 0v4l2 3H3l2-3z M10 21h4 M12 2v2"),
+        ("Favoritos","Favoritos","M12 21L3 12C-2 5 7 0 12 7C17 0 26 5 21 12Z"),
+        ("Beneficios","Beneficios","M3 8h18v5H3z M5 13v8h14v-8 M12 8v13 M12 8C0 8 8-3 12 8C16-3 24 8 12 8"),
+        ("Direcciones","Direcciones","M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"),
+        ("Perfil","Mis datos","M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0")
+    };
+}
+<nav class="ac-nav" aria-label="Mi cuenta">
+    @foreach(var (id,texto,trazo) in enlaces)
     {
-        <a asp-controller="Cuenta" asp-action="Pedidos">Mis pedidos</a>
-        <a asp-controller="Cuenta" asp-action="Notificaciones">Notificaciones</a>
-        <a asp-controller="Beneficios" asp-action="Index">Mis beneficios</a>
-        <a asp-controller="Cuenta" asp-action="Favoritos">Favoritos</a>
-        <a asp-controller="Cuenta" asp-action="Perfil">Mis datos</a>
-        <a asp-controller="Cuenta" asp-action="Direcciones">Mis direcciones</a>
-        <form asp-controller="Cuenta" asp-action="Salir" method="post">
-            @Html.AntiForgeryToken()
-            <button type="submit">Cerrar sesión</button>
-        </form>
-    }
-    else
-    {
-        <a asp-controller="Cuenta" asp-action="Ingresar">Iniciar sesión</a>
+        <a asp-controller="@(id=="Beneficios" ? "Beneficios":"Cuenta")" asp-action="@(id=="Beneficios" ? "Index":id)" aria-current="@(seccion==id ? "page":null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trazo"/></svg>@texto
+        </a>
     }
 </nav>

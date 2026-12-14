@@ -132,8 +132,9 @@
         clock.hidden = false;
         clock.dataset.urgent = String(seconds<=300);
         if (!seconds) {
-            clock.textContent = "El plazo terminó. Actualizá el estado del pedido antes de pagar.";
-            clock.parentElement.querySelectorAll(".payment-tools, .whatsapp-link, .pay-hint, p:has(time)").forEach(node=>node.remove());
+            const title = document.querySelector(".order-confirmation h1"); if (title) title.textContent = "Reserva vencida";
+            clock.textContent = "Terminó la reserva. No transfirás dinero. Revisá el estado del pedido.";
+            clock.parentElement.querySelectorAll(".pay-instructions").forEach(node=>node.remove());
             return;
         }
         clock.textContent = "Tiempo de reserva · " + String(Math.floor(seconds/60)).padStart(2,"0") + ":" + String(seconds%60).padStart(2,"0");

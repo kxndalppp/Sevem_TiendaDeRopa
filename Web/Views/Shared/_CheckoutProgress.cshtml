@@ -1,6 +1,6 @@
 @model string
 @{
-    var etapas = new[] { (Id: "carrito", Nombre: "Carrito"), (Id: "checkout", Nombre: "Entrega"), (Id: "confirmacion", Nombre: "Listo") };
+    var etapas = new[] { (Id: "carrito", Nombre: "Carrito"), (Id: "checkout", Nombre: "Entrega"), (Id: "confirmacion", Nombre: "Pedido") };
     var indiceActual = Array.FindIndex(etapas, etapa => etapa.Id == Model);
 }
 <nav class="checkout-progress" aria-label="Progreso de compra">

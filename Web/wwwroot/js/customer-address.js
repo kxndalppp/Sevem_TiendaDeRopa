@@ -18,10 +18,10 @@
         if (selected && Object.values(values).includes(selected)) select.value = selected;
     };
     const load = async (path, select, placeholder, selected) => {
-        const response = await fetch(`${baseUrl}${path}`);
+        const response = await fetch(`${baseUrl}${path}`, { signal: AbortSignal.timeout(7500) });
         if (!response.ok) throw new Error(`Error cargando ubicaciones: ${response.status}`);
         const data = await response.json();
-        if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Respuesta de ubicaciones inválida.");
+        if (!data || typeof data !== "object" || Array.isArray(data) || !Object.keys(data).length) throw new Error("Respuesta de ubicaciones inválida.");
         fill(select, data, placeholder, selected);
     };
 
@@ -53,11 +53,11 @@
     province.addEventListener("change", () => {
         canton.dataset.selected = "";
         district.dataset.selected = "";
-        loadCantons("").catch(error => console.error("No se pudieron cargar cantones.", error));
+        loadCantons("").catch(window.habilitarDireccionManual);
     });
     canton.addEventListener("change", () => {
         district.dataset.selected = "";
-        loadDistricts("").catch(error => console.error("No se pudieron cargar distritos.", error));
+        loadDistricts("").catch(window.habilitarDireccionManual);
     });
 
     (async () => {
@@ -69,7 +69,7 @@
             if (province.value) await loadCantons(canton.dataset.selected);
         } catch (error) {
             console.error("No se pudieron cargar las ubicaciones de la dirección guardada.", error);
-            province.replaceChildren(new Option("No se pudieron cargar las provincias", ""));
+            window.habilitarDireccionManual();
         }
     })();
 })();

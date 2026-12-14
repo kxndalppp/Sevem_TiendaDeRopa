@@ -78,18 +78,24 @@ function fillSelect(select, values, placeholder, selectedValue = "") {
 
 /** @param {string} path @returns {Promise<Record<string, string>>} */
 async function getLocationData(path) {
-    const response = await fetch(`${baseLocationUrl}${path}`);
+    const response = await fetch(`${baseLocationUrl}${path}`, { signal: AbortSignal.timeout(7500) });
     if (!response.ok) {
         throw new Error(`No se pudo cargar la lista de ubicaciones (${response.status}).`);
     }
     const values = await response.json();
-    if (!values || typeof values !== "object" || Array.isArray(values)) {
+    if (!values || typeof values !== "object" || Array.isArray(values) || !Object.keys(values).length) {
         throw new Error("La lista de ubicaciones tiene un formato inesperado.");
     }
     return values;
 }
 
 async function loadProvinces() {
+    if (!provinceSelect.isConnected) {
+        for (const field of [provinceSelect,cantonSelect,districtSelect]) {
+            document.getElementById(field.id).value = field.dataset.selected || "";
+        }
+        return;
+    }
     provinceSelect.disabled = true;
     cantonSelect.disabled = true;
     districtSelect.disabled = true;
@@ -101,7 +107,7 @@ async function loadProvinces() {
         }
         locationLoadError.hidden = true;
     } catch (error) {
-        locationLoadError.hidden = false;
+        window.habilitarDireccionManual();
         console.error("Error cargando ubicaciones para Correos.", error);
     }
 }
@@ -126,7 +132,7 @@ async function loadCantons(selectedCanton = "") {
         }
         locationLoadError.hidden = true;
     } catch (error) {
-        locationLoadError.hidden = false;
+        window.habilitarDireccionManual();
         console.error("Error cargando cantones para Correos.", error);
     }
 }
@@ -147,7 +153,7 @@ async function loadDistricts(selectedDistrict = "") {
         fillSelect(districtSelect, districts, "Seleccioná un distrito", selectedDistrict);
         locationLoadError.hidden = true;
     } catch (error) {
-        locationLoadError.hidden = false;
+        window.habilitarDireccionManual();
         console.error("Error cargando distritos para Correos.", error);
     }
 }
@@ -233,14 +239,12 @@ savedAddressSelect?.addEventListener("change", () => {
 form.addEventListener("submit", event => {
     formError.hidden = true;
     const useSavedAddress = savedAddressSelect instanceof HTMLSelectElement && Boolean(savedAddressSelect.value);
-    if (delivery.value === "Correos" && !useSavedAddress
-        && (!provinceSelect.value || !cantonSelect.value || !districtSelect.value)) {
+    const missing = ["Provincia","Canton","Distrito"].map(id=>document.getElementById(id)).find(field=>!field.value.trim());
+    if (delivery.value === "Correos" && !useSavedAddress && missing) {
         event.preventDefault();
-        formError.textContent = "Completá provincia, cantón y distrito antes de confirmar. Si las ubicaciones no cargaron, recargá la página e intentá de nuevo.";
+        formError.textContent = "Completá provincia, cantón y distrito antes de confirmar.";
         formError.hidden = false;
-        if (!provinceSelect.value) provinceSelect.focus();
-        else if (!cantonSelect.value) cantonSelect.focus();
-        else districtSelect.focus();
+        missing.focus();
         formError.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
     }

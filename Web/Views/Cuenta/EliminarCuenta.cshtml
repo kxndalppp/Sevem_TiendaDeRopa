@@ -1,28 +1,13 @@
 @model Web.Models.EliminarCuentaClienteViewModel
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Eliminar cuenta | Sevem × rag3sh!t</title>
-    <link href="/css/site.css" rel="stylesheet" />
-    <link href="/css/theme.css" rel="stylesheet" />
-</head>
-<body class="admin-page">
-    <main class="admin-card customer-account-card">
-        <partial name="_NavegacionCuenta" />
-        <p class="admin-eyebrow">Mi cuenta</p>
-        <h1>Eliminar mi cuenta</h1>
-        <p class="error">Esta acción es permanente. Se eliminarán tus datos personales, direcciones, favoritos, carrito, reseñas y notificaciones. El historial de pedidos se conservará sin datos personales asociados.</p>
-        <form asp-action="EliminarCuenta" method="post" data-confirm="¿Confirmás que querés eliminar tu cuenta de forma permanente?" data-accept="Eliminar cuenta" data-danger>
-            @Html.AntiForgeryToken()
-            <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
-            <label asp-for="Password">Contraseña actual</label>
-            <input asp-for="Password" autocomplete="current-password" />
-            <span asp-validation-for="Password" class="admin-validation"></span>
-            <button type="submit" class="danger-button">Eliminar mi cuenta permanentemente</button>
-        </form>
-        <a class="admin-back" asp-action="Perfil">Cancelar y volver a mis datos</a>
-    </main>
-</body>
-</html>
+@{ Layout = "_CuentaLayout"; ViewData["Title"] = "Eliminar cuenta"; ViewData["Seccion"] = "Perfil"; }
+<h1>Eliminar mi cuenta</h1>
+<p class="error">Esta acción es permanente. Se eliminarán tus datos personales, direcciones, favoritos, carrito, reseñas y notificaciones. El historial de pedidos se conservará sin datos personales asociados.</p>
+<form asp-action="EliminarCuenta" method="post" data-confirm="¿Confirmás que querés eliminar tu cuenta de forma permanente?" data-accept="Eliminar cuenta" data-danger>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+    <label asp-for="Password">Contraseña actual</label>
+    <input asp-for="Password" autocomplete="current-password" />
+    <span asp-validation-for="Password" class="admin-validation"></span>
+    <button type="submit" class="danger-button">Eliminar mi cuenta permanentemente</button>
+</form>
+<a class="admin-back" asp-action="Perfil">Cancelar y volver a mis datos</a>

@@ -345,6 +345,20 @@ public sealed partial class ReservasTests
             },HttpStatusCode.NoContent);
             Assert.Equal(0,await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.RecuperacionPanel"));
             Assert.Equal(HttpStatusCode.Forbidden,(await anteriorAlAlta.GetAsync("/Admin/Panel")).StatusCode);
+            foreach (Cookie cookie in cookies.GetAllCookies()) cookie.Expired = true;
+            await Enviar("/Cuenta/Registro","/Cuenta/Registro",new()
+            {
+                ["Nombre"]="Cliente Prueba", ["Correo"]="cuenta@example.org", ["Telefono"]="88888888",
+                ["Password"]=clave, ["ConfirmarPassword"]=clave
+            },HttpStatusCode.Redirect);
+            foreach (var ruta in new[] { "/Cuenta/Pedidos", "/Cuenta/Perfil", "/Cuenta/Direcciones",
+                "/Cuenta/Notificaciones", "/Cuenta/Favoritos", "/Beneficios", "/Cuenta/EliminarCuenta" })
+            {
+                var pagina = await cliente.GetStringAsync(ruta);
+                Assert.Contains("class=\"ac-nav\"",pagina);
+                Assert.Single(Regex.Matches(pagina,"aria-current=\"page\"").Cast<Match>());
+                Assert.Single(Regex.Matches(pagina,"id=\"sv-confirm\"").Cast<Match>());
+            }
         }
         finally
         {

@@ -1,0 +1,71 @@
+* { box-sizing:border-box }
+body.mi-cuenta { margin:0; background:#f6f5f1; color:#22251f; font:16px/1.5 "Segoe UI",system-ui,sans-serif; --line:#e1e2da; --green:#154e40; }
+.mi-cuenta :focus-visible { outline:3px solid #3a947e; outline-offset:3px }
+.mi-cuenta a { color:inherit; text-underline-offset:4px }
+.ac-top,.ac-user,.ac-order header,.ac-total,.ac-order footer { display:flex; align-items:center; gap:14px; flex-wrap:wrap }
+.ac-top { padding:14px max(5vw,calc((100vw - 1120px)/2)); border-bottom:1px solid var(--line); background:white; font-size:.9rem; font-weight:600 }
+.ac-top a,.ac-nav a { text-decoration:none }
+.ac-top .ac-brand { margin-right:auto; font:bold 34px/1.2 Arial,sans-serif; letter-spacing:-2.5px }
+.ac-brand span { color:#358b70 }
+.ac-shell { margin:clamp(24px,5vw,66px) auto; width:min(90%,1120px); display:grid; grid-template-columns:250px minmax(0,1fr); gap:clamp(24px,5vw,76px); align-items:start }
+.ac-shell aside { position:sticky; top:22px; min-width:0 }
+.ac-user { justify-content:space-between; padding:0 10px 14px; overflow-wrap:anywhere }
+.ac-user strong { font-size:1.12rem }
+.ac-nav { display:grid; gap:5px }
+.ac-nav a { display:flex; align-items:center; gap:14px; padding:14px; border-radius:12px; font-weight:550 }
+.ac-nav svg,.favorite-toggle svg { width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round }
+.ac-nav a:hover { background:#eaeae3 }
+.ac-nav [aria-current=page],.ac-nav [aria-current=page]:hover { color:white; background:var(--green) }
+.ac-kicker,.catalog-brand { text-transform:uppercase; font-size:.75rem; letter-spacing:.13em; font-weight:650; color:#526c60 }
+.ac-shell main { min-width:0; overflow-wrap:anywhere }
+.ac-shell h1 { font-size:clamp(2rem,4vw,3rem); line-height:1.1; letter-spacing:-.05em; margin:8px 0 26px }
+.ac-shell h2,.ac-shell h3 { font-size:1.18rem; line-height:1.3; margin:0 0 14px }
+.ac-shell p { color:#535851; margin:8px 0 14px }
+.ac-shell :is(.ac-order,.dashboard-panel,.customer-notification,.catalog-empty,main>form,.ac-danger,.catalog-card) { padding:clamp(16px,3vw,30px); background:white; border:1px solid var(--line); border-radius:20px; margin-bottom:18px }
+.ac-order:target { outline:2px solid var(--green) }
+.ac-order header,.ac-total { justify-content:space-between }
+.ac-status,.notification-new { font-weight:650; font-size:.83rem; color:#15513e; background:#def2e9; padding:6px 12px; border-radius:20px }
+.ac-status[data-state=Pendiente],.ac-status[data-state=EnRevision] { color:#80500d; background:#fff0cd }
+.ac-status[data-state=Cancelado] { color:#5c5551; background:#ecebe9 }
+.ac-shell time { color:#626660; font-size:.875rem }
+.ac-total { margin-top:18px; font-size:1.17rem }
+.ac-total h2 { margin:0 }
+.ac-order footer { border-top:1px solid var(--line); padding-top:16px; margin-top:18px; gap:10px }
+.ac-shell :is(button,.ac-primary,.admin-panel-link,.product-link) { display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:.91rem; line-height:1.35; font-family:inherit; font-weight:600; padding:12px 17px; min-height:44px; border-radius:11px; border:0; cursor:pointer; background:var(--green); color:white; text-decoration:none }
+.ac-shell :is(.ac-user button,.ac-order button,.customer-order-card button,.favorite-toggle) { color:var(--green); background:transparent; padding:9px; font-size:.9rem }
+.ac-shell :is(button,a):hover { text-decoration:underline }
+.ac-shell form[data-danger] button,.ac-danger,.error,.admin-validation { color:#9f3025 }
+.ac-shell form[data-danger] button { background:#fff3ed }
+.ac-shell form :is(input:not([type=hidden],[type=checkbox]),textarea,select) { width:100%; min-height:48px; padding:10px 12px; background:#fcfcfa; border:1px solid #babfb9; border-radius:10px; font:inherit; color:inherit }
+.ac-shell form label { display:block; margin:14px 0 6px; font-size:.92rem; font-weight:600 }
+.ac-shell form>button { font-size:1rem }
+.ac-shell :is(main>form,.dashboard-panel>form)>button { margin-top:18px }
+.ac-shell button:disabled { cursor:not-allowed; opacity:.6 }
+.ac-shell summary { cursor:pointer; font-weight:600 }
+.ac-shell .admin-back { display:inline-block; margin:10px 0 }
+.customer-order-card { border-top:1px solid var(--line); padding:18px 0 4px }
+.customer-order-card form { display:inline-block }
+.customer-order-card h3 span { color:var(--green); font-size:.9rem }
+.customer-notification.is-unread { border-left:5px solid var(--green) }
+.customer-notification a { margin-left:12px }
+.ac-shell .catalog-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px }
+.ac-shell .catalog-card { padding:0; overflow:hidden; max-width:360px }
+.catalog-product-image { display:grid; place-items:center; aspect-ratio:4/5; position:relative; background:#eaeae4 }
+.catalog-product-image img { width:100%; height:100%; position:absolute; object-fit:cover }
+.sold-out-badge { position:absolute; top:12px; left:12px; background:white; padding:5px 10px; border-radius:10px }
+.catalog-card-details { padding:18px }
+.catalog-card-details .product-link { width:100% }
+@media(max-width:760px){
+    .ac-shell { grid-template-columns:100%; gap:26px; margin-top:12px; width:92% }
+    .ac-shell aside { position:static }
+    .ac-user { padding:0 2px 5px }
+    .ac-nav { grid-template-columns:repeat(3,1fr); gap:6px }
+    .ac-nav a { flex-direction:column; gap:4px; background:white; padding:10px 1px; font-size:.8rem }
+    .ac-kicker { display:none }
+    .ac-shell h1 { margin:0 0 16px }
+    .ac-order footer .ac-primary { width:100% }
+    .ac-order footer { gap:3px; justify-content:space-between }
+    .ac-order header { gap:6px }
+    .ac-top { gap:12px; font-size:.81rem }
+    .ac-shell time { font-size:.78rem }
+}

@@ -1,101 +1,91 @@
 @model Web.Models.DireccionClienteViewModel
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mis direcciones | Sevem × rag3sh!t</title>
-    <link href="/css/site.css" rel="stylesheet" />
-    <link href="/css/theme.css" rel="stylesheet" />
-</head>
-<body class="admin-page">
-    <main class="admin-card customer-account-card">
-        <partial name="_NavegacionCuenta" />
-        <p class="admin-eyebrow">Mi cuenta</p>
-        <h1>Mis direcciones</h1>
-        <p class="admin-help">Guardá hasta cinco direcciones con una etiqueta, como Casa o Trabajo. Una dirección guardada siempre será la predeterminada hasta que elijas otra. Cada pedido conserva la dirección usada al comprar.</p>
+@{ Layout = "_CuentaLayout"; ViewData["Title"] = "Mis direcciones"; ViewData["Seccion"] = "Direcciones"; }
+<h1>Mis direcciones</h1>
+<p class="admin-help">Elegí la dirección que querés usar por defecto en tu próxima compra.</p>
 
-        @if (Model.Direcciones.Count > 0)
+@if (Model.Direcciones.Count > 0)
+{
+    <section class="dashboard-panel">
+        <h2>Direcciones guardadas (@Model.Direcciones.Count/5)</h2>
+        @foreach (var direccion in Model.Direcciones)
         {
-            <section class="dashboard-panel">
-                <h2>Direcciones guardadas (@Model.Direcciones.Count/5)</h2>
-                @foreach (var direccion in Model.Direcciones)
+            <article class="customer-order-card">
+                <h3>@direccion.Etiqueta @if (direccion.EsPredeterminada) { <span>· Predeterminada</span> }</h3>
+                <p>@direccion.Distrito, @direccion.Canton, @direccion.Provincia</p>
+                <p>@direccion.OtrasSenas</p>
+                <p>Envío: @direccion.Zona</p>
+                <a class="admin-back" asp-action="Direcciones" asp-fragment="editar" asp-route-direccionId="@direccion.DireccionId">Editar</a>
+                @if (!direccion.EsPredeterminada)
                 {
-                    <article class="customer-order-card">
-                        <h3>@direccion.Etiqueta @if (direccion.EsPredeterminada) { <span>· Predeterminada</span> }</h3>
-                        <p>@direccion.Distrito, @direccion.Canton, @direccion.Provincia</p>
-                        <p>@direccion.OtrasSenas</p>
-                        <p>Envío: @direccion.Zona</p>
-                        <a class="admin-back" asp-action="Direcciones" asp-route-direccionId="@direccion.DireccionId">Editar</a>
-                        @if (!direccion.EsPredeterminada)
-                        {
-                            <form asp-action="EstablecerDireccionPredeterminada" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="direccionId" value="@direccion.DireccionId" />
-                                <button type="submit">Usar como predeterminada</button>
-                            </form>
-                        }
-                        <form asp-action="EliminarDireccion" method="post" data-confirm="¿Eliminar esta dirección guardada?" data-accept="Eliminar dirección" data-danger>
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="direccionId" value="@direccion.DireccionId" />
-                            <button type="submit">Eliminar</button>
-                        </form>
-                    </article>
+                    <form asp-action="EstablecerDireccionPredeterminada" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="direccionId" value="@direccion.DireccionId" />
+                        <button type="submit">Usar como predeterminada</button>
+                    </form>
                 }
-            </section>
-        }
-        else
-        {
-            <p class="empty-state">Aún no guardaste direcciones. La primera que agregues será la predeterminada.</p>
-        }
-
-        <section class="dashboard-panel">
-            <h2>@(Model.DireccionId == 0 ? "Agregar dirección" : "Editar dirección")</h2>
-            @if (Model.Direcciones.Count < 5 || Model.DireccionId > 0)
-            {
-                <form asp-action="GuardarDireccion" method="post">
+                <form asp-action="EliminarDireccion" method="post" data-confirm="¿Eliminar esta dirección guardada?" data-accept="Eliminar dirección" data-danger>
                     @Html.AntiForgeryToken()
-                    <div asp-validation-summary="All" class="admin-validation"></div>
-                    <input asp-for="DireccionId" type="hidden" />
-                    <label asp-for="Etiqueta">Etiqueta</label>
-                    <input asp-for="Etiqueta" maxlength="40" placeholder="Casa, trabajo, etc." required />
-                    <span asp-validation-for="Etiqueta" class="admin-validation"></span>
-                    <label asp-for="Provincia">Provincia</label>
-                    <select asp-for="Provincia" id="Provincia" data-selected="@Model.Provincia" disabled><option value="">Cargando provincias...</option></select>
-                    <span asp-validation-for="Provincia" class="admin-validation"></span>
-                    <label asp-for="Canton">Cantón</label>
-                    <select asp-for="Canton" id="Canton" data-selected="@Model.Canton" disabled><option value="">Primero seleccioná una provincia</option></select>
-                    <span asp-validation-for="Canton" class="admin-validation"></span>
-                    <label asp-for="Distrito">Distrito</label>
-                    <select asp-for="Distrito" id="Distrito" data-selected="@Model.Distrito" disabled><option value="">Primero seleccioná un cantón</option></select>
-                    <span asp-validation-for="Distrito" class="admin-validation"></span>
-                    <label asp-for="OtrasSenas">Otras señas</label>
-                    <textarea asp-for="OtrasSenas" rows="3" maxlength="300" placeholder="Barrio, señas de la casa o puntos de referencia" required></textarea>
-                    <span asp-validation-for="OtrasSenas" class="admin-validation"></span>
-                    <label asp-for="ZonaId">Zona de envío</label>
-                    <select asp-for="ZonaId" required>
-                        <option value="0">Seleccioná GAM o fuera de la GAM</option>
-                        @foreach (var zona in Model.Zonas)
-                        {
-                            <option value="@zona.ZonaId">@zona.Nombre</option>
-                        }
-                    </select>
-                    <span asp-validation-for="ZonaId" class="admin-validation"></span>
-                    <label class="admin-checkbox"><input asp-for="EsPredeterminada" /> Establecer como mi dirección predeterminada</label>
-                    <button type="submit">Guardar dirección</button>
+                    <input type="hidden" name="direccionId" value="@direccion.DireccionId" />
+                    <button type="submit">Eliminar</button>
                 </form>
-            }
-            else
-            {
-                <p>Ya tenés cinco direcciones guardadas. Eliminá una para agregar otra.</p>
-            }
-            @if (Model.DireccionId > 0)
-            {
-                <a class="admin-back" asp-action="Direcciones">Cancelar edición</a>
-            }
-        </section>
-        <a class="admin-back" asp-action="Perfil">Volver a mis datos</a>
-    </main>
-    <script src="/js/customer-address.js?v=20261213-3" defer></script>
-</body>
-</html>
+            </article>
+        }
+    </section>
+}
+else
+{
+    <p class="empty-state">Aún no guardaste direcciones. La primera que agregues será la predeterminada.</p>
+}
+
+<section class="dashboard-panel">
+    <h2 id="editar">@(Model.DireccionId == 0 ? "Agregar dirección" : "Editar dirección")</h2>
+    @if (!Model.Zonas.Any())
+    {
+        <p role="status">Las zonas de envío todavía no están disponibles. Podrás guardar tu dirección cuando la tienda active una tarifa.</p>
+    }
+    else if (Model.Direcciones.Count < 5 || Model.DireccionId > 0)
+    {
+        <form asp-action="GuardarDireccion" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="admin-validation"></div>
+            <input asp-for="DireccionId" type="hidden" />
+            <label asp-for="Etiqueta">Etiqueta</label>
+            <input asp-for="Etiqueta" maxlength="40" placeholder="Casa, trabajo, etc." required />
+            <span asp-validation-for="Etiqueta" class="admin-validation"></span>
+            <label asp-for="Provincia">Provincia</label>
+            <select asp-for="Provincia" id="Provincia" data-selected="@Model.Provincia" disabled><option value="">Cargando provincias...</option></select>
+            <span asp-validation-for="Provincia" class="admin-validation"></span>
+            <label asp-for="Canton">Cantón</label>
+            <select asp-for="Canton" id="Canton" data-selected="@Model.Canton" disabled><option value="">Primero seleccioná una provincia</option></select>
+            <span asp-validation-for="Canton" class="admin-validation"></span>
+            <label asp-for="Distrito">Distrito</label>
+            <select asp-for="Distrito" id="Distrito" data-selected="@Model.Distrito" disabled><option value="">Primero seleccioná un cantón</option></select>
+            <span asp-validation-for="Distrito" class="admin-validation"></span>
+            <label asp-for="OtrasSenas">Otras señas</label>
+            <textarea asp-for="OtrasSenas" rows="3" maxlength="300" placeholder="Barrio, señas de la casa o puntos de referencia" required></textarea>
+            <span asp-validation-for="OtrasSenas" class="admin-validation"></span>
+            <label asp-for="ZonaId">Zona de envío</label>
+            <select asp-for="ZonaId" required>
+                <option value="0">Seleccioná GAM o fuera de la GAM</option>
+                @foreach (var zona in Model.Zonas)
+                {
+                    <option value="@zona.ZonaId">@zona.Nombre</option>
+                }
+            </select>
+            <span asp-validation-for="ZonaId" class="admin-validation"></span>
+            <label class="admin-checkbox"><input asp-for="EsPredeterminada" /> Establecer como mi dirección predeterminada</label>
+            <button type="submit">Guardar dirección</button>
+        </form>
+    }
+    else
+    {
+        <p>Ya tenés cinco direcciones guardadas. Eliminá una para agregar otra.</p>
+    }
+    @if (Model.DireccionId > 0)
+    {
+        <a class="admin-back" asp-action="Direcciones">Cancelar edición</a>
+    }
+</section>
+<a class="admin-back" asp-action="Perfil">Volver a mis datos</a>
+<script src="~/js/direccion-manual.js" asp-append-version="true" defer></script>
+<script src="~/js/customer-address.js" asp-append-version="true" defer></script>

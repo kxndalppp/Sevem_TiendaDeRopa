@@ -1,61 +1,47 @@
 @model Web.Models.PedidosClienteViewModel
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mis pedidos | Sevem × rag3sh!t</title>
-    <link href="/css/site.css" rel="stylesheet" />
-    <link href="/css/theme.css" rel="stylesheet" />
-</head>
-<body class="admin-page">
-    <main class="admin-card customer-account-card">
-        <partial name="_NavegacionCuenta" />
-        <p class="admin-eyebrow">Mi cuenta</p>
-        <h1>Mis pedidos</h1>
-        @if (Model.Pedidos.Count == 0)
+@{ Layout = "_CuentaLayout"; ViewData["Title"] = "Mis pedidos"; ViewData["Seccion"] = "Pedidos"; }
+<h1>Mis pedidos</h1>
+@if (Model.Pedidos.Count == 0)
+{
+    <p>Acá vas a encontrar tus compras, el estado de cada pago y el seguimiento de tus envíos.</p>
+    <a class="admin-panel-link" asp-controller="Catalogo" asp-action="Index">Explorar la tienda</a>
+}
+else
+{
+    <div class="customer-orders">
+        @foreach (var pedido in Model.Pedidos)
         {
-            <p>Todavía no hay pedidos asociados a tu cuenta.</p>
-            <a class="admin-panel-link" asp-controller="Catalogo" asp-action="Index">Explorar la tienda</a>
-        }
-        else
-        {
-            <div class="customer-orders">
-                @foreach (var pedido in Model.Pedidos)
+            var estado = pedido.Estado switch
+            {
+                "Pagado" when !string.IsNullOrWhiteSpace(pedido.NumeroGuia) => "En camino",
+                "Pagado" => "Pago aprobado",
+                "EnRevision" => "Pago en revisión",
+                "Pendiente" => "Pendiente de pago",
+                "Entregado" => "Entregado",
+                "Cancelado" => "Cancelado",
+                _ => pedido.Estado
+            };
+            <article class="ac-order" id="pedido-@pedido.PedidoId">
+                <header><span class="ac-status" data-state="@pedido.Estado">@estado</span>
+                <time>@pedido.CreadoEn.AddHours(-6).ToString("dd/MM/yyyy · HH:mm")</time></header>
+                <div class="ac-total"><h2>Pedido #@pedido.PedidoId</h2><strong>₡@pedido.Total.ToString("N2")</strong></div>
+                <p>@(pedido.MetodoEntrega == "Correos" ? "Correos de Costa Rica" : "Uber Flash · Envío aparte")</p>
+                @if (pedido.Estado=="Pendiente") { <p>Revisá el plazo de reserva antes de pagar por SINPE.</p> }
+                @if (pedido.Estado=="EnRevision") { <p>Estamos verificando tu comprobante. No hagás otro pago.</p> }
+                @if (!string.IsNullOrWhiteSpace(pedido.NumeroGuia)) { <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p> }
+                <footer><a class="ac-primary" asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo">@(pedido.Estado=="Pendiente" ? "Ver pago y reserva" : "Ver detalle y seguimiento")</a>
+                <form asp-action="RepetirPedido" method="post" data-confirm="Las prendas disponibles se agregarán al carrito. Podés revisar los precios antes de comprar." data-accept="Repetir pedido">
+                    <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />
+                    <button type="submit" class="favorite-toggle">Repetir pedido</button>
+                </form>
+                @if (pedido.Estado == "Pendiente")
                 {
-                    var estado = pedido.Estado switch
-                    {
-                        "Pagado" when !string.IsNullOrWhiteSpace(pedido.NumeroGuia) => "En camino",
-                        "Pagado" => "Pago aprobado",
-                        "EnRevision" => "Pago en revisión",
-                        "Pendiente" => "Pendiente de pago",
-                        "Entregado" => "Entregado",
-                        "Cancelado" => "Cancelado",
-                        _ => pedido.Estado
-                    };
-                    <article class="customer-order">
-                        <div><strong>Pedido #@pedido.PedidoId</strong><span>@pedido.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
-                        <p>Estado: <strong>@estado</strong></p>
-                        <p>Entrega: @(pedido.MetodoEntrega == "Correos" ? "Correos de Costa Rica" : "Uber Flash")</p>
-                        <p>Total: <strong>₡@pedido.Total.ToString("N0")</strong></p>
-                        @if (!string.IsNullOrWhiteSpace(pedido.NumeroGuia)) { <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p> }
-                        <a asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo">Ver estado y seguimiento</a>
-                        <form asp-action="RepetirPedido" method="post" data-confirm="Las prendas disponibles se agregarán al carrito. Podés revisar los precios antes de comprar." data-accept="Repetir pedido">
-                            <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />
-                            <button type="submit" class="favorite-toggle">Repetir pedido</button>
-                        </form>
-                        @if (pedido.Estado == "Pendiente")
-                        {
-                            <form asp-action="CancelarPedido" method="post" data-confirm="¿Querés cancelar este pedido? El stock se liberará inmediatamente." data-accept="Cancelar pedido" data-danger>
-                                <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />
-                                <button type="submit" class="favorite-toggle">Cancelar pedido</button>
-                            </form>
-                        }
-                    </article>
+                    <form asp-action="CancelarPedido" method="post" data-confirm="¿Querés cancelar este pedido? El stock se liberará inmediatamente." data-accept="Cancelar pedido" data-danger>
+                        <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />
+                        <button type="submit" class="favorite-toggle">Cancelar pedido</button>
+                    </form>
                 }
-            </div>
+            </footer></article>
         }
-        <a class="admin-back" asp-action="Perfil">Administrar mis datos</a>
-    </main>
-</body>
-</html>
+    </div>
+}

@@ -9,7 +9,7 @@
             {
                 <p class="flow-count">@totalPrendas @(totalPrendas == 1 ? "prenda" : "prendas")</p>
             }
-            <a class="flow-link" href="/">Seguir comprando</a>
+            <a class="flow-link" href="/#catalogo">Seguir comprando</a>
             @if (User.IsInRole("Cliente"))
             {
                 <a class="flow-link" asp-controller="Cuenta" asp-action="Pedidos">Mi cuenta</a>
@@ -44,7 +44,7 @@
                                     <p class="line-brand">@item.Marca</p>
                                     <h2><a asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">@item.Producto</a></h2>
                                     <p class="line-variant">@item.Talla · @item.Color</p>
-                                    <p class="line-unit">₡@item.Precio.ToString("N0") c/u</p>
+                                    <p class="line-unit">₡@item.Precio.ToString("N2") c/u</p>
                                     @if (sinStock)
                                     {
                                         <p class="cart-stock-warning" role="alert">Agotado. Quitá esta prenda para continuar.</p>
@@ -69,7 +69,7 @@
                                             <button type="submit" class="qty-update">Actualizar</button>
                                         </form>
                                     }
-                                    <p class="line-total">₡@((item.Cantidad * item.Precio).ToString("N0"))</p>
+                                    <p class="line-total">₡@((item.Cantidad * item.Precio).ToString("N2"))</p>
                                     <form asp-action="Quitar" method="post" class="line-remove-form" data-confirm="¿Querés quitar @item.Producto, talla @item.Talla y color @item.Color, de tu carrito?" data-accept="Quitar del carrito" data-danger>
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="varianteId" value="@item.VarianteId" />
@@ -82,23 +82,23 @@
                     <ul class="assurances">
                         <li>Apartamos tus prendas 30 minutos al confirmar el pedido.</li>
                         <li>Pagás por SINPE y enviás el comprobante por WhatsApp.</li>
-                        <li>Comprás sin cuenta. Crearla es opcional.</li>
+                        @if (!User.IsInRole("Cliente")) { <li>Podés comprar sin crear una cuenta.</li> }
                     </ul>
                 </div>
                 <aside class="cart-summary" aria-label="Resumen del carrito">
                     <div class="cart-summary-row">
                         <span>Subtotal</span>
-                        <strong>₡@Model.Subtotal.ToString("N0")</strong>
+                        <strong>₡@Model.Subtotal.ToString("N2")</strong>
                     </div>
-                    <p class="cart-summary-note">El envío se suma en el siguiente paso, según tu zona.</p>
+                    <p class="cart-summary-note">Correos se calcula según tu zona. Uber Flash se coordina aparte.</p>
                     @if (hayProblema)
                     {
                         <p class="cart-stock-warning" role="alert">Revisá las prendas marcadas para continuar.</p>
-                        <button type="button" class="cart-cta" disabled>Continuar</button>
+                        <button type="button" class="cart-cta" disabled>Elegir entrega →</button>
                     }
                     else
                     {
-                        <a class="admin-panel-link cart-cta" asp-action="Checkout">Continuar</a>
+                        <a class="admin-panel-link cart-cta" asp-action="Checkout">Elegir entrega →</a>
                     }
                 </aside>
             </div>

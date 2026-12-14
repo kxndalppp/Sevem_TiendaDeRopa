@@ -250,3 +250,64 @@ body.auth-page.auth-page .pw-toggle{position:absolute;top:0;right:0;min-width:5r
 .purchase-flow #discount-line,.purchase-flow #code-status { color:var(--color-charcoal); font-weight:600; }
 .purchase-flow .payment-tools button { min-height:44px; padding:10px 14px; }
 .purchase-flow main[aria-busy=true] { opacity:.65; cursor:progress; }
+
+/* Cuenta y compra */
+body.purchase-flow { --purchase-accent:#154e40; }
+body.purchase-flow .flow h1 { letter-spacing:-.045em; }
+body.purchase-flow .flow :is(input:not([type=checkbox],[type=radio]),textarea,select) { border-radius:10px; }
+body.purchase-flow.auth-page { background:#f4f4ef; padding:clamp(12px,5vw,60px) 0; }
+body.purchase-flow.auth-page main.flow.auth {
+    width:min(92%,480px); margin:auto; padding:clamp(20px,5vw,42px);
+    border-radius:22px; box-sizing:border-box; background:#fff; color:#202721; color-scheme:light;
+    --color-charcoal:#202721; --color-muted:#515a54; --color-surface:#fff; --color-border:#d8ddd7;
+    box-shadow:0 12px 55px #1f34270c;
+}
+body.purchase-flow.auth-page .auth-logo { margin:0 auto 24px; }
+body.purchase-flow.auth-page .auth-lead { line-height:1.5; }
+body.purchase-flow.auth-page .auth-alt { margin-top:20px; }
+body.purchase-flow .flow :is(.cart-cta,#checkout-submit,.whatsapp-link,.auth-alt .auth-secondary),
+body.purchase-flow.auth-page .auth form button[type=submit] { border-radius:12px; }
+body.purchase-flow .flow :is(.cart-cta:not(:disabled),#checkout-submit:not(:disabled),.whatsapp-link),
+body.purchase-flow.auth-page .auth form button[type=submit] { background:var(--purchase-accent); color:white; }
+body.purchase-flow .flow :is(.cart-cta,#checkout-submit,.whatsapp-link):hover { filter:brightness(1.18); }
+body.purchase-flow .flow .cart-summary { border-radius:18px; box-shadow:0 6px 24px #1229170b; }
+body.purchase-flow .flow .cart-summary-note { line-height:1.5; }
+body.purchase-flow .flow .cart-summary-row strong { font-variant-numeric:tabular-nums; }
+body.purchase-flow.checkout-flow .flow .step,body.purchase-flow .flow .private-link,
+body.purchase-flow .flow .payment-card {
+    padding:clamp(16px,3vw,28px); margin:16px 0; border:1px solid var(--color-border);
+    background:var(--color-surface); border-radius:18px; min-width:0; box-sizing:border-box;
+}
+body.purchase-flow .flow .step-no {
+    display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%;
+    background:#dceee5; color:#144d3b; font:600 15px system-ui; margin-right:6px;
+}
+body.purchase-flow .review-heading { margin:24px 0 12px; font-size:1.2rem; }
+body.purchase-flow .flow :is(.guest-note,.order-items,.notice,.flow-summary) { border-radius:12px; }
+body.purchase-flow .flow .flow-summary strong { text-align:right; }
+body.purchase-flow .order-ref { font-size:.9rem; font-weight:600; margin:0 0 8px; }
+body.purchase-flow .payment-card .reservation-clock {
+    font-weight:600; padding:12px; border-radius:10px; background:#e0f1e7; color:#154e40;
+    margin:0 0 20px; font-variant-numeric:tabular-nums;
+}
+body.purchase-flow .payment-card .reservation-clock[data-urgent=true] { background:#ffeadb; color:#87350e; }
+body.purchase-flow .payment-card .pay-amount { display:block; font:650 clamp(26px,5vw,40px)/1.2 system-ui; letter-spacing:-.045em; margin:4px 0 12px; }
+body.purchase-flow .payment-card .payment-tools button { background:transparent; color:inherit; border:1px solid currentColor; border-radius:10px; }
+body.purchase-flow .payment-card .pay-list { list-style:decimal; padding-left:24px; line-height:1.55; margin:20px 0; }
+body.purchase-flow .payment-card .pay-list li { margin-bottom:10px; padding-left:5px; }
+body.purchase-flow .payment-card .pay-list li::marker { font-weight:700; }
+body.purchase-flow .payment-card > .flow-link { display:inline-block; margin-top:14px; }
+@media(max-width:600px){
+    body.purchase-flow .flow .cart-summary { border-radius:16px 16px 0 0; }
+    body.purchase-flow .flow .cart-cta { white-space:normal; text-align:center; padding-inline:10px; }
+    body.purchase-flow .flow .submit-total { font-size:.85rem; overflow-wrap:anywhere; }
+}
+/* Evitar que la pantalla de pago se superponga con la de entrega. */
+@view-transition { navigation:none; }
+body.purchase-flow .flow :is(.cart-cta,#checkout-submit,.whatsapp-link,button[type=submit],input,select,textarea) { border-radius:10px !important; }
+body.purchase-flow .flow .pay-instructions .whatsapp-link { padding:12px; }
+body.purchase-flow .flow .pay-instructions .payment-tools button {
+    background:#e3f0eb !important; color:#124536 !important; border:1px solid #afcfc4 !important;
+    border-radius:10px !important; font-weight:600;
+}
+body.purchase-flow .flow .pay-instructions .payment-tools button:hover { text-decoration:underline; }
