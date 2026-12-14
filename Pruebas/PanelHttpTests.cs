@@ -71,7 +71,7 @@ public sealed partial class ReservasTests
                 using var respuesta = await cliente.PostAsync(ruta, new FormUrlEncodedContent(datos));
                 Assert.Equal(esperado, respuesta.StatusCode);
             }
-            foreach (var ruta in new[] { "/Admin/Panel", "/Inventario", "/Rentabilidad", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones", "/Abastecimiento/Compras" })
+            foreach (var ruta in new[] { "/Admin/Panel", "/Inventario", "/Rentabilidad", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones", "/Abastecimiento/Compras", "/Auditoria" })
             {
                 using var anonimo = await cliente.GetAsync(ruta);
                 Assert.Equal(HttpStatusCode.Redirect, anonimo.StatusCode);
@@ -131,6 +131,15 @@ public sealed partial class ReservasTests
             await Enviar(pos,pos,venta,HttpStatusCode.Redirect);
             await Enviar(pos,pos,venta,HttpStatusCode.Redirect);
             Assert.Equal(0, await Stock());
+            var auditoria = await cliente.GetStringAsync("/Auditoria");
+            Assert.Contains("\"accion\":\"Exportar\"", auditoria);
+            Assert.Contains("\"accion\":\"RegistrarGasto\"", auditoria);
+            Assert.Contains("\"estadoHttp\":400", auditoria);
+            Assert.DoesNotContain(clave, auditoria);
+            Assert.DoesNotContain(correo, auditoria);
+            Assert.DoesNotContain("F-1", auditoria);
+            Assert.DoesNotContain(intento, auditoria);
+            Assert.Equal("[]", await cliente.GetStringAsync("/Auditoria?antesDe=1"));
         }
         finally
         {

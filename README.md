@@ -227,3 +227,7 @@ Aplicá la migración 28 antes de actualizar la web y recargá los formularios d
 ### Publicación del catálogo
 
 `/robots.txt` se genera desde la aplicación. El sitemap usa una sola llamada de lectura y omite borradores, productos sin variantes y lanzamientos futuros. Las fichas aceptan `/producto/{id}/{nombre-normalizado}` y la ruta anterior `/Compra/Producto/{id}`. Ambas indican como canónica la dirección con nombre. Los datos JSON-LD toman en cuenta el stock de todas las variantes. En producción configurá el dominio permitido y el esquema HTTPS en el alojamiento, ya que los enlaces absolutos usan el host y el esquema de la solicitud.
+
+### Auditoría de solicitudes administrativas
+
+La migración 29 crea el registro de solicitudes administrativas autenticadas que modifican datos y de exportaciones. `GET /Auditoria` permite filtrar por administradorId y usar antesDe con el último EventoId para leer las siguientes 100 filas. Guarda hora UTC, administrador, controlador, acción, código HTTP e identificador de solicitud. No incluye cuerpo, parámetros ni credenciales. El código HTTP indica el resultado de la solicitud, no garantiza por sí solo que se haya modificado un dato. Si la escritura de auditoría falla se registra el error en Serilog sin provocar un segundo cobro.

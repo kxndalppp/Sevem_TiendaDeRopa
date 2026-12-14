@@ -65,6 +65,7 @@ builder.Services.AddScoped<IRentabilidadDA>(_ => new RentabilidadDA(conexion));
 builder.Services.AddScoped<IRentabilidadBL, RentabilidadBL>();
 builder.Services.AddScoped<IAbastecimientoDA>(_ => new AbastecimientoDA(conexion));
 builder.Services.AddScoped<IAbastecimientoBL, AbastecimientoBL>();
+builder.Services.AddScoped<IAuditoriaDA>(_ => new AuditoriaDA(conexion));
 builder.Services.AddScoped<IContenidoTiendaDA>(_ => new ContenidoTiendaDA(conexion));
 builder.Services.AddScoped<IContenidoTiendaBL, ContenidoTiendaBL>();
 builder.Services.AddSingleton<ActiveStorefrontTracker>();
@@ -126,6 +127,7 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<Web.Areas.Admin.Services.AuditoriaAdmin>();
 app.Use(async (context, next) =>
 {
     const string cookieName = "TiendaRopa.Visitante";
