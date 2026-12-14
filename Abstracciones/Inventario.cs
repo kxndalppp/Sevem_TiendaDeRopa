@@ -108,6 +108,7 @@ public interface IInventarioDA
     Task<int> ContarMovimientosAsync();
     Task<IEnumerable<ExistenciaInventario>> ListarExistenciasAsync(int? marcaId);
     Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId);
+    Task<VarianteParaVenta?> BuscarVarianteAsync(int varianteId);
     Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync();
     Task<bool> RegistrarVentaPresencialAsync(Guid intentoId, int vendedorId, string metodoPago, IEnumerable<ItemVentaInventario> items);
     Task<CierreCaja?> ObtenerCierreCajaAsync(DateTime fechaCaja);
@@ -135,6 +136,7 @@ public interface IInventarioBL
     Task<int> ContarMovimientosAsync();
     Task<IEnumerable<ExistenciaInventario>> ListarExistenciasAsync(int? marcaId);
     Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId);
+    Task<VarianteParaVenta?> BuscarVarianteAsync(int varianteId);
     Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync();
     Task<bool> RegistrarVentaPresencialAsync(Guid intentoId, int vendedorId, string metodoPago, IEnumerable<ItemVentaInventario> items);
     Task<CierreCaja?> ObtenerCierreCajaAsync(DateTime fechaCaja);

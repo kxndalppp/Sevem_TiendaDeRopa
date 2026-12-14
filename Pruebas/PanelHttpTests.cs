@@ -85,6 +85,9 @@ public sealed partial class ReservasTests
             }, HttpStatusCode.Redirect);
             await Enviar("/Admin/Login", "/Admin/Login", new() { ["Correo"]=correo, ["Password"]=clave }, HttpStatusCode.Redirect);
             var panel = await cliente.GetStringAsync("/Admin/Panel");
+            var etiqueta = await cliente.GetByteArrayAsync("/Codigos/Etiqueta?varianteId=1&formato=qr");
+            Assert.Equal("image/png", Web.Services.ImagenSubida.Validar(etiqueta).Tipo);
+            Assert.Contains("\"disponible\":true",await cliente.GetStringAsync("/Codigos/Consultar?codigo=SV0000000001"));
             Assert.Contains("href=\"/Inventario\"", panel);
             foreach (var ruta in new[] { "/Inventario", "/Inventario/Crear", "/Inventario/Editar/1",
                          "/Inventario/Variantes/1", "/Admin/Ventas", "/Pedidos", "/Caja", "/ContenidoAdmin", "/Promociones",
@@ -131,6 +134,7 @@ public sealed partial class ReservasTests
             await Enviar(pos,pos,venta,HttpStatusCode.Redirect);
             await Enviar(pos,pos,venta,HttpStatusCode.Redirect);
             Assert.Equal(0, await Stock());
+            Assert.Contains("\"disponible\":false",await cliente.GetStringAsync("/Codigos/Consultar?codigo=SV0000000001"));
             var auditoria = await cliente.GetStringAsync("/Auditoria");
             Assert.Contains("\"accion\":\"Exportar\"", auditoria);
             Assert.Contains("\"accion\":\"RegistrarGasto\"", auditoria);

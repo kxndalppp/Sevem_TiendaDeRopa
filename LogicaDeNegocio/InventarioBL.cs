@@ -11,6 +11,7 @@ public sealed class InventarioBL(IInventarioDA datos, CacheNavegacion cache) : I
     public Task<IEnumerable<MovimientoInventario>> ListarMovimientosAsync(int pagina, int cantidadPorPagina) => datos.ListarMovimientosAsync(pagina, cantidadPorPagina);
     public Task<int> ContarMovimientosAsync() => datos.ContarMovimientosAsync();
     public Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId) => datos.ListarVariantesAsync(productoId);
+    public Task<VarianteParaVenta?> BuscarVarianteAsync(int varianteId) => datos.BuscarVarianteAsync(varianteId);
     public Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync() => datos.ListarVariantesParaVentaAsync();
     public Task<bool> RegistrarVentaPresencialAsync(Guid intentoId, int vendedorId, string metodoPago, IEnumerable<ItemVentaInventario> items) => datos.RegistrarVentaPresencialAsync(intentoId, vendedorId, metodoPago, items);
     public Task<CierreCaja?> ObtenerCierreCajaAsync(DateTime fechaCaja) => datos.ObtenerCierreCajaAsync(fechaCaja);

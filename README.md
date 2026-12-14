@@ -235,3 +235,10 @@ La migración 29 crea el registro de solicitudes administrativas autenticadas qu
 ### Ensayo de recuperación
 
 Ejecutá `./scripts/ProbarRestauracion.ps1` con permisos de respaldo, restauración y creación de bases en SQL Server local. Genera un respaldo COPY_ONLY con checksum, verifica el archivo y restaura con acceso restringido y nombres de base y archivos independientes. Ejecuta DBCC CHECKDB, consulta recuentos y elimina únicamente la base temporal. Conserva el .bak y requiere espacio libre para el respaldo y la restauración. Admite bases con un archivo de datos y uno de registro. No reemplaza una copia externa.
+
+### Códigos internos para el punto de venta
+
+El área Admin genera etiquetas PNG por variante sin modificar la base. El identificador usa SV seguido de diez dígitos del VarianteId. Es interno de la tienda. No contiene datos del cliente, costos, precios ni stock.
+
+- `GET /Codigos/Etiqueta?varianteId=1&formato=barras` genera Code 128. Usá `formato=qr` para el mismo identificador en QR.
+- `GET /Codigos/Consultar?codigo=SV0000000001` recibe el texto leído, consulta la variante activa y devuelve talla, color, precio, stock y disponibilidad actuales. No reserva ni vende unidades. El punto de venta vuelve a comprobar existencias al confirmar.

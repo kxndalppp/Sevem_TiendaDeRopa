@@ -99,6 +99,17 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
         return await db.QueryAsync<VarianteInventario>(sql, new { productoId });
     }
 
+    public async Task<VarianteParaVenta?> BuscarVarianteAsync(int varianteId)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleOrDefaultAsync<VarianteParaVenta>("""
+            SELECT v.VarianteId, m.Nombre AS Marca, p.Nombre AS Producto, v.Talla, v.Color, p.Precio, v.Stock
+            FROM dbo.Variantes v JOIN dbo.Productos p ON p.ProductoId=v.ProductoId
+            JOIN dbo.Marcas m ON m.MarcaId=p.MarcaId
+            WHERE v.VarianteId=@varianteId AND p.Activo=1;
+            """, new { varianteId });
+    }
+
     public async Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync()
     {
         const string sql = """
