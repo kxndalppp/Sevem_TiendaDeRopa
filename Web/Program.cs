@@ -91,7 +91,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Admin/Login";
         options.Events.OnRedirectToLogin = context =>
         {
-            if (context.Request.Path.StartsWithSegments("/Cuenta"))
+            if (context.Request.Path.StartsWithSegments("/Cuenta") ||
+                context.Request.Path.StartsWithSegments("/Beneficios"))
             {
                 var returnUrl = Uri.EscapeDataString(context.Request.Path + context.Request.QueryString);
                 context.Response.Redirect($"/Cuenta/Ingresar?returnUrl={returnUrl}");

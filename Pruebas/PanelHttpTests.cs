@@ -47,6 +47,9 @@ public sealed partial class ReservasTests
             {
                 BaseAddress = await direccion.Task.WaitAsync(TimeSpan.FromSeconds(25))
             };
+            using var beneficios = await cliente.GetAsync("/Beneficios");
+            Assert.Equal(HttpStatusCode.Redirect, beneficios.StatusCode);
+            Assert.Equal("/Cuenta/Ingresar?returnUrl=%2FBeneficios", beneficios.Headers.Location?.OriginalString);
             var robots = await cliente.GetStringAsync("/robots.txt");
             Assert.Contains($"Sitemap: {cliente.BaseAddress}sitemap.xml", robots);
             var mapa = System.Xml.Linq.XDocument.Parse(await cliente.GetStringAsync("/sitemap.xml"));
