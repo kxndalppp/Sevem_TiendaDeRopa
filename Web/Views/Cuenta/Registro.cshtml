@@ -1,0 +1,39 @@
+@model Web.Models.RegistroClienteViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crear cuenta | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card">
+        <p class="admin-eyebrow">Sevem × rag3sh!t</p>
+        <h1>Crear cuenta</h1>
+        <p>Es opcional: también podés comprar como invitado. La contraseña debe tener al menos 12 caracteres.</p>
+        <form asp-action="Registro" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+            <label asp-for="Nombre">Nombre completo</label>
+            <input asp-for="Nombre" autocomplete="name" maxlength="100" />
+            <span asp-validation-for="Nombre" class="admin-validation"></span>
+            <label asp-for="Correo">Correo</label>
+            <input asp-for="Correo" autocomplete="email" maxlength="150" />
+            <span asp-validation-for="Correo" class="admin-validation"></span>
+            <label asp-for="Telefono">Teléfono</label>
+            <input asp-for="Telefono" autocomplete="tel" maxlength="20" />
+            <span asp-validation-for="Telefono" class="admin-validation"></span>
+            <label asp-for="Password">Contraseña</label>
+            <input asp-for="Password" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="admin-validation"></span>
+            <label asp-for="ConfirmarPassword">Confirmar contraseña</label>
+            <input asp-for="ConfirmarPassword" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmarPassword" class="admin-validation"></span>
+            <button type="submit">Crear cuenta</button>
+        </form>
+        <a class="admin-back" asp-action="Ingresar">Ya tengo cuenta</a>
+        <a class="admin-back" asp-controller="Catalogo" asp-action="Index">Seguir como invitado</a>
+    </main>
+</body>
+</html>

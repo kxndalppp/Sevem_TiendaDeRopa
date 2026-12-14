@@ -1,0 +1,16 @@
+@model Web.Models.FavoritoButtonViewModel
+@if (User.IsInRole("Cliente"))
+{
+    <form asp-controller="Cuenta" asp-action="CambiarFavorito" method="post" class="favorite-toggle-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="productoId" value="@Model.ProductoId" />
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button type="submit" class="favorite-toggle" aria-label="@(Model.EsFavorito ? "Quitar de favoritos" : "Agregar a favoritos")" title="@(Model.EsFavorito ? "Quitar de favoritos" : "Agregar a favoritos")">
+            @(Model.EsFavorito ? "♥ Guardado" : "♡ Favorito")
+        </button>
+    </form>
+}
+else
+{
+    <a class="favorite-toggle" asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="@Model.ReturnUrl" aria-label="Iniciá sesión para guardar en favoritos">♡ Favorito</a>
+}

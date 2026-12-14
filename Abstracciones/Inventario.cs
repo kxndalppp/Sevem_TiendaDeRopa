@@ -10,6 +10,16 @@ public sealed class ProductoInventario
     public string Nombre { get; set; } = "";
     public string? Descripcion { get; set; }
     public decimal Precio { get; set; }
+    public decimal? PrecioAnterior { get; set; }
+    public bool Exclusivo { get; set; }
+    public string TipoProducto { get; set; } = "SegundaMano";
+    public string EstadoPrenda { get; set; } = "Sin especificar";
+    public string? MarcaOriginal { get; set; }
+    public string? EpocaEstilo { get; set; }
+    public string? MedidasReales { get; set; }
+    public string? DetallesEstado { get; set; }
+    public string? ReferenciaCalce { get; set; }
+    public bool EsPiezaUnica { get; set; }
     public bool Activo { get; set; }
     public bool Publicado { get; set; }
     public bool Destacado { get; set; }
@@ -26,6 +36,7 @@ public sealed class VarianteInventario
     public string Talla { get; set; } = "";
     public string Color { get; set; } = "";
     public int Stock { get; set; }
+    public int StockMinimo { get; set; }
 }
 
 public sealed class VarianteParaVenta
@@ -45,10 +56,45 @@ public sealed class ItemVentaInventario
     public int Cantidad { get; set; }
 }
 
+public sealed class CierreCaja
+{
+    public DateTime FechaCaja { get; set; }
+    public decimal FondoInicial { get; set; }
+    public decimal IngresosExtra { get; set; }
+    public decimal Egresos { get; set; }
+    public int VentasEfectivo { get; set;}
+    public int VentasSinpe { get; set; }
+    public decimal EfectivoEsperado { get; set; }
+    public decimal SinpeEsperado { get; set; }
+    public decimal EfectivoContado { get; set; }
+    public decimal SinpeContado { get; set; }
+    public DateTime? CerradoEnUtc { get; set; }
+}
+
+public sealed class TotalesCaja
+{
+    public decimal IngresosExtra { get; set; }
+    public decimal Egresos { get; set; }
+    public int VentasEfectivo { get; set;}
+    public int VentasSinpe { get; set; }
+    public decimal EfectivoEsperado { get; set; }
+    public decimal SinpeEsperado { get; set; }
+}
+
 public sealed class OpcionInventario
 {
     public int Id { get; set; }
     public string Nombre { get; set; } = "";
+}
+
+public sealed class MovimientoCaja
+{
+    public long MovimientoCajaId { get; set; }
+    public DateTime FechaCaja { get; set; }
+    public string Tipo { get; set; } = "";
+    public string Descripcion { get; set; } = "";
+    public decimal Monto { get; set; }
+    public DateTime CreadoEnUtc { get; set; }
 }
 
 public interface IInventarioDA
@@ -61,12 +107,17 @@ public interface IInventarioDA
     Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId);
     Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync();
     Task RegistrarVentaPresencialAsync(string metodoPago, IEnumerable<ItemVentaInventario> items);
+    Task<CierreCaja?> ObtenerCierreCajaAsync(DateTime fechaCaja);
+    Task<TotalesCaja> ObtenerTotalesCajaAsync(DateTime desdeUtc, DateTime hastaUtc);
+    Task<CierreCaja> CerrarCajaAsync(DateTime fechaCaja, DateTime desdeUtc, DateTime hastaUtc, decimal fondoInicial, decimal efectivoContado, decimal sinpeContado);
+    Task<bool> RegistrarMovimientoCajaAsync(DateTime fechaCaja, string tipo, string descripcion, decimal monto);
+    Task<IEnumerable<MovimientoCaja>> ListarMovimientosCajaAsync(DateTime fechaCaja);
     Task<IEnumerable<OpcionInventario>> ListarMarcasAsync();
     Task<IEnumerable<OpcionInventario>> ListarCategoriasAsync();
     Task<bool> AgregarCategoriaAsync(string nombre);
     Task<int> GuardarProductoAsync(ProductoInventario producto);
     Task<bool> AgregarVarianteAsync(int productoId, string talla, string color, int stock);
-    Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock);
+    Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock, int stockMinimo);
     Task<bool> DesactivarProductoAsync(int productoId);
     Task<bool> ReactivarProductoAsync(int productoId);
     Task<int> DuplicarProductoAsync(int productoId);
@@ -82,12 +133,17 @@ public interface IInventarioBL
     Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId);
     Task<IEnumerable<VarianteParaVenta>> ListarVariantesParaVentaAsync();
     Task RegistrarVentaPresencialAsync(string metodoPago, IEnumerable<ItemVentaInventario> items);
+    Task<CierreCaja?> ObtenerCierreCajaAsync(DateTime fechaCaja);
+    Task<TotalesCaja> ObtenerTotalesCajaAsync(DateTime desdeUtc, DateTime hastaUtc);
+    Task<CierreCaja> CerrarCajaAsync(DateTime fechaCaja, DateTime desdeUtc, DateTime hastaUtc, decimal fondoInicial, decimal efectivoContado, decimal sinpeContado);
+    Task<bool> RegistrarMovimientoCajaAsync(DateTime fechaCaja, string tipo, string descripcion, decimal monto);
+    Task<IEnumerable<MovimientoCaja>> ListarMovimientosCajaAsync(DateTime fechaCaja);
     Task<IEnumerable<OpcionInventario>> ListarMarcasAsync();
     Task<IEnumerable<OpcionInventario>> ListarCategoriasAsync();
     Task<bool> AgregarCategoriaAsync(string nombre);
     Task<int> GuardarProductoAsync(ProductoInventario producto);
     Task<bool> AgregarVarianteAsync(int productoId, string talla, string color, int stock);
-    Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock);
+    Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock, int stockMinimo);
     Task<bool> DesactivarProductoAsync(int productoId);
     Task<bool> ReactivarProductoAsync(int productoId);
     Task<int> DuplicarProductoAsync(int productoId);

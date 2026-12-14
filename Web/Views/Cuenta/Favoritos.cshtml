@@ -1,0 +1,60 @@
+@model Web.Models.FavoritosClienteViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mis favoritos | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card customer-account-card">
+        <partial name="_NavegacionCuenta" />
+        <p class="admin-eyebrow">Mi cuenta</p>
+        <h1>Mis favoritos</h1>
+        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+        @if (Model.Productos.Count == 0)
+        {
+            <section class="catalog-empty">
+                <h2>Tu lista está vacía</h2>
+                <p>Guardá las prendas que te interesan y las vas a encontrar acá.</p>
+                <a class="product-link" asp-controller="Catalogo" asp-action="Index">Explorar la tienda</a>
+            </section>
+        }
+        else
+        {
+            <section class="catalog-grid">
+                @foreach (var producto in Model.Productos)
+                {
+                    <article class="catalog-card">
+                        <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId" aria-label="Ver @producto.Nombre">
+                            @if (!string.IsNullOrWhiteSpace(producto.Imagen))
+                            {
+                                <img src="@producto.Imagen" alt="@producto.Nombre" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="image-placeholder">@producto.Marca</span>
+                            }
+                            @if (producto.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
+                        </a>
+                        <div class="catalog-card-details">
+                            <p class="catalog-brand">@producto.Marca</p>
+                            <h2>@producto.Nombre</h2>
+                            <p class="catalog-price">₡@producto.Precio.ToString("N0")</p>
+                            @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel
+                            {
+                                ProductoId = producto.ProductoId,
+                                EsFavorito = true,
+                                ReturnUrl = Context.Request.Path + Context.Request.QueryString
+                            })
+                            <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId">Ver prenda</a>
+                        </div>
+                    </article>
+                }
+            </section>
+        }
+    </main>
+</body>
+</html>

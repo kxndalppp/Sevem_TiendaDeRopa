@@ -1,0 +1,17 @@
+@model string
+@{
+    var etapas = new[] { (Id: "carrito", Nombre: "Carrito"), (Id: "checkout", Nombre: "Entrega y pago"), (Id: "confirmacion", Nombre: "Confirmación") };
+    var indiceActual = Array.FindIndex(etapas, etapa => etapa.Id == Model);
+}
+<nav class="checkout-progress" aria-label="Progreso de compra">
+    <ol>
+        @for (var index = 0; index < etapas.Length; index++)
+        {
+            var etapa = etapas[index];
+            var estado = index == indiceActual ? "current" : index < indiceActual ? "complete" : "upcoming";
+            <li class="checkout-progress-@estado" aria-current="@(index == indiceActual ? "step" : null)">
+                <span>@(index + 1)</span><strong>@etapa.Nombre</strong>
+            </li>
+        }
+    </ol>
+</nav>

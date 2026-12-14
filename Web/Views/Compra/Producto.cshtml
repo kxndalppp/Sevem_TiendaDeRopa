@@ -9,15 +9,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@producto.Producto | @producto.Marca</title>
     <meta name="description" content="@(string.IsNullOrWhiteSpace(producto.Descripcion) ? $"Comprá {producto.Producto} de {producto.Marca} en Sevem × rag3sh!t." : producto.Descripcion)" />
+    <link rel="canonical" href="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
+    <meta property="og:title" content="@producto.Producto | @producto.Marca" />
+    <meta property="og:description" content="@(string.IsNullOrWhiteSpace(producto.Descripcion) ? $"Prenda {producto.Producto} de {producto.Marca}." : producto.Descripcion)" />
+    @if (Model.Imagenes.Count > 0) { <meta property="og:image" content="@Model.Imagenes[0]" /> }
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
     <link href="/css/site.css" rel="stylesheet" />
+    <script src="/js/storefront.js" defer></script>
+    <script type="application/ld+json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @context = "https://schema.org", @type = "Product", name = producto.Producto, description = producto.Descripcion, brand = new { @type = "Brand", name = producto.Marca }, image = Model.Imagenes, offers = new { @type = "Offer", priceCurrency = "CRC", price = producto.Precio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), availability = producto.Stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", url = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}" } }))</script>
 </head>
 <body>
+    <partial name="_StorefrontNav" />
     <header class="store-header product-header">
         <p class="store-kicker">@producto.Marca</p>
         <h1>@producto.Producto</h1>
         <nav aria-label="Navegación de tienda">
             <a href="/">Seguir comprando</a>
+            @if (User.IsInRole("Cliente"))
+            {
+                <a asp-controller="Cuenta" asp-action="Pedidos">Mi cuenta</a>
+                <a asp-controller="Cuenta" asp-action="Favoritos">Favoritos</a>
+            }
+            else
+            {
+                <a asp-controller="Cuenta" asp-action="Ingresar">Iniciar sesión</a>
+            }
             <a asp-action="Carrito">Ver carrito</a>
         </nav>
     </header>
@@ -26,7 +42,7 @@
             <div class="product-gallery">
                 @if (Model.Imagenes.Count > 0)
                 {
-                    <img id="product-main-image" class="purchase-image" src="@Model.Imagenes[0]" alt="@producto.Producto" />
+                    <img id="product-main-image" class="purchase-image" src="@Model.Imagenes[0]" alt="@producto.Producto" fetchpriority="high" decoding="async" />
                     @if (Model.Imagenes.Count > 1)
                     {
                         <div class="product-thumbnails" aria-label="Más fotos del producto">
@@ -47,7 +63,122 @@
             <div class="product-information">
                 <p class="admin-eyebrow">@producto.Marca</p>
                 <h2>@producto.Producto</h2>
-                <p class="purchase-price">₡@producto.Precio.ToString("N0")</p>
+                @if (producto.PrecioAnterior.HasValue && producto.PrecioAnterior.Value > producto.Precio)
+                {
+                    var ahorroProducto = Math.Round((1 - (producto.Precio / producto.PrecioAnterior.Value)) * 100);
+                    <p class="purchase-price"><span class="old-price">₡@producto.PrecioAnterior.Value.ToString("N0")</span> ₡@producto.Precio.ToString("N0") <span class="discount-badge">Ahorrás @ahorroProducto.ToString("0")%</span></p>
+                }
+                else
+                {
+                    <p class="purchase-price">₡@producto.Precio.ToString("N0")</p>
+                }
+                @if (producto.Exclusivo) { <p class="featured-label">Producto exclusivo</p> }
+                @if (producto.EsPiezaUnica) { <p class="featured-label">Pieza única · no tendrá reposición</p> }
+                @if (producto.TipoProducto == "SegundaMano")
+                {
+                    <dl class="garment-details">
+                        <dt>Estado</dt><dd>@producto.EstadoPrenda</dd>
+                        @if (!string.IsNullOrWhiteSpace(producto.MarcaOriginal)) { <dt>Marca de etiqueta</dt><dd>@producto.MarcaOriginal</dd> }
+                        @if (!string.IsNullOrWhiteSpace(producto.EpocaEstilo)) { <dt>Época / estilo</dt><dd>@producto.EpocaEstilo</dd> }
+                        @if (!string.IsNullOrWhiteSpace(producto.MedidasReales)) { <dt>Medidas reales</dt><dd class="informative-copy">@producto.MedidasReales</dd> }
+                        @if (!string.IsNullOrWhiteSpace(producto.DetallesEstado)) { <dt>Detalles de estado</dt><dd class="informative-copy">@producto.DetallesEstado</dd> }
+                        @if (!string.IsNullOrWhiteSpace(producto.ReferenciaCalce)) { <dt>Referencia de calce</dt><dd>@producto.ReferenciaCalce</dd> }
+                    </dl>
+                }
+                <div class="product-share-actions">
+                    <button type="button" id="share-whatsapp" data-url="@Context.Request.Scheme://@Context.Request.Host@Context.Request.Path">WhatsApp</button>
+                    <button type="button" id="share-native">Compartir enlace</button>
+                    <button type="button" id="share-copy">Copiar enlace</button>
+                </div>
+                <section class="product-rating" aria-label="Calificación del producto">
+                    @if (Model.Calificacion.Cantidad > 0)
+                    {
+                        var estrellas = (int)Math.Round(Model.Calificacion.Promedio, MidpointRounding.AwayFromZero);
+                        var estrellasLlenas = new string('★', estrellas);
+                        var estrellasVacias = new string('☆', 5 - estrellas);
+                        <p><span class="rating-stars" aria-label="@estrellas de 5 estrellas">@estrellasLlenas@estrellasVacias</span>
+                            <strong>@Model.Calificacion.Promedio.ToString("N1")/5</strong>
+                            <span>(@Model.Calificacion.Cantidad calificación(es))</span>
+                        </p>
+                    }
+                    else
+                    {
+                        <p>Aún no hay calificaciones.</p>
+                    }
+                    @if (TempData["MensajeCalificacion"] is string mensajeCalificacion)
+                    {
+                        <p class="notice">@mensajeCalificacion</p>
+                    }
+                    @if (TempData["ErrorCalificacion"] is string errorCalificacion)
+                    {
+                        <p class="error">@errorCalificacion</p>
+                    }
+                    @if (Model.Calificacion.PuedeCalificar)
+                    {
+                        <form asp-controller="Cuenta" asp-action="CalificarProducto" method="post" enctype="multipart/form-data" class="product-rating-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productoId" value="@producto.ProductoId" />
+                            <label for="calificacion">@(Model.Calificacion.CalificacionCliente.HasValue ? "Actualizá tu calificación" : "Tu calificación")</label>
+                            <select id="calificacion" name="calificacion" required>
+                                <option value="">Elegí de 1 a 5 estrellas</option>
+                                @for (var estrellas = 5; estrellas >= 1; estrellas--)
+                                {
+                                    <option value="@estrellas" selected="@(Model.Calificacion.CalificacionCliente == estrellas)">@estrellas estrella(s)</option>
+                                }
+                            </select>
+                            <label for="resena">Comentario (opcional, máximo 1000 caracteres)</label>
+                            <textarea id="resena" name="resena" maxlength="1000" rows="3">@Model.Calificacion.ResenaCliente</textarea>
+                            @if (!string.IsNullOrWhiteSpace(Model.Calificacion.ImagenBlobNameCliente))
+                            {
+                                <img class="review-image-preview" src="@Url.Action("FotoResena", "Cuenta", new { blobName = Model.Calificacion.ImagenBlobNameCliente })" alt="Tu foto actual de la reseña" />
+                                <label class="review-remove-image"><input type="checkbox" name="quitarFoto" value="true" /> Quitar mi foto actual</label>
+                            }
+                            <label for="fotoResena">Foto opcional (JPG, PNG o WebP; máximo 5 MB)</label>
+                            <input id="fotoResena" type="file" name="foto" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                            <button type="submit">@(Model.Calificacion.CalificacionCliente.HasValue ? "Actualizar reseña" : "Publicar reseña")</button>
+                        </form>
+                    }
+                    else if (User.IsInRole("Cliente"))
+                    {
+                        <p class="rating-hint">Podés calificar después de que se apruebe el pago de una compra de este producto.</p>
+                    }
+                    else
+                    {
+                        <p class="rating-hint"><a asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="@($"/Compra/Producto/{producto.ProductoId}")">Iniciá sesión</a> con la cuenta que compró este producto para calificarlo.</p>
+                    }
+                </section>
+                @if (Model.Calificacion.Resenas.Count > 0)
+                {
+                    <section class="product-reviews" aria-labelledby="product-reviews-heading">
+                        <h3 id="product-reviews-heading">Reseñas de clientes</h3>
+                        @foreach (var resena in Model.Calificacion.Resenas)
+                        {
+                            var estrellasResena = new string('★', resena.Calificacion);
+                            var estrellasRestantes = new string('☆', 5 - resena.Calificacion);
+                            <article class="product-review">
+                                <div class="product-review-heading">
+                                    <strong>@resena.NombreCliente</strong>
+                                    <span class="rating-stars" aria-label="@resena.Calificacion de 5 estrellas">@estrellasResena@estrellasRestantes</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(resena.Resena))
+                                {
+                                    <p>@resena.Resena</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(resena.ImagenBlobName))
+                                {
+                                    <img class="review-image" src="@Url.Action("FotoResena", "Cuenta", new { blobName = resena.ImagenBlobName })" alt="Foto compartida por un cliente verificado" loading="lazy" />
+                                }
+                                <time datetime="@resena.ActualizadoEnUtc.ToString("O")">@resena.ActualizadoEnUtc.ToLocalTime().ToString("dd/MM/yyyy")</time>
+                            </article>
+                        }
+                    </section>
+                }
+                @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel
+                {
+                    ProductoId = producto.ProductoId,
+                    EsFavorito = Model.EsFavorito,
+                    ReturnUrl = Context.Request.Path + Context.Request.QueryString
+                })
                 @if (!string.IsNullOrWhiteSpace(producto.Descripcion))
                 {
                     <p class="product-description">@producto.Descripcion</p>
@@ -69,6 +200,22 @@
                                 else
                                 {
                                     <span class="variant-unavailable">Agotado</span>
+                                    @if (producto.EsPiezaUnica)
+                                    {
+                                        <span class="sold-out-label">Pieza única agotada · no se repone</span>
+                                    }
+                                    else if (User.IsInRole("Cliente"))
+                                    {
+                                        <form asp-action="AvisarReposicion" method="post" class="restock-form">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="varianteId" value="@variante.VarianteId" />
+                                            <button type="submit">Avisarme cuando vuelva</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <a class="restock-login" asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="@Context.Request.Path">Iniciá sesión para avisarte</a>
+                                    }
                                 }
                             </div>
                             @if (variante.Stock > 0)
@@ -84,26 +231,76 @@
                         </div>
                     }
                 </div>
+                @if (!string.IsNullOrWhiteSpace(Model.GuiaTallas))
+                {
+                    <details class="size-guide">
+                        <summary>Guía de tallas</summary>
+                        <div class="informative-copy">@Model.GuiaTallas</div>
+                    </details>
+                }
                 <p class="variant-help">El stock se confirma al completar el pedido.</p>
             </div>
         </section>
     </main>
-    @if (Model.Imagenes.Count > 1)
+    @if (Model.ProductosRelacionados.Count > 0)
     {
-        <script>
-            const mainImage = document.querySelector("img#product-main-image");
-            document.querySelectorAll("button.product-thumbnail").forEach(button => {
-                button.addEventListener("click", () => {
-                    const imageUrl = button.getAttribute("data-image");
-                    if (mainImage instanceof HTMLImageElement && imageUrl) {
-                        mainImage.src = imageUrl;
-                    }
-                    document.querySelectorAll("button.product-thumbnail").forEach(item => item.classList.remove("selected"));
-                    button.classList.add("selected");
-                });
-            });
-        </script>
+        <section class="related-products" aria-labelledby="related-products-heading">
+            <header class="brand-collection-header">
+                <div>
+                    <p class="catalog-brand">También te puede gustar</p>
+                    <h2 id="related-products-heading">Productos relacionados</h2>
+                </div>
+            </header>
+            <div class="catalog-grid related-products-grid">
+                @foreach (var productoRelacionado in Model.ProductosRelacionados)
+                {
+                    <article class="catalog-card">
+                        <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@productoRelacionado.ProductoId" aria-label="Ver @productoRelacionado.Nombre">
+                            @if (!string.IsNullOrWhiteSpace(productoRelacionado.Imagen))
+                            {
+                                <img src="@productoRelacionado.Imagen" alt="@productoRelacionado.Nombre" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="image-placeholder">@productoRelacionado.Marca</span>
+                            }
+                            @if (productoRelacionado.Destacado) { <span class="featured-badge">Destacado</span> }
+                            @if (productoRelacionado.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
+                        </a>
+                        <div class="catalog-card-details">
+                            <p class="catalog-brand">@productoRelacionado.Marca</p>
+                            <h3>@productoRelacionado.Nombre</h3>
+                            <p class="catalog-price">₡@productoRelacionado.Precio.ToString("N0")</p>
+                            @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel
+                            {
+                                ProductoId = productoRelacionado.ProductoId,
+                                EsFavorito = Model.FavoritosIds.Contains(productoRelacionado.ProductoId),
+                                ReturnUrl = Context.Request.Path + Context.Request.QueryString
+                            })
+                            <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@productoRelacionado.ProductoId">Ver prenda</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
     }
+    <dialog id="image-zoom-dialog" class="image-zoom-dialog"><button type="button" id="image-zoom-close" aria-label="Cerrar zoom">×</button><img id="image-zoomed" alt="" /></dialog>
+    <script type="application/ld+json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @context = "https://schema.org", @type = "BreadcrumbList", itemListElement = new[] { new { @type = "ListItem", position = 1, name = "Inicio", item = $"{Context.Request.Scheme}://{Context.Request.Host}/" }, new { @type = "ListItem", position = 2, name = producto.Producto, item = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}" } } }))</script>
+    <script>
+        const shareUrl = document.querySelector('#share-whatsapp')?.getAttribute('data-url') || location.href;
+        document.querySelector('#share-whatsapp')?.addEventListener('click', () => {
+            window.open(`https://wa.me/?text=${encodeURIComponent(document.title + ' ' + shareUrl)}`, '_blank', 'noopener,noreferrer');
+        });
+        document.querySelector('#share-native')?.addEventListener('click', async () => {
+            if (navigator.share) await navigator.share({ title: document.title, url: shareUrl });
+            else navigator.clipboard?.writeText(shareUrl);
+        });
+        document.querySelector('#share-copy')?.addEventListener('click', async () => {
+            await navigator.clipboard?.writeText(shareUrl);
+        });
+        </script>
+        <script src="/js/product-gallery.js" defer></script>
+    <partial name="_StorefrontFooter" />
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>

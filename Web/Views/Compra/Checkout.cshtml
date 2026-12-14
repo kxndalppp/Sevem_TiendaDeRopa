@@ -1,6 +1,7 @@
 @model Web.Models.CheckoutViewModel
 @{
     var zonas = ViewBag.Zonas as IEnumerable<Abstracciones.ZonaEnvio> ?? [];
+    var direcciones = ViewBag.Direcciones as IReadOnlyList<Abstracciones.DireccionCliente> ?? [];
     var carrito = ViewBag.Carrito as Web.Models.CarritoViewModel;
     var subtotal = carrito?.Subtotal ?? 0m;
 }
@@ -10,20 +11,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Checkout | Sevem × rag3sh!t</title>
+    <meta name="robots" content="noindex,follow" />
     <link href="/css/site.css" rel="stylesheet" />
+    <script src="/js/storefront.js" defer></script>
 </head>
-<body class="admin-page">
+<body class="checkout-page">
+    <partial name="_StorefrontNav" />
     <main class="admin-card">
-        <p class="admin-eyebrow">Compra como invitado</p>
+        <partial name="_CheckoutProgress" model='"checkout"' />
+        <p class="admin-eyebrow">@(User.IsInRole("Cliente") ? "Compra con tu cuenta" : "Compra como invitado")</p>
         <h1>Entrega y reserva</h1>
         <p>Al confirmar, apartaremos las prendas durante 30 minutos. Después podrás enviar el comprobante SINPE por WhatsApp.</p>
+        @if (!User.IsInRole("Cliente"))
+        {
+            <p><a asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="/Compra/Checkout">Iniciá sesión</a> o <a asp-controller="Cuenta" asp-action="Registro">creá una cuenta</a> para guardar tus pedidos. También podés continuar como invitado.</p>
+        }
         @if (carrito is not null)
         {
             <p>Subtotal de prendas: ₡@carrito.Subtotal.ToString("N0")</p>
         }
         <form asp-action="Checkout" method="post">
             @Html.AntiForgeryToken()
-            <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+            <div asp-validation-summary="All" class="admin-validation"></div>
+            <p id="checkout-form-error" class="admin-validation" role="alert" hidden></p>
             <label asp-for="Nombre">Nombre completo</label>
             <input asp-for="Nombre" autocomplete="name" />
             <span asp-validation-for="Nombre" class="admin-validation"></span>
@@ -33,6 +43,10 @@
             <label asp-for="Correo">Correo (opcional)</label>
             <input asp-for="Correo" autocomplete="email" />
             <span asp-validation-for="Correo" class="admin-validation"></span>
+            <label asp-for="CodigoCupon">Cupón de descuento (opcional)</label>
+            <input asp-for="CodigoCupon" maxlength="30" autocomplete="off" />
+            <span asp-validation-for="CodigoCupon" class="admin-validation"></span>
+            <p class="admin-help">Se aplica un solo cupón al subtotal de prendas; no descuenta el envío. El código se valida al confirmar el pedido.</p>
             <label asp-for="MetodoEntrega">Método de entrega</label>
             <select asp-for="MetodoEntrega"><option value="Correos">Correos de Costa Rica</option><option value="UberFlash">Uber Flash</option></select>
             <div id="zona-envio-container">
@@ -51,6 +65,28 @@
                 }
             </div>
             <section id="correo-address-container" hidden>
+                @if (User.IsInRole("Cliente") && direcciones.Count > 0)
+                {
+                    <p class="admin-help">Elegí una de tus direcciones guardadas o ingresá otra para este pedido.</p>
+                    <label asp-for="DireccionGuardadaId">Dirección guardada</label>
+                    <select asp-for="DireccionGuardadaId" id="DireccionGuardadaId">
+                        <option value="">Ingresar otra dirección</option>
+                        @foreach (var direccion in direcciones)
+                        {
+                            <option value="@direccion.DireccionId"
+                                    data-provincia="@direccion.Provincia"
+                                    data-canton="@direccion.Canton"
+                                    data-distrito="@direccion.Distrito"
+                                    data-otras-senas="@direccion.OtrasSenas"
+                                    data-zona-id="@direccion.ZonaId">
+                                @direccion.Etiqueta — @direccion.Distrito, @direccion.Canton, @direccion.Provincia@(direccion.EsPredeterminada ? " (predeterminada)" : "")
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="DireccionGuardadaId" class="admin-validation"></span>
+                    <a class="admin-back" asp-controller="Cuenta" asp-action="Direcciones">Administrar direcciones guardadas</a>
+                }
+                <div id="correo-address-details" hidden>
                 <label for="Provincia">Provincia</label>
                 <select asp-for="Provincia" id="Provincia" data-selected="@Model.Provincia" disabled>
                     <option value="">Cargando provincias...</option>
@@ -72,6 +108,18 @@
                 <label asp-for="OtrasSenas">Otras señas</label>
                 <textarea asp-for="OtrasSenas" rows="3" autocomplete="street-address" placeholder="Barrio, señas de la casa, edificio o puntos de referencia"></textarea>
                 <span asp-validation-for="OtrasSenas" class="admin-validation"></span>
+                @if (User.IsInRole("Cliente") && direcciones.Count < 5)
+                {
+                    <label class="admin-checkbox"><input asp-for="GuardarDireccionPredeterminada" /> Guardar esta dirección en mi cuenta y usarla como predeterminada</label>
+                    <label asp-for="EtiquetaDireccion">Etiqueta para la dirección guardada</label>
+                    <input asp-for="EtiquetaDireccion" maxlength="40" placeholder="Casa, trabajo, etc." />
+                    <span asp-validation-for="EtiquetaDireccion" class="admin-validation"></span>
+                }
+                else if (User.IsInRole("Cliente"))
+                {
+                    <p class="admin-help">Ya tenés cinco direcciones guardadas. Podés cambiar o eliminar alguna desde Mi cuenta.</p>
+                }
+                </div>
             </section>
             <p id="uber-flash-notice" class="notice" hidden>Uber Flash se coordina por WhatsApp después de confirmar el pedido. El costo del envío se acuerda directamente.</p>
             <p id="location-load-error" class="admin-validation" hidden>No se pudieron cargar provincias y cantones. Revisá tu conexión e intentá recargar el checkout.</p>
@@ -85,7 +133,8 @@
         <a class="admin-back" asp-action="Carrito">Volver al carrito</a>
         <a class="admin-back" asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes y contacto</a>
     </main>
-    <script src="/js/checkout.js" data-subtotal="@subtotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" defer></script>
+    <partial name="_StorefrontFooter" />
+    <script src="/js/checkout.js?v=20261213-2" data-subtotal="@subtotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" defer></script>
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>

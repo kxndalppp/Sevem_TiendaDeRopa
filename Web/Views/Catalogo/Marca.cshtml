@@ -1,0 +1,96 @@
+@model Web.Models.MarcaCatalogoViewModel
+@{
+    var titulo = ViewData["CatalogTitle"] as string ?? Model.Marca.Nombre;
+    var descripcion = ViewData["CatalogDescription"] as string ?? $"Explorá {Model.Marca.Nombre}.";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@titulo</title>
+    <meta name="description" content="@descripcion" />
+    <link rel="canonical" href="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
+    <meta property="og:title" content="@titulo" />
+    <meta property="og:description" content="@descripcion" />
+    @if (!string.IsNullOrWhiteSpace(Model.Contenido.ImagenPortadaUrl))
+    {
+        <meta property="og:image" content="@Model.Contenido.ImagenPortadaUrl" />
+    }
+    <link href="/css/site.css" rel="stylesheet" />
+    <script src="/js/storefront.js" defer></script>
+</head>
+<body>
+    <partial name="_StorefrontNav" />
+    <header class="store-header brand-page-header">
+        <p class="store-kicker">SEVEM × RAG3SH!T</p>
+        @if (!string.IsNullOrWhiteSpace(Model.Contenido.ImagenPortadaUrl))
+        {
+            <img class="brand-page-cover" src="@Model.Contenido.ImagenPortadaUrl" alt="Identidad visual de @Model.Marca.Nombre" fetchpriority="high" />
+        }
+        <h1>@Model.Marca.Nombre</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Contenido.Eslogan))
+        {
+            <p class="brand-page-tagline">@Model.Contenido.Eslogan</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Contenido.Historia))
+        {
+            <div class="informative-copy brand-page-story">@Model.Contenido.Historia</div>
+        }
+        <a asp-action="Index">Descubrir toda la tienda</a>
+    </header>
+    <main class="brand-main">
+        <section class="brand-collection" aria-labelledby="brand-products-heading">
+            <header class="brand-collection-header">
+                <div><p class="catalog-brand">La propuesta</p><h2 id="brand-products-heading">Prendas de @Model.Marca.Nombre</h2></div>
+            </header>
+            @if (Model.Productos.Count == 0)
+            {
+                <p class="empty-state">Pronto habrá prendas disponibles en esta página.</p>
+            }
+            <div class="catalog-grid">
+                @foreach (var producto in Model.Productos)
+                {
+                    <article class="catalog-card">
+                        <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId" aria-label="Ver @producto.Nombre">
+                            @if (!string.IsNullOrWhiteSpace(producto.Imagen))
+                            {
+                                <img src="@producto.Imagen" alt="@producto.Nombre" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="image-placeholder">@Model.Marca.Nombre</span>
+                            }
+                            @if (producto.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
+                            @if (producto.EsPiezaUnica) { <span class="featured-badge">Pieza única</span> }
+                        </a>
+                        <div class="catalog-card-details">
+                            <p class="catalog-brand">@Model.Marca.Nombre</p>
+                            <h3>@producto.Nombre</h3>
+                            @if (producto.PrecioAnterior is decimal anterior && anterior > producto.Precio)
+                            {
+                                var descuento = Math.Round((1 - producto.Precio / anterior) * 100);
+                                <p class="catalog-price"><span class="old-price">₡@anterior.ToString("N0")</span> ₡@producto.Precio.ToString("N0") <span class="discount-badge">-@descuento.ToString("0")%</span></p>
+                            }
+                            else
+                            {
+                                <p class="catalog-price">₡@producto.Precio.ToString("N0")</p>
+                            }
+                            <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId">Ver prenda</a>
+                        </div>
+                    </article>
+                }
+            </div>
+            @if (Model.Paginas > 1)
+            {
+                <nav class="catalog-pagination" aria-label="Páginas de @Model.Marca.Nombre">
+                    @if (Model.Pagina > 1) { <a asp-action="Marca" asp-route-id="@Model.Marca.Id" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a> }
+                    <span>Página @Model.Pagina de @Model.Paginas</span>
+                    @if (Model.Pagina < Model.Paginas) { <a asp-action="Marca" asp-route-id="@Model.Marca.Id" asp-route-pagina="@(Model.Pagina + 1)">Siguiente</a> }
+                </nav>
+            }
+        </section>
+    </main>
+    <partial name="_StorefrontFooter" />
+</body>
+</html>

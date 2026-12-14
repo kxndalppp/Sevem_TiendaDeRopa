@@ -1,5 +1,8 @@
 @model Web.Models.ConfirmacionPedidoViewModel
+@inject IConfiguration Configuration
 @{
+    var whatsapp = Configuration["Contacto:WhatsApp"];
+    var whatsappDigits = string.IsNullOrWhiteSpace(whatsapp) ? "" : new string(whatsapp.Where(char.IsDigit).ToArray());
     var mensajeWhatsApp = $"Hola, quiero enviar el comprobante SINPE del pedido #{Model.Pedido.PedidoId}. Adjunto la imagen del comprobante.";
     if (Model.Pedido.MetodoEntrega == "UberFlash")
         mensajeWhatsApp += " También quiero coordinar la entrega por Uber Flash.";
@@ -11,10 +14,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pedido recibido | Sevem × rag3sh!t</title>
+    <meta name="robots" content="noindex,follow" />
     <link href="/css/site.css" rel="stylesheet" />
+    <script src="/js/storefront.js" defer></script>
 </head>
-<body class="admin-page">
+<body class="checkout-page">
+    <partial name="_StorefrontNav" />
     <main class="admin-card order-confirmation">
+        <partial name="_CheckoutProgress" model='"confirmacion"' />
         <p class="admin-eyebrow">Pedido #@Model.Pedido.PedidoId</p>
         <h1>Pedido recibido</h1>
         @{
@@ -29,6 +36,10 @@
             };
         }
         <p>Estado: <strong>@estadoVisible</strong></p>
+        @if (TempData["Aviso"] is string aviso)
+        {
+            <p class="notice">@aviso</p>
+        }
         @if (Model.Pedido.Estado == "Pendiente")
         {
             <p>Reservamos tu stock hasta @Model.Pedido.VenceEn.ToString("yyyy-MM-dd HH:mm 'UTC'").</p>
@@ -64,22 +75,33 @@
         }
         <hr />
         <p>Subtotal: ₡@Model.Subtotal.ToString("N0")</p>
+        @if (Model.Pedido.Descuento > 0)
+        {
+            <p>Descuento del cupón: −₡@Model.Pedido.Descuento.ToString("N0")</p>
+        }
         @if (Model.Pedido.MetodoEntrega == "UberFlash")
         {
             <p>Envío: por coordinar por WhatsApp</p>
-            <p><strong>Total de prendas: ₡@Model.Subtotal.ToString("N0") + envío por coordinar</strong></p>
+            <p><strong>Total de prendas: ₡@((Model.Subtotal - Model.Pedido.Descuento).ToString("N0")) + envío por coordinar</strong></p>
         }
         else
         {
             <p>Envío: ₡@Model.Pedido.CostoEnvio.ToString("N0")</p>
-            <p><strong>Total: ₡@((Model.Subtotal + Model.Pedido.CostoEnvio).ToString("N0"))</strong></p>
+            <p><strong>Total: ₡@((Model.Subtotal - Model.Pedido.Descuento + Model.Pedido.CostoEnvio).ToString("N0"))</strong></p>
         }
         @if (Model.Pedido.Estado == "Pendiente")
         {
             <section class="whatsapp-notice">
                 <h2>Enviá tu comprobante SINPE</h2>
                 <p>En WhatsApp, adjuntá manualmente la imagen del comprobante. La reserva vence a la hora indicada; después de ese plazo el stock se libera automáticamente.</p>
-                <a class="whatsapp-link" href="https://wa.me/50660704617?text=@whatsappComprobante" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
+                @if (whatsappDigits.Length > 0)
+                {
+                    <a class="whatsapp-link" href="https://wa.me/@whatsappDigits?text=@whatsappComprobante" target="_blank" rel="noopener noreferrer">Enviar comprobante por WhatsApp</a>
+                }
+                else
+                {
+                    <p>Contactá a la tienda para recibir las instrucciones de pago por SINPE.</p>
+                }
             </section>
         }
         else if (Model.Pedido.Estado == "EnRevision")
@@ -96,6 +118,7 @@
         }
         <a class="admin-panel-link" href="/">Volver a la tienda</a>
     </main>
+    <partial name="_StorefrontFooter" />
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,43 @@
+@model Web.Models.NotificacionesClienteViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mis notificaciones | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card customer-account-card">
+        <partial name="_NavegacionCuenta" />
+        <p class="admin-eyebrow">Mi cuenta</p>
+        <h1>Historial de notificaciones</h1>
+        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+
+        @if (Model.Notificaciones.Count == 0)
+        {
+            <p>Todavía no recibiste notificaciones sobre tus pedidos.</p>
+        }
+        else
+        {
+            <div class="customer-notifications">
+                @foreach (var notificacion in Model.Notificaciones)
+                {
+                    <article class="customer-notification @(notificacion.Leida ? "is-read" : "is-unread")">
+                        <div>
+                            <strong>@notificacion.Titulo</strong>
+                            @if (!notificacion.Leida) { <span class="notification-new">Nueva</span> }
+                        </div>
+                        <p>@notificacion.Mensaje</p>
+                        <time datetime="@notificacion.CreadaEnUtc.ToString("O")">@notificacion.CreadaEnUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>
+                        @if (notificacion.PedidoId.HasValue)
+                        {
+                            <a asp-action="Pedidos">Ver mis pedidos</a>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </main>
+</body>
+</html>

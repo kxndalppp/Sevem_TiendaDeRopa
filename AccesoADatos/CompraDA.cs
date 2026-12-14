@@ -11,11 +11,14 @@ public sealed class CompraDA(string conexion) : ICompraDA
     {
         const string sql = """
             SELECT v.VarianteId, p.ProductoId, m.Nombre AS Marca, p.Nombre AS Producto,
-                   p.Descripcion, v.Talla, v.Color, v.Stock, p.Precio,
+                   p.Descripcion, c.Nombre AS Categoria, v.Talla, v.Color, v.Stock, p.Precio,
+                   p.PrecioAnterior, p.Exclusivo, p.TipoProducto, p.EstadoPrenda, p.MarcaOriginal, p.EpocaEstilo,
+                   p.MedidasReales, p.DetallesEstado, p.ReferenciaCalce, p.EsPiezaUnica,
                    (SELECT TOP 1 Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
             FROM dbo.Variantes v
             JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
+            JOIN dbo.Categorias c ON c.CategoriaId = p.CategoriaId
             WHERE p.ProductoId = @productoId AND p.Activo = 1 AND p.Publicado = 1
             ORDER BY v.Talla, v.Color;
             """;
@@ -37,11 +40,14 @@ public sealed class CompraDA(string conexion) : ICompraDA
 
         const string sql = """
             SELECT v.VarianteId, p.ProductoId, m.Nombre AS Marca, p.Nombre AS Producto,
-                   v.Talla, v.Color, v.Stock, p.Precio,
+                   c.Nombre AS Categoria, v.Talla, v.Color, v.Stock, p.Precio,
+                   p.PrecioAnterior, p.Exclusivo, p.TipoProducto, p.EstadoPrenda, p.MarcaOriginal, p.EpocaEstilo,
+                   p.MedidasReales, p.DetallesEstado, p.ReferenciaCalce, p.EsPiezaUnica,
                    (SELECT TOP 1 Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
             FROM dbo.Variantes v
             JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
+            JOIN dbo.Categorias c ON c.CategoriaId = p.CategoriaId
             WHERE v.VarianteId IN @ids AND p.Activo = 1 AND p.Publicado = 1;
             """;
         using var db = new SqlConnection(conexion);
@@ -68,7 +74,63 @@ public sealed class CompraDA(string conexion) : ICompraDA
             new { zonaId, tarifa }) > 0;
     }
 
-    public async Task<PedidoCreado> CrearPedidoAsync(string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, IEnumerable<(int VarianteId, int Cantidad)> items)
+    public async Task<IEnumerable<CuponDescuento>> ListarCuponesAsync()
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<CuponDescuento>("""
+            SELECT CuponId, Codigo, Tipo, Valor, Activo, CreadoEnUtc
+            FROM dbo.Cupones ORDER BY CreadoEnUtc DESC, CuponId DESC;
+            """);
+    }
+
+    public async Task<bool> CrearCuponAsync(CuponDescuento cupon)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.OpenAsync();
+        using var transaction = db.BeginTransaction(IsolationLevel.Serializable);
+        var insertado = await db.ExecuteAsync("""
+            INSERT INTO dbo.Cupones (Codigo, Tipo, Valor, Activo)
+            SELECT @Codigo, @Tipo, @Valor, 1
+            WHERE NOT EXISTS (SELECT 1 FROM dbo.Cupones WITH (UPDLOCK, HOLDLOCK) WHERE Codigo = @Codigo);
+            """, cupon, transaction);
+        transaction.Commit();
+        return insertado > 0;
+    }
+
+    public async Task<bool> ActualizarCuponAsync(CuponDescuento cupon)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.OpenAsync();
+        using var transaction = db.BeginTransaction(IsolationLevel.Serializable);
+        var codigoEnUso = await db.ExecuteScalarAsync<bool>("""
+            SELECT CONVERT(bit, CASE WHEN EXISTS (
+                SELECT 1 FROM dbo.Cupones WITH (UPDLOCK, HOLDLOCK)
+                WHERE Codigo = @Codigo AND CuponId <> @CuponId
+            ) THEN 1 ELSE 0 END);
+            """, cupon, transaction);
+        if (codigoEnUso)
+        {
+            transaction.Rollback();
+            return false;
+        }
+
+        var actualizados = await db.ExecuteAsync("""
+            UPDATE dbo.Cupones SET Codigo = @Codigo, Tipo = @Tipo, Valor = @Valor
+            WHERE CuponId = @CuponId;
+            """, cupon, transaction);
+        transaction.Commit();
+        return actualizados > 0;
+    }
+
+    public async Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.ExecuteAsync(
+            "UPDATE dbo.Cupones SET Activo = @activo WHERE CuponId = @cuponId;",
+            new { cuponId, activo }) > 0;
+    }
+
+    public async Task<PedidoCreado> CrearPedidoAsync(int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items)
     {
         var tablaItems = new DataTable();
         tablaItems.Columns.Add("VarianteId", typeof(int));
@@ -77,6 +139,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
             tablaItems.Rows.Add(item.VarianteId, item.Cantidad);
 
         var parametros = new DynamicParameters();
+        parametros.Add("@UsuarioId", usuarioId, DbType.Int32);
         parametros.Add("@NombreCliente", nombre, DbType.String, size: 100);
         parametros.Add("@Telefono", telefono, DbType.AnsiString, size: 20);
         parametros.Add("@Correo", correo, DbType.String, size: 150);
@@ -84,6 +147,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
         parametros.Add("@Direccion", direccion, DbType.String, size: 400);
         parametros.Add("@ZonaId", zonaId, DbType.Int32);
         parametros.Add("@Items", tablaItems.AsTableValuedParameter("dbo.ItemsPedido"));
+        parametros.Add("@CodigoCupon", string.IsNullOrWhiteSpace(codigoCupon) ? null : codigoCupon.Trim().ToUpperInvariant(), DbType.AnsiString, size: 30);
 
         using var db = new SqlConnection(conexion);
         return await db.QuerySingleAsync<PedidoCreado>(
@@ -96,7 +160,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
         const string sql = """
             SELECT p.PedidoId, p.NombreCliente, p.Telefono, p.MetodoEntrega,
                    COALESCE(z.Nombre, N'Por coordinar por WhatsApp') AS Zona,
-                   p.CostoEnvio + COALESCE(detalle.Subtotal, 0) AS Total,
+                   p.CostoEnvio + COALESCE(detalle.Subtotal, 0) - p.Descuento AS Total,
                    p.Estado, p.CreadoEn, p.VenceEn
             FROM dbo.Pedidos p
             LEFT JOIN dbo.ZonasEnvio z ON z.ZonaId = p.ZonaId
@@ -157,7 +221,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
             DECLARE @Hoy DATE = CONVERT(date, SYSUTCDATETIME());
             DECLARE @Desde DATE = DATEADD(day, 1 - @Dias, @Hoy);
             SELECT CONVERT(date, p.CreadoEn) AS Fecha, COUNT(*) AS Pedidos,
-                   SUM(p.CostoEnvio + COALESCE(detalle.Subtotal, 0)) AS Total
+                   SUM(p.CostoEnvio + COALESCE(detalle.Subtotal, 0) - p.Descuento) AS Total
             FROM dbo.Pedidos p
             LEFT JOIN (
                 SELECT PedidoId, SUM(Cantidad * PrecioUnitario) AS Subtotal
@@ -178,11 +242,11 @@ public sealed class CompraDA(string conexion) : ICompraDA
     {
         const string sql = """
             SELECT TOP (@limite) v.VarianteId, p.ProductoId, p.Nombre AS Producto,
-                   m.Nombre AS Marca, v.Talla, v.Color, v.Stock
+                   m.Nombre AS Marca, v.Talla, v.Color, v.Stock, v.StockMinimo
             FROM dbo.Variantes v
             JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
-            WHERE p.Activo = 1 AND v.Stock <= 2
+            WHERE p.Activo = 1 AND v.Stock <= v.StockMinimo
             ORDER BY v.Stock, p.Nombre, v.Talla, v.Color;
             """;
         using var db = new SqlConnection(conexion);
@@ -198,8 +262,8 @@ public sealed class CompraDA(string conexion) : ICompraDA
                 (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pagado') AS PedidosPagados,
                 (SELECT COUNT(*) FROM dbo.Pedidos WHERE Estado = 'Pagado' AND EnviadoEn IS NULL) AS PedidosPorEnviar,
                 (SELECT COUNT(*) FROM dbo.Variantes v JOIN dbo.Productos p ON p.ProductoId = v.ProductoId
-                 WHERE p.Activo = 1 AND v.Stock <= 2) AS VariantesStockBajo,
-                COALESCE((SELECT SUM(p.CostoEnvio + COALESCE(detalle.Subtotal, 0))
+                 WHERE p.Activo = 1 AND v.Stock <= v.StockMinimo) AS VariantesStockBajo,
+                COALESCE((SELECT SUM(p.CostoEnvio + COALESCE(detalle.Subtotal, 0) - p.Descuento)
                     FROM dbo.Pedidos p
                     LEFT JOIN (
                         SELECT PedidoId, SUM(Cantidad * PrecioUnitario) AS Subtotal
@@ -230,7 +294,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
 
             SELECT p.PedidoId, p.Codigo, p.NombreCliente, p.Telefono, p.MetodoEntrega,
                    COALESCE(z.Nombre, N'Por coordinar por WhatsApp') AS Zona,
-                   p.Direccion, p.CostoEnvio + COALESCE(detalle.Subtotal, 0) AS Total,
+                   p.Direccion, p.CostoEnvio + COALESCE(detalle.Subtotal, 0) - p.Descuento AS Total,
                    p.Estado, p.CreadoEn, p.VenceEn, p.NumeroGuia, p.EnviadoEn,
                    COALESCE(articulos.Articulos, N'') AS Articulos
             FROM dbo.Pedidos p
@@ -277,10 +341,14 @@ public sealed class CompraDA(string conexion) : ICompraDA
     public async Task<ReporteVentasResultado> ObtenerReporteVentasAsync(DateTime desde, DateTime hasta, int? marcaId)
     {
         const string sql = """
-            WITH Lineas AS (
-                SELECT CAST('Web' AS varchar(10)) AS Tipo, p.PedidoId AS DocumentoId, p.CreadoEn AS Fecha,
+            WITH WebLineasBase AS (
+                SELECT p.PedidoId, p.CreadoEn AS Fecha, p.Descuento,
                        prod.ProductoId, prod.Nombre AS Producto, m.MarcaId, m.Nombre AS Marca,
-                       d.Cantidad, d.PrecioUnitario
+                       d.Cantidad, d.VarianteId,
+                       CONVERT(decimal(18,2), d.Cantidad * d.PrecioUnitario) AS ImporteBruto,
+                       SUM(d.Cantidad * d.PrecioUnitario) OVER (PARTITION BY p.PedidoId) AS Subtotal,
+                       ROW_NUMBER() OVER (PARTITION BY p.PedidoId ORDER BY d.VarianteId) AS NumeroLinea,
+                       COUNT(*) OVER (PARTITION BY p.PedidoId) AS CantidadLineas
                 FROM dbo.Pedidos p
                 JOIN dbo.PedidoDetalle d ON d.PedidoId = p.PedidoId
                 JOIN dbo.Variantes v ON v.VarianteId = d.VarianteId
@@ -288,10 +356,24 @@ public sealed class CompraDA(string conexion) : ICompraDA
                 JOIN dbo.Marcas m ON m.MarcaId = prod.MarcaId
                 WHERE p.Estado IN ('Pagado', 'Entregado')
                   AND p.CreadoEn >= @desde AND p.CreadoEn < DATEADD(day, 1, @hasta)
+            ), WebLineasProvisionales AS (
+                SELECT *, ROUND(ImporteBruto * (Subtotal - Descuento) / NULLIF(Subtotal, 0), 2) AS ImporteProvisional
+                FROM WebLineasBase
+            ), WebLineas AS (
+                SELECT CAST('Web' AS varchar(10)) AS Tipo, PedidoId AS DocumentoId, Fecha,
+                       ProductoId, Producto, MarcaId, Marca, Cantidad,
+                       CASE WHEN NumeroLinea = CantidadLineas THEN
+                           Subtotal - Descuento - COALESCE(SUM(CASE WHEN NumeroLinea < CantidadLineas THEN ImporteProvisional END)
+                               OVER (PARTITION BY PedidoId), 0)
+                           ELSE ImporteProvisional END AS Importe
+                FROM WebLineasProvisionales
+            ), Lineas AS (
+                SELECT Tipo, DocumentoId, Fecha, ProductoId, Producto, MarcaId, Marca, Cantidad, Importe
+                FROM WebLineas
                 UNION ALL
                 SELECT CAST('Persona' AS varchar(10)), vp.VentaId, vp.Fecha,
                        prod.ProductoId, prod.Nombre, m.MarcaId, m.Nombre,
-                       d.Cantidad, d.PrecioUnitario
+                       d.Cantidad, CONVERT(decimal(18,2), d.Cantidad * d.PrecioUnitario)
                 FROM dbo.VentasPersona vp
                 JOIN dbo.VentaPersonaDetalle d ON d.VentaId = vp.VentaId
                 JOIN dbo.Variantes v ON v.VarianteId = d.VarianteId
@@ -303,29 +385,39 @@ public sealed class CompraDA(string conexion) : ICompraDA
             FROM Lineas
             WHERE @marcaId IS NULL OR MarcaId = @marcaId;
 
-            SELECT COALESCE(SUM(Cantidad * PrecioUnitario), 0) AS TotalPrendas,
+            SELECT COALESCE(SUM(Importe), 0) AS TotalPrendas,
                    COUNT(DISTINCT CONCAT(Tipo, N':', DocumentoId)) AS Transacciones,
                    COALESCE(SUM(Cantidad), 0) AS UnidadesVendidas
             FROM #LineasReporte;
 
             SELECT CONVERT(date, Fecha) AS Fecha,
                    COUNT(DISTINCT CONCAT(Tipo, N':', DocumentoId)) AS Pedidos,
-                   SUM(Cantidad * PrecioUnitario) AS Total
+                   SUM(Importe) AS Total
             FROM #LineasReporte
             GROUP BY CONVERT(date, Fecha)
             ORDER BY Fecha;
 
             SELECT TOP (10) Producto, Marca, SUM(Cantidad) AS Unidades,
-                   SUM(Cantidad * PrecioUnitario) AS Total
+                   SUM(Importe) AS Total
             FROM #LineasReporte
             GROUP BY ProductoId, Producto, Marca
             ORDER BY Unidades DESC, Total DESC, Producto;
+
+            SELECT TOP (10) prod.Nombre AS Producto, marca.Nombre AS Marca,
+                   COALESCE(SUM(linea.Cantidad), 0) AS Unidades, COALESCE(SUM(linea.Importe), 0) AS Total
+            FROM dbo.Productos prod
+            JOIN dbo.Marcas marca ON marca.MarcaId = prod.MarcaId
+            LEFT JOIN #LineasReporte linea ON linea.ProductoId = prod.ProductoId
+            WHERE prod.Activo = 1 AND (@marcaId IS NULL OR marca.MarcaId = @marcaId)
+            GROUP BY prod.ProductoId, prod.Nombre, marca.Nombre
+            ORDER BY Unidades ASC, Total ASC, Producto;
             """;
         using var db = new SqlConnection(conexion);
         using var resultados = await db.QueryMultipleAsync(sql, new { desde = desde.Date, hasta = hasta.Date, marcaId });
         var reporte = await resultados.ReadSingleAsync<ReporteVentasResultado>();
         reporte.VentasDiarias = (await resultados.ReadAsync<VentaDiaria>()).ToList();
         reporte.ProductosMasVendidos = (await resultados.ReadAsync<ProductoMasVendido>()).ToList();
+        reporte.ProductosMenosVendidos = (await resultados.ReadAsync<ProductoMasVendido>()).ToList();
         return reporte;
     }
 
@@ -359,7 +451,7 @@ public sealed class CompraDA(string conexion) : ICompraDA
         const string sql = """
             SELECT p.PedidoId, p.Codigo, p.NombreCliente, p.MetodoEntrega,
                    COALESCE(z.Nombre, N'Por coordinar por WhatsApp') AS Zona,
-                   p.Direccion, p.CostoEnvio, p.Estado, p.CreadoEn, p.VenceEn,
+                   p.Direccion, p.CostoEnvio, p.Descuento, p.Estado, p.CreadoEn, p.VenceEn,
                    p.NumeroGuia, p.EnviadoEn, p.EntregadoEn
             FROM dbo.Pedidos p
             LEFT JOIN dbo.ZonasEnvio z ON z.ZonaId = p.ZonaId

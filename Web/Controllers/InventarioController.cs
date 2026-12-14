@@ -89,6 +89,12 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             modelo.Variantes = (await inventario.ListarVariantesParaVentaAsync()).ToList();
             return View(modelo);
         }
+        catch (SqlException exception) when (exception.Number == 50013)
+        {
+            ModelState.AddModelError(string.Empty, "La caja de hoy ya fue cerrada. No se pueden registrar más ventas presenciales para esa fecha.");
+            modelo.Variantes = (await inventario.ListarVariantesParaVentaAsync()).ToList();
+            return View(modelo);
+        }
 
         TempData["Mensaje"] = "Venta presencial registrada y stock actualizado correctamente.";
         return RedirectToAction(nameof(VentaPresencial));
@@ -153,6 +159,16 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             Nombre = producto.Nombre,
             Descripcion = producto.Descripcion,
             Precio = producto.Precio,
+            PrecioAnterior = producto.PrecioAnterior,
+            Exclusivo = producto.Exclusivo,
+            TipoProducto = producto.TipoProducto,
+            EstadoPrenda = producto.EstadoPrenda,
+            MarcaOriginal = producto.MarcaOriginal,
+            EpocaEstilo = producto.EpocaEstilo,
+            MedidasReales = producto.MedidasReales,
+            DetallesEstado = producto.DetallesEstado,
+            ReferenciaCalce = producto.ReferenciaCalce,
+            EsPiezaUnica = producto.EsPiezaUnica,
             Publicado = producto.Publicado,
             Destacado = producto.Destacado,
             Imagenes = string.Join(Environment.NewLine, await inventario.ListarImagenesProductoAsync(id))
@@ -187,6 +203,19 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             ModelState.AddModelError(nameof(modelo.CategoriaId), "Seleccioná una categoría válida.");
         if (modelo.Destacado && !modelo.Publicado)
             ModelState.AddModelError(nameof(modelo.Destacado), "Publicá el producto antes de marcarlo como destacado.");
+        if (modelo.TipoProducto is not ("SegundaMano" or "MarcaPropia"))
+            ModelState.AddModelError(nameof(modelo.TipoProducto), "Seleccioná si es una prenda de segunda mano o de marca propia.");
+        if (modelo.EstadoPrenda is not ("Sin especificar" or "Nuevo con etiqueta" or "Excelente" or "Muy bueno" or "Bueno" or "Con detalles"))
+            ModelState.AddModelError(nameof(modelo.EstadoPrenda), "Seleccioná un estado válido.");
+        if (modelo.TipoProducto == "MarcaPropia" && modelo.EsPiezaUnica)
+            ModelState.AddModelError(nameof(modelo.EsPiezaUnica), "Una prenda de marca propia no se puede marcar como pieza única de segunda mano.");
+        if (modelo.EsPiezaUnica && modelo.ProductoId > 0)
+        {
+            var productoExistente = await inventario.ObtenerProductoAsync(modelo.ProductoId);
+            if (productoExistente is null) return NotFound();
+            if (productoExistente.Stock > 1)
+                ModelState.AddModelError(nameof(modelo.EsPiezaUnica), "Antes de marcarla como pieza única, ajustá el stock total del producto a una unidad como máximo.");
+        }
 
         if (!ModelState.IsValid)
         {
@@ -202,6 +231,16 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             Nombre = modelo.Nombre.Trim(),
             Descripcion = string.IsNullOrWhiteSpace(modelo.Descripcion) ? null : modelo.Descripcion.Trim(),
             Precio = modelo.Precio,
+            PrecioAnterior = modelo.PrecioAnterior,
+            Exclusivo = modelo.Exclusivo,
+            TipoProducto = modelo.TipoProducto,
+            EstadoPrenda = modelo.EstadoPrenda,
+            MarcaOriginal = string.IsNullOrWhiteSpace(modelo.MarcaOriginal) ? null : modelo.MarcaOriginal.Trim(),
+            EpocaEstilo = string.IsNullOrWhiteSpace(modelo.EpocaEstilo) ? null : modelo.EpocaEstilo.Trim(),
+            MedidasReales = string.IsNullOrWhiteSpace(modelo.MedidasReales) ? null : modelo.MedidasReales.Trim(),
+            DetallesEstado = string.IsNullOrWhiteSpace(modelo.DetallesEstado) ? null : modelo.DetallesEstado.Trim(),
+            ReferenciaCalce = string.IsNullOrWhiteSpace(modelo.ReferenciaCalce) ? null : modelo.ReferenciaCalce.Trim(),
+            EsPiezaUnica = modelo.EsPiezaUnica,
             Publicado = modelo.Publicado,
             Destacado = modelo.Destacado,
             Imagenes = string.Join(Environment.NewLine, imagenes)
@@ -240,6 +279,12 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             return RedirectToAction(nameof(Variantes), new { id = modelo.ProductoId });
         }
 
+        if (producto.EsPiezaUnica && (producto.Stock + modelo.Stock) > 1)
+        {
+            TempData["Error"] = "Una pieza única admite una sola unidad de stock entre todas sus variantes.";
+            return RedirectToAction(nameof(Variantes), new { id = modelo.ProductoId });
+        }
+
         var agregada = await inventario.AgregarVarianteAsync(
             modelo.ProductoId, modelo.Talla.Trim(), modelo.Color.Trim(), modelo.Stock);
         TempData[agregada ? "Mensaje" : "Error"] = agregada
@@ -254,8 +299,18 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
+        var producto = await inventario.ObtenerProductoAsync(modelo.ProductoId);
+        if (producto is null) return NotFound();
+        if (producto.EsPiezaUnica)
+        {
+            var otrasUnidades = (await inventario.ListarVariantesAsync(modelo.ProductoId))
+                .Where(variante => variante.VarianteId != modelo.VarianteId)
+                .Sum(variante => variante.Stock);
+            if (otrasUnidades + modelo.Stock > 1)
+                return BadRequest("Una pieza única admite una sola unidad de stock total.");
+        }
 
-        var ajustado = await inventario.AjustarStockAsync(modelo.ProductoId, modelo.VarianteId, modelo.Stock);
+        var ajustado = await inventario.AjustarStockAsync(modelo.ProductoId, modelo.VarianteId, modelo.Stock, modelo.StockMinimo);
         if (!ajustado)
             return NotFound();
 

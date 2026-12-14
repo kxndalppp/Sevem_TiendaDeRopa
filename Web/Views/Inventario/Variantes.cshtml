@@ -36,7 +36,9 @@
                     <strong>@variante.Talla · @variante.Color</strong>
                     <label for="stock-@variante.VarianteId">Stock</label>
                     <input id="stock-@variante.VarianteId" name="Stock" type="number" min="0" max="2147483647" value="@variante.Stock" required />
-                    <button type="submit">Guardar stock</button>
+                    <label for="minimo-@variante.VarianteId">Mínimo</label>
+                    <input id="minimo-@variante.VarianteId" name="StockMinimo" type="number" min="0" max="2147483647" value="@variante.StockMinimo" required />
+                    <button type="submit">Guardar stock y mínimo</button>
                 </form>
             }
         </section>

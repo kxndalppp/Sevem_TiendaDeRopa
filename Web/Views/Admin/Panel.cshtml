@@ -54,12 +54,26 @@
                     <span class="metric-icon">↗</span><span class="metric-label">Pedidos por enviar</span>
                     <strong>@Model.Resumen.PedidosPorEnviar</strong><small><a asp-controller="Pedidos" asp-action="Envios">Gestionar entregas</a></small>
                 </article>
+                <article class="dashboard-metric">
+                    <span class="metric-icon">◎</span><span class="metric-label">Clientes registrados</span>
+                    <strong>@Model.ClientesRegistrados</strong><small><a asp-controller="Admin" asp-action="Clientes">Ver y gestionar</a></small>
+                </article>
                 <article class="dashboard-metric sales-metric">
                     <span class="metric-icon">₡</span><span class="metric-label">Ventas pagadas</span>
                     <strong>₡@Model.Resumen.VentasAprobadas.ToString("N0")</strong><small>Acumulado de pedidos pagados y entregados</small>
                 </article>
             </section>
             <p class="live-update-note"><span class="live-dot"></span> En vivo · <span id="live-stats-updated">Actualización automática cada 5 minutos</span></p>
+            <section class="dashboard-panel">
+                <h2>Exportar reportes</h2>
+                <nav class="report-export-links" aria-label="Exportar reportes">
+                    @foreach (var tipo in new[] { "ventas", "inventario", "clientes", "productos" })
+                    {
+                        <a asp-controller="Admin" asp-action="Exportar" asp-route-tipo="@tipo" asp-route-formato="xlsx">@tipo · Excel</a>
+                        <a asp-controller="Admin" asp-action="Exportar" asp-route-tipo="@tipo" asp-route-formato="pdf">@tipo · PDF</a>
+                    }
+                </nav>
+            </section>
 
             <section class="dashboard-panels">
                 <article class="dashboard-panel sales-chart-panel">
@@ -87,14 +101,14 @@
                     <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Atención</p><h2>Stock bajo</h2></div><span class="alert-count">@Model.Resumen.VariantesStockBajo</span></div>
                     @if (Model.AlertasStock.Count == 0)
                     {
-                        <p class="empty-state">Todo el inventario activo tiene más de 2 unidades por variante.</p>
+                        <p class="empty-state">No hay variantes activas por debajo de su mínimo configurado.</p>
                     }
                     else
                     {
                         <ul class="stock-alert-list">
                             @foreach (var alerta in Model.AlertasStock)
                             {
-                                <li><span><strong>@alerta.Producto</strong><small>@alerta.Marca · @alerta.Talla · @alerta.Color</small></span><a asp-controller="Inventario" asp-action="Variantes" asp-route-id="@alerta.ProductoId" class="stock-pill @(alerta.Stock == 0 ? "out-of-stock" : "")">@alerta.Stock</a></li>
+                                <li><span><strong>@alerta.Producto</strong><small>@alerta.Marca · @alerta.Talla · @alerta.Color · mínimo @alerta.StockMinimo</small></span><a asp-controller="Inventario" asp-action="Variantes" asp-route-id="@alerta.ProductoId" class="stock-pill @(alerta.Stock == 0 ? "out-of-stock" : "")">@alerta.Stock</a></li>
                             }
                         </ul>
                         <a class="dashboard-text-link" asp-controller="Inventario" asp-action="Index">Ver inventario completo →</a>

@@ -1,0 +1,90 @@
+using System.Net;
+using System.Net.Mail;
+using System.Text;
+
+namespace Web.Services;
+
+public interface IEmailSender
+{
+    bool IsConfigured { get; }
+    Uri? PublicBaseUri { get; }
+    Task SendAsync(string recipient, string subject, string message);
+}
+
+public sealed class SmtpEmailSender(IConfiguration configuration) : IEmailSender
+{
+    public Uri? PublicBaseUri
+    {
+        get
+        {
+            var value = configuration["Email:PublicBaseUrl"];
+            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback))
+                || !string.IsNullOrEmpty(uri.UserInfo)
+                || !string.IsNullOrEmpty(uri.Query)
+                || !string.IsNullOrEmpty(uri.Fragment)
+                || uri.AbsolutePath != "/")
+                return null;
+            return uri;
+        }
+    }
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(configuration["Email:SmtpHost"])
+        && EsDireccionValida(configuration["Email:FromAddress"])
+        && PublicBaseUri is not null
+        && PuertoValido(configuration["Email:SmtpPort"])
+        && (string.IsNullOrWhiteSpace(configuration["Email:Username"]) || !string.IsNullOrEmpty(configuration["Email:Password"]));
+
+    public async Task SendAsync(string recipient, string subject, string message)
+    {
+        var host = configuration["Email:SmtpHost"];
+        var fromAddress = configuration["Email:FromAddress"];
+        if (!IsConfigured || string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(fromAddress))
+            throw new InvalidOperationException("La configuración SMTP o Email:PublicBaseUrl está incompleta o no es válida.");
+
+        var port = int.TryParse(configuration["Email:SmtpPort"], out var configuredPort) ? configuredPort : 587;
+        var enableSsl = configuration.GetValue<bool?>("Email:EnableSsl") ?? true;
+        using var email = new MailMessage
+        {
+            From = new MailAddress(fromAddress, configuration["Email:FromName"] ?? "Sevem × rag3sh!t"),
+            Subject = subject,
+            SubjectEncoding = Encoding.UTF8,
+            Body = message,
+            BodyEncoding = Encoding.UTF8,
+            IsBodyHtml = false
+        };
+        email.To.Add(new MailAddress(recipient));
+
+        using var client = new SmtpClient(host, port)
+        {
+            EnableSsl = enableSsl,
+            DeliveryMethod = SmtpDeliveryMethod.Network,
+            Timeout = 15000
+        };
+        var username = configuration["Email:Username"];
+        var password = configuration["Email:Password"];
+        if (!string.IsNullOrWhiteSpace(username))
+            client.Credentials = new NetworkCredential(username, password);
+
+        await client.SendMailAsync(email);
+    }
+
+    private static bool PuertoValido(string? valor) =>
+        string.IsNullOrWhiteSpace(valor) || (int.TryParse(valor, out var puerto) && puerto is > 0 and <= 65535);
+
+    private static bool EsDireccionValida(string? direccion)
+    {
+        if (string.IsNullOrWhiteSpace(direccion))
+            return false;
+        try
+        {
+            _ = new MailAddress(direccion);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+}

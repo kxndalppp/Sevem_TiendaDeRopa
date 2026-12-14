@@ -1,0 +1,81 @@
+@model Web.Models.ClientesAdministrativosIndexViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clientes | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
+        <header class="admin-header"><div><p>Clientes</p><h1>Gestión de clientes</h1></div></header>
+        <main class="inventory-content">
+            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+            <section class="dashboard-metrics report-metrics" aria-label="Segmentos de clientes">
+                <article class="dashboard-metric"><span class="metric-label">Nuevos · 30 días</span><strong>@Model.ClientesNuevos</strong></article>
+                <article class="dashboard-metric"><span class="metric-label">Frecuentes · 12 meses</span><strong>@Model.ClientesFrecuentes</strong></article>
+                <article class="dashboard-metric"><span class="metric-label">Inactivos · 180 días</span><strong>@Model.ClientesInactivos</strong></article>
+            </section>
+            <form method="get" class="order-filters customer-admin-search">
+                <label>Buscar cliente
+                    <input type="search" name="busqueda" value="@Model.Busqueda" placeholder="Nombre, correo o teléfono" maxlength="100" />
+                </label>
+                <label>Segmento
+                    <select name="segmento"><option value="todos" selected="@(Model.Segmento == "todos")">Todos</option><option value="nuevos" selected="@(Model.Segmento == "nuevos")">Nuevos (30 días)</option><option value="frecuentes" selected="@(Model.Segmento == "frecuentes")">Frecuentes (3+ pedidos aprobados/12 meses)</option><option value="inactivos" selected="@(Model.Segmento == "inactivos")">Inactivos (180 días)</option></select>
+                </label>
+                <button type="submit">Buscar</button>
+                @if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+                {
+                    <a asp-action="Clientes">Limpiar</a>
+                }
+            </form>
+            <p class="order-count">@Model.TotalClientes cliente(s) registrado(s)</p>
+            <section class="dashboard-panel reservations-panel">
+                @if (Model.Clientes.Count == 0)
+                {
+                    <p class="empty-state">No hay clientes que coincidan con esta búsqueda.</p>
+                }
+                else
+                {
+                    <div class="dashboard-table-wrap">
+                        <table class="dashboard-table customer-admin-table">
+                            <thead><tr><th>Cliente</th><th>Contacto</th><th>Pedidos</th><th>Gastado</th><th>Último pedido</th><th>Estado</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var cliente in Model.Clientes)
+                                {
+                                    <tr>
+                                        <td><strong>@cliente.Nombre</strong><small>Cliente #@cliente.UsuarioId</small></td>
+                                        <td><span>@cliente.Correo</span><small>@(string.IsNullOrWhiteSpace(cliente.Telefono) ? "Sin teléfono" : cliente.Telefono)</small></td>
+                                        <td>@cliente.PedidosCount <small>(@cliente.PedidosAprobados12Meses aprobados/12 meses)</small></td>
+                                        <td>₡@cliente.Gastado.ToString("N0")</td>
+                                        <td>@(cliente.UltimoPedidoEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Sin compras")</td>
+                                        <td>@(cliente.Suspendida ? "Suspendida" : cliente.PedidosAprobados12Meses >= 3 ? "Frecuente" : cliente.UltimoPedidoEn is null || cliente.UltimoPedidoEn < DateTime.UtcNow.AddDays(-180) ? "Inactivo" : "Activo")</td>
+                                        <td><a class="tracking-link" asp-action="Cliente" asp-route-id="@cliente.UsuarioId">Ver cliente</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                @if (Model.TotalPaginas > 1)
+                {
+                    <nav class="pagination" aria-label="Paginación de clientes">
+                        @if (Model.Pagina > 1)
+                        {
+                            <a asp-action="Clientes" asp-route-busqueda="@Model.Busqueda" asp-route-segmento="@Model.Segmento" asp-route-pagina="@(Model.Pagina - 1)">← Anterior</a>
+                        }
+                        else { <span></span> }
+                        <span>Página @Model.Pagina de @Model.TotalPaginas</span>
+                        @if (Model.Pagina < Model.TotalPaginas)
+                        {
+                            <a asp-action="Clientes" asp-route-busqueda="@Model.Busqueda" asp-route-segmento="@Model.Segmento" asp-route-pagina="@(Model.Pagina + 1)">Siguiente →</a>
+                        }
+                    </nav>
+                }
+            </section>
+        </main>
+    </div>
+</body>
+</html>

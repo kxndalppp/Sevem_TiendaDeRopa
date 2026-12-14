@@ -1,0 +1,36 @@
+@model Web.Models.PerfilClienteViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mis datos | Sevem × rag3sh!t</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page">
+    <main class="admin-card customer-account-card">
+        <partial name="_NavegacionCuenta" />
+        <p class="admin-eyebrow">Mi cuenta</p>
+        <h1>Mis datos</h1>
+        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+        <form asp-action="Perfil" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+            <label asp-for="Correo">Correo de inicio de sesión y recuperación</label>
+            <input asp-for="Correo" autocomplete="email" maxlength="150" />
+            <span asp-validation-for="Correo" class="admin-validation"></span>
+            <label asp-for="Nombre">Nombre completo</label>
+            <input asp-for="Nombre" autocomplete="name" maxlength="100" />
+            <span asp-validation-for="Nombre" class="admin-validation"></span>
+            <label asp-for="Telefono">Teléfono</label>
+            <input asp-for="Telefono" autocomplete="tel" maxlength="20" />
+            <span asp-validation-for="Telefono" class="admin-validation"></span>
+            <button type="submit">Guardar mis datos</button>
+        </form>
+        <a class="admin-back" asp-action="Pedidos">Ver mis pedidos</a>
+        <a class="admin-back" asp-action="Notificaciones">Consultar mis notificaciones</a>
+        <a class="admin-back" asp-action="Direcciones">Administrar mis direcciones guardadas</a>
+        <a class="admin-back" asp-action="EliminarCuenta">Eliminar mi cuenta</a>
+    </main>
+</body>
+</html>

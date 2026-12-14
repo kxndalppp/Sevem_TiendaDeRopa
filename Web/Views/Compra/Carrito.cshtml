@@ -5,13 +5,30 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Carrito | Sevem × rag3sh!t</title>
+    <meta name="robots" content="noindex,follow" />
     <link href="/css/site.css" rel="stylesheet" />
+    <script src="/js/storefront.js" defer></script>
 </head>
 <body>
-    <header><h1>Tu carrito</h1><nav><a href="/">Seguir comprando</a></nav></header>
+    <partial name="_StorefrontNav" />
+    <header>
+        <h1>Tu carrito</h1>
+        <nav>
+            <a href="/">Seguir comprando</a>
+            @if (User.IsInRole("Cliente"))
+            {
+                <a asp-controller="Cuenta" asp-action="Pedidos">Mi cuenta</a>
+            }
+            else
+            {
+                <a asp-controller="Cuenta" asp-action="Ingresar">Mi cuenta</a>
+            }
+        </nav>
+    </header>
+    <partial name="_CheckoutProgress" model='"carrito"' />
     <main class="purchase-content">
-        @if (TempData["Error"] is string error) { <p class="error">@error</p> }
-        @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+        @if (TempData["Error"] is string error) { <p class="store-toast store-toast-error" role="alert">@error</p> }
+        @if (TempData["Mensaje"] is string mensaje) { <p class="store-toast" role="status" aria-live="polite">@mensaje</p> }
         @if (Model.Items.Count == 0)
         {
             <p class="empty-state">Tu carrito está vacío.</p>
@@ -66,6 +83,7 @@
             </section>
         }
     </main>
+    <partial name="_StorefrontFooter" />
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>
 </html>

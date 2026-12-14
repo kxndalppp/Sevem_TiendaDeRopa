@@ -1,0 +1,90 @@
+@model Web.Models.ClienteAdministrativoDetalleViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.Cliente.Nombre | Cliente</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
+        <header class="admin-header"><div><p>Cliente #@Model.Cliente.UsuarioId</p><h1>@Model.Cliente.Nombre</h1></div><a class="dashboard-primary-action" asp-action="Clientes">← Todos los clientes</a></header>
+        <main class="inventory-content">
+            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+            <section class="dashboard-panel customer-suspension-panel">
+                <p>Estado de cuenta: <strong>@(Model.Cliente.Suspendida ? "Suspendida" : "Activa")</strong></p>
+                <form asp-action="CambiarSuspensionCliente" method="post" onsubmit="return confirm('@(Model.Cliente.Suspendida ? "¿Reactivar esta cuenta?" : "¿Suspender el inicio de sesión de esta cuenta?")');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="usuarioId" value="@Model.Cliente.UsuarioId" />
+                    <input type="hidden" name="suspendida" value="@(!Model.Cliente.Suspendida)" />
+                    <button type="submit">@(Model.Cliente.Suspendida ? "Reactivar cuenta" : "Suspender cuenta")</button>
+                </form>
+            </section>
+            <section class="dashboard-metrics customer-admin-metrics">
+                <article class="dashboard-metric"><span class="metric-icon">▣</span><span class="metric-label">Pedidos</span><strong>@Model.Pedidos.Count</strong></article>
+                <article class="dashboard-metric"><span class="metric-icon">₡</span><span class="metric-label">Gastado aprobado</span><strong>₡@Model.Gastado.ToString("N0")</strong></article>
+                <article class="dashboard-metric"><span class="metric-icon">◷</span><span class="metric-label">Registrado</span><strong>@Model.Cliente.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy")</strong></article>
+            </section>
+
+            <div class="customer-admin-detail-grid">
+                <section class="dashboard-panel">
+                    <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Datos de contacto</p><h2>Información</h2></div></div>
+                    <dl class="customer-admin-info">
+                        <div><dt>Nombre</dt><dd>@Model.Cliente.Nombre</dd></div>
+                        <div><dt>Correo</dt><dd>@Model.Cliente.Correo</dd></div>
+                        <div><dt>Teléfono</dt><dd>@(string.IsNullOrWhiteSpace(Model.Cliente.Telefono) ? "Sin teléfono" : Model.Cliente.Telefono)</dd></div>
+                    </dl>
+                </section>
+                <section class="dashboard-panel">
+                    <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Correos de Costa Rica</p><h2>Dirección predeterminada</h2></div></div>
+                    @if (string.IsNullOrWhiteSpace(Model.Cliente.DireccionProvincia))
+                    {
+                        <p class="empty-state">Este cliente todavía no guardó una dirección predeterminada.</p>
+                    }
+                    else
+                    {
+                        <dl class="customer-admin-info">
+                            <div><dt>Provincia</dt><dd>@Model.Cliente.DireccionProvincia</dd></div>
+                            <div><dt>Cantón</dt><dd>@Model.Cliente.DireccionCanton</dd></div>
+                            <div><dt>Distrito</dt><dd>@Model.Cliente.DireccionDistrito</dd></div>
+                            <div><dt>Otras señas</dt><dd>@Model.Cliente.DireccionOtrasSenas</dd></div>
+                        </dl>
+                    }
+                </section>
+            </div>
+
+            <section class="dashboard-panel reservations-panel">
+                <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Historial</p><h2>Pedidos del cliente</h2></div></div>
+                @if (Model.Pedidos.Count == 0)
+                {
+                    <p class="empty-state">Este cliente todavía no tiene pedidos asociados.</p>
+                }
+                else
+                {
+                    <div class="dashboard-table-wrap">
+                        <table class="dashboard-table">
+                            <thead><tr><th>Pedido</th><th>Fecha</th><th>Estado</th><th>Entrega</th><th>Total</th><th>Guía</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var pedido in Model.Pedidos)
+                                {
+                                    <tr>
+                                        <td><strong>#@pedido.PedidoId</strong></td>
+                                        <td>@pedido.CreadoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@pedido.Estado</td>
+                                        <td>@pedido.MetodoEntrega</td>
+                                        <td>₡@pedido.Total.ToString("N0")</td>
+                                        <td>@(pedido.NumeroGuia ?? "—")</td>
+                                        <td><a class="tracking-link" asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo">Ver seguimiento</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </main>
+    </div>
+</body>
+</html>

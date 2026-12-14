@@ -15,8 +15,13 @@
         <a class="@(IsCurrent("Inventario") ? "active" : null)" asp-controller="Inventario" asp-action="Index"><span>▤</span> Inventario</a>
         <a asp-controller="Inventario" asp-action="Crear"><span>＋</span> Agregar producto</a>
         <a class="@(IsCurrent("Inventario", "VentaPresencial") ? "active" : null)" asp-controller="Inventario" asp-action="VentaPresencial"><span>＄</span> Venta presencial</a>
+        <a class="@(IsCurrent("Caja") ? "active" : null)" asp-controller="Caja" asp-action="Index"><span>▣</span> Cierre de caja</a>
         <a class="@(IsCurrent("Pedidos", "Index") ? "active" : null)" asp-controller="Pedidos" asp-action="Index"><span>▣</span> Pedidos</a>
+        <a class="@(IsCurrent("Admin", "Clientes") || IsCurrent("Admin", "Cliente") ? "active" : null)" asp-controller="Admin" asp-action="Clientes"><span>◎</span> Clientes</a>
+        <a class="@(IsCurrent("Admin", "Resenas") ? "active" : null)" asp-controller="Admin" asp-action="Resenas"><span>☆</span> Reseñas</a>
+        <a class="@(IsCurrent("ContenidoAdmin") ? "active" : null)" asp-controller="ContenidoAdmin" asp-action="Index"><span>▣</span> Contenido y marcas</a>
         <a class="@(IsCurrent("Admin", "Ventas") ? "active" : null)" asp-controller="Admin" asp-action="Ventas"><span>▥</span> Reporte de ventas</a>
+        <a class="@(IsCurrent("Promociones") ? "active" : null)" asp-controller="Promociones" asp-action="Index"><span>％</span> Cupones</a>
         <a class="@(IsCurrent("Pedidos", "Comprobantes") ? "active" : null)" asp-controller="Pedidos" asp-action="Comprobantes"><span>◷</span> Pagos y reservas</a>
         <a class="@(IsCurrent("Pedidos", "Envios") ? "active" : null)" asp-controller="Pedidos" asp-action="Envios"><span>↗</span> Envíos</a>
         <a class="@(IsCurrent("Inventario", "Historial") ? "active" : null)" asp-controller="Inventario" asp-action="Historial"><span>≡</span> Historial de stock</a>

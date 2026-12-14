@@ -3,4 +3,8 @@
     <ProjectReference Include="../AccesoADatos/AccesoADatos.csproj" />
     <ProjectReference Include="../LogicaDeNegocio/LogicaDeNegocio.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+  </ItemGroup>
 </Project>

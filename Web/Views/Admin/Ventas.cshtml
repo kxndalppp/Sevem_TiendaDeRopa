@@ -24,6 +24,10 @@
                 <button type="submit">Ver reporte</button>
             </form>
             <p class="report-note">Ingresos de prendas de pedidos pagados/entregados y ventas presenciales; no incluye costo de envío. Fechas en UTC.</p>
+            <nav class="report-export-links" aria-label="Exportar reporte">
+                <a asp-action="Exportar" asp-route-tipo="ventas" asp-route-formato="xlsx" asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")" asp-route-marcaId="@Model.MarcaId">Descargar Excel</a>
+                <a asp-action="Exportar" asp-route-tipo="ventas" asp-route-formato="pdf" asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")" asp-route-marcaId="@Model.MarcaId">Descargar PDF</a>
+            </nav>
             <section class="dashboard-metrics report-metrics">
                 <article class="dashboard-metric sales-metric"><span class="metric-label">Ingresos por prendas</span><strong>₡@Model.Reporte.TotalPrendas.ToString("N0")</strong><small>En el período seleccionado</small></article>
                 <article class="dashboard-metric"><span class="metric-label">Transacciones</span><strong>@Model.Reporte.Transacciones</strong><small>Ventas web y presenciales</small></article>
@@ -56,6 +60,19 @@
                     {
                         <div class="dashboard-table-wrap"><table class="dashboard-table"><thead><tr><th>Producto</th><th>Marca</th><th>Unidades</th><th>Ingresos</th></tr></thead><tbody>
                         @foreach (var producto in Model.Reporte.ProductosMasVendidos)
+                        {
+                            <tr><td>@producto.Producto</td><td>@producto.Marca</td><td>@producto.Unidades</td><td>₡@producto.Total.ToString("N0")</td></tr>
+                        }
+                        </tbody></table></div>
+                    }
+                </article>
+                <article class="dashboard-panel inventory-alert-panel">
+                    <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Productos</p><h2>Menos vendidos</h2></div></div>
+                    @if (Model.Reporte.ProductosMenosVendidos.Count == 0) { <p class="empty-state">No hay productos activos para comparar.</p> }
+                    else
+                    {
+                        <div class="dashboard-table-wrap"><table class="dashboard-table"><thead><tr><th>Producto</th><th>Marca</th><th>Unidades</th><th>Ingresos</th></tr></thead><tbody>
+                        @foreach (var producto in Model.Reporte.ProductosMenosVendidos)
                         {
                             <tr><td>@producto.Producto</td><td>@producto.Marca</td><td>@producto.Unidades</td><td>₡@producto.Total.ToString("N0")</td></tr>
                         }

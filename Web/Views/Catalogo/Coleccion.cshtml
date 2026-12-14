@@ -1,0 +1,74 @@
+@model Web.Models.ColeccionCatalogoViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.Coleccion.Nombre | Sevem × rag3sh!t</title>
+    <meta name="description" content="Descubrí la colección @Model.Coleccion.Nombre de Sevem y rag3sh!t." />
+    <link rel="canonical" href="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
+    <link href="/css/site.css" rel="stylesheet" />
+    <script src="/js/storefront.js" defer></script>
+</head>
+<body>
+    <partial name="_StorefrontNav" />
+    <header class="store-header">
+        <p class="store-kicker">@(Model.Coleccion.EsLanzamiento ? "Próximo lanzamiento" : "Colección")</p>
+        <h1>@Model.Coleccion.Nombre</h1>
+        <p>@Model.Coleccion.Descripcion</p>
+        @if (Model.Coleccion.EsLanzamiento && Model.Coleccion.LanzamientoEnUtc is DateTime lanzamientoUtc)
+        {
+            <p class="launch-countdown" data-launch-time="@DateTime.SpecifyKind(lanzamientoUtc, DateTimeKind.Utc).ToString("O")" aria-live="polite">Cargando fecha del lanzamiento…</p>
+            @if (lanzamientoUtc > DateTime.UtcNow)
+            {
+                <form asp-action="SuscribirseLanzamiento" method="post" class="launch-subscription-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ColeccionId" value="@Model.Coleccion.ColeccionId" />
+                    <label for="correo-lanzamiento">Recibí un aviso cuando se acerque el lanzamiento</label>
+                    <input id="correo-lanzamiento" type="email" name="Correo" maxlength="254" autocomplete="email" required />
+                    <label><input type="checkbox" name="AceptaNotificacion" value="true" required /> Acepto recibir un correo sobre este lanzamiento.</label>
+                    <button type="submit">Avisarme</button>
+                </form>
+            }
+        }
+        @if (TempData["MensajeSuscripcion"] is string mensaje) { <p class="notice">@mensaje</p> }
+        @if (TempData["ErrorSuscripcion"] is string error) { <p class="error">@error</p> }
+        <a asp-action="Index">Volver a la tienda</a>
+    </header>
+    <main class="catalog-grid">
+        @if (Model.Productos.Count == 0)
+        {
+            <p class="empty-state">Esta colección todavía no tiene productos disponibles.</p>
+        }
+        @foreach (var producto in Model.Productos)
+        {
+            <article class="catalog-card">
+                <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId">
+                    @if (!string.IsNullOrWhiteSpace(producto.Imagen)) { <img src="@producto.Imagen" alt="@producto.Nombre" loading="lazy" /> }
+                    else { <span class="image-placeholder">@producto.Marca</span> }
+                </a>
+                <div class="catalog-card-details"><p class="catalog-brand">@producto.Marca</p><h2>@producto.Nombre</h2><p class="catalog-price">₡@producto.Precio.ToString("N0")</p><a asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId">Ver prenda</a></div>
+            </article>
+        }
+    </main>
+    <partial name="_StorefrontFooter" />
+    <script>
+        document.querySelectorAll('[data-launch-time]').forEach(element => {
+            const releaseAt = new Date(element.dataset.launchTime).getTime();
+            const updateCountdown = () => {
+                const remaining = releaseAt - Date.now();
+                if (remaining <= 0) {
+                    element.textContent = 'El lanzamiento ya está disponible.';
+                    return;
+                }
+                const days = Math.floor(remaining / 86400000);
+                const hours = Math.floor((remaining % 86400000) / 3600000);
+                const minutes = Math.floor((remaining % 3600000) / 60000);
+                element.textContent = `Lanzamiento en ${days} día(s), ${hours} hora(s) y ${minutes} minuto(s).`;
+            };
+            updateCountdown();
+            window.setInterval(updateCountdown, 60000);
+        });
+    </script>
+</body>
+</html>

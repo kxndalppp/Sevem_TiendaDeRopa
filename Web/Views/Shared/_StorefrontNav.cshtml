@@ -1,0 +1,46 @@
+@inject Abstracciones.IContenidoTiendaBL Contenido
+@inject Abstracciones.IInventarioBL Inventario
+@inject IConfiguration Configuration
+@{
+    var marcas = (await Contenido.ListarMarcasAsync()).ToList();
+    var categorias = (await Inventario.ListarCategoriasAsync()).ToList();
+    var whatsapp = Configuration["Contacto:WhatsApp"];
+    var whatsappDigits = string.IsNullOrWhiteSpace(whatsapp) ? "" : new string(whatsapp.Where(char.IsDigit).ToArray());
+}
+<nav class="storefront-nav" aria-label="Navegación principal">
+    <a class="storefront-brand" asp-controller="Catalogo" asp-action="Index">SEVEM <span>×</span> RAG3SH!T</a>
+    <details class="store-nav-dropdown">
+        <summary>Categorías</summary>
+        <div class="store-nav-menu">
+            @foreach (var categoria in categorias)
+            {
+                <a asp-controller="Catalogo" asp-action="Categoria" asp-route-categoria="@categoria.Nombre">@categoria.Nombre</a>
+            }
+        </div>
+    </details>
+    <details class="store-nav-dropdown">
+        <summary>Marcas</summary>
+        <div class="store-nav-menu">
+            @foreach (var marca in marcas)
+            {
+                <a asp-controller="Catalogo" asp-action="Marca" asp-route-id="@marca.Id">@marca.Nombre</a>
+            }
+        </div>
+    </details>
+    <a asp-controller="Catalogo" asp-action="Agotados">Agotados</a>
+    <a asp-controller="Catalogo" asp-action="Ayuda">Ayuda</a>
+    @if (User.IsInRole("Cliente"))
+    {
+        <a asp-controller="Cuenta" asp-action="Pedidos">Mi cuenta</a>
+    }
+    else
+    {
+        <a asp-controller="Cuenta" asp-action="Ingresar">Ingresar</a>
+    }
+    <a asp-controller="Compra" asp-action="Carrito">Carrito</a>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Cambiar tema">Modo oscuro</button>
+</nav>
+@if (whatsappDigits.Length > 0)
+{
+    <a class="floating-whatsapp" href="https://wa.me/@whatsappDigits" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp">WhatsApp</a>
+}

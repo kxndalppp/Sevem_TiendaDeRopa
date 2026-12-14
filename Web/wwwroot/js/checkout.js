@@ -14,12 +14,16 @@ const shipping = document.getElementById("checkout-shipping");
 const total = document.getElementById("checkout-total");
 const delivery = document.getElementById("MetodoEntrega");
 const addressContainer = document.getElementById("correo-address-container");
+const addressDetails = document.getElementById("correo-address-details");
+const savedAddressSelect = document.getElementById("DireccionGuardadaId");
 const uberNotice = document.getElementById("uber-flash-notice");
 const tariffUnavailable = document.getElementById("tariff-unavailable");
 const locationLoadError = document.getElementById("location-load-error");
 const provinceSelect = document.getElementById("Provincia");
 const cantonSelect = document.getElementById("Canton");
 const districtSelect = document.getElementById("Distrito");
+const otherAddressDetails = document.getElementById("OtrasSenas");
+const formError = document.getElementById("checkout-form-error");
 const form = checkoutScript.closest("body")?.querySelector("form");
 
 if (!(zoneContainer instanceof HTMLElement)
@@ -28,11 +32,15 @@ if (!(zoneContainer instanceof HTMLElement)
     || !(total instanceof HTMLElement)
     || !(delivery instanceof HTMLSelectElement)
     || !(addressContainer instanceof HTMLElement)
+    || !(addressDetails instanceof HTMLElement)
+    || (savedAddressSelect !== null && !(savedAddressSelect instanceof HTMLSelectElement))
     || !(uberNotice instanceof HTMLElement)
     || !(locationLoadError instanceof HTMLElement)
     || !(provinceSelect instanceof HTMLSelectElement)
     || !(cantonSelect instanceof HTMLSelectElement)
     || !(districtSelect instanceof HTMLSelectElement)
+    || !(otherAddressDetails instanceof HTMLTextAreaElement)
+    || !(formError instanceof HTMLElement)
     || !(form instanceof HTMLFormElement)) {
     throw new Error("Faltan controles requeridos del checkout.");
 }
@@ -143,10 +151,34 @@ async function loadDistricts(selectedDistrict = "") {
     }
 }
 
+function updateAddressDetails() {
+    const selected = savedAddressSelect instanceof HTMLSelectElement
+        ? savedAddressSelect.selectedOptions[0]
+        : null;
+    const useSavedAddress = Boolean(savedAddressSelect instanceof HTMLSelectElement && savedAddressSelect.value);
+    addressDetails.hidden = useSavedAddress;
+    if (!useSavedAddress) {
+        provinceSelect.dataset.selected = "";
+        cantonSelect.dataset.selected = "";
+        districtSelect.dataset.selected = "";
+        otherAddressDetails.value = "";
+        loadProvinces();
+        return;
+    }
+
+    provinceSelect.dataset.selected = selected?.dataset.provincia ?? "";
+    cantonSelect.dataset.selected = selected?.dataset.canton ?? "";
+    districtSelect.dataset.selected = selected?.dataset.distrito ?? "";
+    otherAddressDetails.value = selected?.dataset.otrasSenas ?? "";
+    zoneSelect.value = selected?.dataset.zonaId ?? "0";
+    loadProvinces();
+}
+
 function updateCheckout() {
     const esUber = delivery.value === "UberFlash";
     zoneContainer.hidden = esUber;
     addressContainer.hidden = esUber;
+    addressDetails.hidden = esUber || (savedAddressSelect instanceof HTMLSelectElement && Boolean(savedAddressSelect.value));
     uberNotice.hidden = !esUber;
     if (tariffUnavailable instanceof HTMLElement) {
         tariffUnavailable.hidden = esUber;
@@ -193,15 +225,32 @@ cantonSelect.addEventListener("change", () => {
 });
 zoneSelect.addEventListener("change", updateCheckout);
 delivery.addEventListener("change", updateCheckout);
+savedAddressSelect?.addEventListener("change", () => {
+    updateAddressDetails();
+    updateCheckout();
+});
 form.addEventListener("submit", event => {
-    if (delivery.value === "Correos"
+    formError.hidden = true;
+    const useSavedAddress = savedAddressSelect instanceof HTMLSelectElement && Boolean(savedAddressSelect.value);
+    if (delivery.value === "Correos" && !useSavedAddress
         && (!provinceSelect.value || !cantonSelect.value || !districtSelect.value)) {
         event.preventDefault();
+        formError.textContent = "Completá provincia, cantón y distrito antes de confirmar. Si las ubicaciones no cargaron, recargá la página e intentá de nuevo.";
+        formError.hidden = false;
         if (!provinceSelect.value) provinceSelect.focus();
         else if (!cantonSelect.value) cantonSelect.focus();
         else districtSelect.focus();
+        formError.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 });
 
 updateCheckout();
+if (savedAddressSelect instanceof HTMLSelectElement && savedAddressSelect.value) {
+    const selected = savedAddressSelect.selectedOptions[0];
+    provinceSelect.dataset.selected = selected?.dataset.provincia ?? "";
+    cantonSelect.dataset.selected = selected?.dataset.canton ?? "";
+    districtSelect.dataset.selected = selected?.dataset.distrito ?? "";
+    otherAddressDetails.value = selected?.dataset.otrasSenas ?? "";
+    zoneSelect.value = selected?.dataset.zonaId ?? zoneSelect.value;
+}
 loadProvinces();

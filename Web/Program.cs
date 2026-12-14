@@ -27,8 +27,15 @@ builder.Services.AddScoped<ICompraBL, CompraBL>();
 builder.Services.AddScoped<IAdministracionDA>(_ => new AdministracionDA(conexion));
 builder.Services.AddScoped<IAutenticacionAdminBL, AutenticacionAdminBL>();
 builder.Services.AddScoped<IPasswordHasher<CuentaAdministrador>, PasswordHasher<CuentaAdministrador>>();
+builder.Services.AddScoped<ICuentaClienteDA>(_ => new CuentaClienteDA(conexion));
+builder.Services.AddScoped<ICuentaClienteBL, CuentaClienteBL>();
+builder.Services.AddScoped<IPasswordHasher<CuentaCliente>, PasswordHasher<CuentaCliente>>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<IReviewImageStorage, AzureReviewImageStorage>();
 builder.Services.AddScoped<IInventarioDA>(_ => new InventarioDA(conexion));
 builder.Services.AddScoped<IInventarioBL, InventarioBL>();
+builder.Services.AddScoped<IContenidoTiendaDA>(_ => new ContenidoTiendaDA(conexion));
+builder.Services.AddScoped<IContenidoTiendaBL, ContenidoTiendaBL>();
 builder.Services.AddSingleton<ActiveStorefrontTracker>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -39,6 +46,19 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.LoginPath = "/Admin/Login";
         options.AccessDeniedPath = "/Admin/Login";
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/Cuenta"))
+            {
+                var returnUrl = Uri.EscapeDataString(context.Request.Path + context.Request.QueryString);
+                context.Response.Redirect($"/Cuenta/Ingresar?returnUrl={returnUrl}");
+            }
+            else
+            {
+                context.Response.Redirect(options.LoginPath + context.Request.QueryString);
+            }
+            return Task.CompletedTask;
+        };
         options.ExpireTimeSpan = TimeSpan.FromHours(2);
         options.SlidingExpiration = false;
     });
@@ -46,6 +66,15 @@ builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("admin-login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.AddPolicy("cliente-auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
         {
@@ -123,5 +152,8 @@ app.Use(async (context, next) =>
 
     await next();
 });
+app.MapGet("/robots.txt", (HttpContext context) => Results.Text(
+    $"User-agent: *{Environment.NewLine}Allow: /{Environment.NewLine}Sitemap: {context.Request.Scheme}://{context.Request.Host}/sitemap.xml{Environment.NewLine}",
+    "text/plain"));
 app.MapControllerRoute("default", "{controller=Catalogo}/{action=Index}/{id?}");
 app.Run();

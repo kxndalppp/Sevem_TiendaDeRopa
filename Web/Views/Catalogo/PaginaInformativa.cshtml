@@ -1,0 +1,29 @@
+@model Web.Models.PaginaInformativaPublicaViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.Pagina.Titulo | SEVEM × RAG3SH!T</title>
+    <meta name="description" content="@Model.Descripcion" />
+    <link rel="canonical" href="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
+    <link href="/css/site.css" rel="stylesheet" />
+    <script src="/js/storefront.js" defer></script>
+</head>
+<body>
+    <partial name="_StorefrontNav" />
+    <main class="policy-content">
+        <p class="store-kicker">Información para clientes</p>
+        <h1>@Model.Pagina.Titulo</h1>
+        @if (Model.Pagina.Activa && !string.IsNullOrWhiteSpace(Model.Pagina.Contenido))
+        {
+            <div class="informative-copy">@Model.Pagina.Contenido</div>
+        }
+        else
+        {
+            <p>Estamos preparando esta información. Contactá a la tienda desde <a asp-action="Ayuda">Ayuda y contacto</a> si necesitás asistencia.</p>
+        }
+    </main>
+    <partial name="_StorefrontFooter" />
+</body>
+</html>

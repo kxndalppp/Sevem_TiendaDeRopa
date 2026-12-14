@@ -1,0 +1,201 @@
+@model Web.Models.ContenidoAdminViewModel
+@{
+    var productSelections = Model.Selecciones.Where(item => item.Tipo == "Producto").Select(item => item.ReferenciaId).ToHashSet();
+    var categorySelections = Model.Selecciones.Where(item => item.Tipo == "Categoria").Select(item => item.ReferenciaId).ToHashSet();
+    var collectionSelections = Model.Selecciones.Where(item => item.Tipo == "Coleccion").Select(item => item.ReferenciaId).ToHashSet();
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contenido de la tienda | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
+        <header class="admin-header"><p>Administración</p><h1>Contenido de la tienda</h1></header>
+        <main class="dashboard-content">
+            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+
+            <section class="dashboard-panel">
+                <h2>Preguntas frecuentes</h2>
+                <p>Las preguntas activas aparecen en Ayuda y contacto. Usá texto plano; los saltos de línea se conservan.</p>
+                @foreach (var pregunta in Model.PreguntasFrecuentes)
+                {
+                    <article class="dashboard-panel">
+                        <form asp-action="GuardarPreguntaFrecuente" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="PreguntaId" value="@pregunta.PreguntaId" />
+                            <label for="pregunta-@pregunta.PreguntaId">Pregunta</label>
+                            <input id="pregunta-@pregunta.PreguntaId" name="Pregunta" value="@pregunta.Pregunta" maxlength="200" required />
+                            <label for="respuesta-@pregunta.PreguntaId">Respuesta</label>
+                            <textarea id="respuesta-@pregunta.PreguntaId" name="Respuesta" rows="4" maxlength="4000" required>@pregunta.Respuesta</textarea>
+                            <label for="orden-pregunta-@pregunta.PreguntaId">Orden</label>
+                            <input id="orden-pregunta-@pregunta.PreguntaId" name="Orden" type="number" min="0" value="@pregunta.Orden" />
+                            <label><input type="checkbox" name="Activa" value="true" checked="@pregunta.Activa" /> Publicada</label>
+                            <input type="hidden" name="Activa" value="false" />
+                            <button type="submit">Guardar pregunta</button>
+                        </form>
+                        <form asp-action="EliminarPreguntaFrecuente" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="preguntaId" value="@pregunta.PreguntaId" />
+                            <button class="danger-button" type="submit">Eliminar</button>
+                        </form>
+                    </article>
+                }
+                <h3>Nueva pregunta</h3>
+                <form asp-action="GuardarPreguntaFrecuente" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PreguntaId" value="0" />
+                    <label for="nueva-pregunta">Pregunta</label><input id="nueva-pregunta" name="Pregunta" maxlength="200" required />
+                    <label for="nueva-respuesta">Respuesta</label><textarea id="nueva-respuesta" name="Respuesta" rows="4" maxlength="4000" required></textarea>
+                    <label for="nuevo-orden-pregunta">Orden</label><input id="nuevo-orden-pregunta" name="Orden" type="number" min="0" value="0" />
+                    <label><input type="checkbox" name="Activa" value="true" checked /> Publicada</label>
+                    <input type="hidden" name="Activa" value="false" />
+                    <button type="submit">Crear pregunta</button>
+                </form>
+            </section>
+
+            <section class="dashboard-panel">
+                <h2>Políticas y guía de tallas</h2>
+                <p>Escribí contenido en texto plano y separá los párrafos con una línea vacía. Las páginas de términos, privacidad y cambios empiezan como borradores sin publicar; completalas y revisalas antes de activarlas. Esta herramienta no sustituye una revisión legal.</p>
+                @foreach (var pagina in Model.PaginasInformativas)
+                {
+                    <form asp-action="GuardarPaginaInformativa" method="post" class="coupon-edit-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Clave" value="@pagina.Clave" />
+                        <h3>@pagina.Titulo</h3>
+                        @if (pagina.Clave is "cambios" or "terminos" or "privacidad")
+                        {
+                            <p class="admin-help">@(pagina.Activa ? "Publicada" : "Borrador no visible públicamente") · Última edición @pagina.ActualizadaEnUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+                        }
+                        <label for="titulo-pagina-@pagina.Clave">Título público</label>
+                        <input id="titulo-pagina-@pagina.Clave" name="Titulo" value="@pagina.Titulo" maxlength="120" required />
+                        <label for="contenido-pagina-@pagina.Clave">Contenido</label>
+                        <textarea id="contenido-pagina-@pagina.Clave" name="Contenido" rows="10" maxlength="12000" required>@pagina.Contenido</textarea>
+                        <label><input type="checkbox" name="Activa" value="true" checked="@pagina.Activa" /> @(pagina.Clave == "guia-tallas" ? "Mostrar guía en fichas de producto" : "Publicar esta página")</label>
+                        <input type="hidden" name="Activa" value="false" />
+                        <button type="submit">Guardar @pagina.Titulo</button>
+                    </form>
+                }
+            </section>
+
+            <section class="dashboard-panel">
+                <h2>Banners de portada</h2>
+                <p>Las imágenes se guardan en Azure Blob Storage. Formatos JPG, PNG y WebP; máximo 5 MB.</p>
+                <form asp-action="GuardarBanner" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="BannerId" value="0" />
+                    <label for="titulo-banner">Título</label><input id="titulo-banner" name="Titulo" maxlength="120" required />
+                    <label for="enlace-banner">Enlace opcional</label><input id="enlace-banner" name="Enlace" maxlength="400" />
+                    <label for="imagen-banner">Imagen</label><input id="imagen-banner" name="Imagen" type="file" accept="image/jpeg,image/png,image/webp" required />
+                    <label for="orden-banner">Orden</label><input id="orden-banner" name="Orden" type="number" min="0" value="0" />
+                    <button type="submit">Crear banner</button>
+                </form>
+                @foreach (var banner in Model.Banners)
+                {
+                    <article class="dashboard-panel">
+                        <img src="@Url.Action("FotoResena", "Cuenta", new { blobName = banner.ImagenBlobName })" alt="@banner.Titulo" loading="lazy" style="max-width:220px" />
+                        <form asp-action="GuardarBanner" method="post" enctype="multipart/form-data">
+                            @Html.AntiForgeryToken()<input type="hidden" name="BannerId" value="@banner.BannerId" />
+                            <label for="titulo-@banner.BannerId">Título</label><input id="titulo-@banner.BannerId" name="Titulo" value="@banner.Titulo" maxlength="120" required />
+                            <label for="enlace-@banner.BannerId">Enlace</label><input id="enlace-@banner.BannerId" name="Enlace" value="@banner.Enlace" maxlength="400" />
+                            <label for="imagen-@banner.BannerId">Reemplazar imagen (opcional)</label><input id="imagen-@banner.BannerId" name="Imagen" type="file" accept="image/jpeg,image/png,image/webp" />
+                            <label for="orden-@banner.BannerId">Orden</label><input id="orden-@banner.BannerId" name="Orden" type="number" min="0" value="@banner.Orden" />
+                            <button type="submit">Guardar cambios</button>
+                        </form>
+                        <form asp-action="CambiarBanner" method="post">
+                            @Html.AntiForgeryToken()<input type="hidden" name="bannerId" value="@banner.BannerId" /><input type="hidden" name="activo" value="@(!banner.Activo)" />
+                            <button type="submit">@(banner.Activo ? "Desactivar" : "Activar")</button>
+                        </form>
+                    </article>
+                }
+            </section>
+
+            <section class="dashboard-panel">
+                <h2>Colecciones</h2>
+                @foreach (var coleccion in Model.Colecciones)
+                {
+                    <form asp-action="GuardarColeccion" method="post" class="coupon-edit-form">
+                        @Html.AntiForgeryToken()<input type="hidden" name="ColeccionId" value="@coleccion.ColeccionId" />
+                        <label for="nombre-coleccion-@coleccion.ColeccionId">Nombre</label><input id="nombre-coleccion-@coleccion.ColeccionId" name="Nombre" value="@coleccion.Nombre" maxlength="100" required />
+                        <label for="descripcion-coleccion-@coleccion.ColeccionId">Descripción</label><input id="descripcion-coleccion-@coleccion.ColeccionId" name="Descripcion" value="@coleccion.Descripcion" maxlength="500" />
+                        <label for="productos-coleccion-@coleccion.ColeccionId">Productos de la colección</label>
+                        <select id="productos-coleccion-@coleccion.ColeccionId" name="Productos" multiple size="6">
+                            @{ var asignados = coleccion.ProductosIds.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal); }
+                            @foreach (var producto in Model.Productos) { <option value="@producto.ProductoId" selected="@asignados.Contains(producto.ProductoId.ToString())">@producto.Nombre</option> }
+                        </select>
+                        <label><input type="checkbox" name="Activa" value="true" checked="@coleccion.Activa" /> Activa</label><input type="hidden" name="Activa" value="false" />
+                        <label><input type="checkbox" name="Destacada" value="true" checked="@coleccion.Destacada" /> Destacada</label><input type="hidden" name="Destacada" value="false" />
+                        <label for="orden-coleccion-@coleccion.ColeccionId">Orden</label><input id="orden-coleccion-@coleccion.ColeccionId" name="Orden" type="number" min="0" value="@coleccion.Orden" />
+                        <label><input type="checkbox" name="EsLanzamiento" value="true" checked="@coleccion.EsLanzamiento" /> Es un lanzamiento</label><input type="hidden" name="EsLanzamiento" value="false" />
+                        <label for="fecha-lanzamiento-@coleccion.ColeccionId">Fecha y hora de lanzamiento (Costa Rica)</label><input id="fecha-lanzamiento-@coleccion.ColeccionId" name="LanzamientoLocal" type="datetime-local" value="@(coleccion.LanzamientoEnUtc?.AddHours(-6).ToString("yyyy-MM-ddTHH:mm"))" />
+                        <button type="submit">Guardar colección</button>
+                    </form>
+                    @if (coleccion.EsLanzamiento)
+                    {
+                        <form asp-action="EnviarAvisosLanzamiento" method="post">
+                            @Html.AntiForgeryToken()<input type="hidden" name="coleccionId" value="@coleccion.ColeccionId" />
+                            <p>@coleccion.SuscriptoresPendientes suscriptor(es) pendientes de aviso.</p>
+                            <button type="submit" disabled="@(coleccion.SuscriptoresPendientes == 0)">Enviar avisos de lanzamiento</button>
+                        </form>
+                    }
+                }
+                <h3>Nueva colección</h3>
+                <form asp-action="GuardarColeccion" method="post">
+                    @Html.AntiForgeryToken()<input type="hidden" name="ColeccionId" value="0" />
+                    <label for="nueva-coleccion">Nombre</label><input id="nueva-coleccion" name="Nombre" maxlength="100" required />
+                    <label for="nueva-descripcion">Descripción</label><input id="nueva-descripcion" name="Descripcion" maxlength="500" />
+                    <label for="nueva-productos">Productos de la colección</label>
+                    <select id="nueva-productos" name="Productos" multiple size="6">@foreach (var producto in Model.Productos) { <option value="@producto.ProductoId">@producto.Nombre</option> }</select>
+                    <label><input type="checkbox" name="Activa" value="true" checked /> Activa</label>
+                    <label><input type="checkbox" name="Destacada" value="true" /> Destacada</label>
+                    <label for="nueva-orden">Orden</label><input id="nueva-orden" name="Orden" type="number" min="0" value="0" />
+                    <label><input type="checkbox" name="EsLanzamiento" value="true" /> Es un lanzamiento</label>
+                    <label for="nuevo-lanzamiento">Fecha y hora de lanzamiento (Costa Rica)</label><input id="nuevo-lanzamiento" name="LanzamientoLocal" type="datetime-local" />
+                    <button type="submit">Crear colección</button>
+                </form>
+            </section>
+
+            <section class="dashboard-panel">
+                <h2>Selección de portada</h2>
+                <p>Elegí hasta 24 productos publicados, categorías o colecciones activas.</p>
+                <form asp-action="GuardarSelecciones" method="post">
+                    @Html.AntiForgeryToken()
+                    <fieldset><legend>Productos</legend>@foreach (var producto in Model.Productos) { <label><input type="checkbox" name="productos" value="@producto.ProductoId" checked="@productSelections.Contains(producto.ProductoId)" /> @producto.Nombre</label> }</fieldset>
+                    <fieldset><legend>Categorías</legend>@foreach (var categoria in Model.Categorias) { <label><input type="checkbox" name="categorias" value="@categoria.Id" checked="@categorySelections.Contains(categoria.Id)" /> @categoria.Nombre</label> }</fieldset>
+                    <fieldset><legend>Colecciones</legend>@foreach (var coleccion in Model.Colecciones.Where(item => item.Activa)) { <label><input type="checkbox" name="colecciones" value="@coleccion.ColeccionId" checked="@collectionSelections.Contains(coleccion.ColeccionId)" /> @coleccion.Nombre</label> }</fieldset>
+                    <button type="submit">Guardar portada</button>
+                </form>
+            </section>
+
+            <section class="dashboard-panel">
+                <h2>Marcas</h2>
+                @foreach (var marca in Model.Marcas)
+                {
+                    <form asp-action="GuardarMarca" method="post" class="coupon-edit-form">
+                        @Html.AntiForgeryToken()<input type="hidden" name="MarcaId" value="@marca.Id" />
+                        <label for="marca-@marca.Id">Nombre</label><input id="marca-@marca.Id" name="Nombre" value="@marca.Nombre" maxlength="50" required />
+                        @{ var contenidoMarca = Model.ContenidosMarcas.SingleOrDefault(perfil => perfil.MarcaId == marca.Id); }
+                        <label for="eslogan-marca-@marca.Id">Eslogan</label><input id="eslogan-marca-@marca.Id" name="Eslogan" value="@contenidoMarca?.Eslogan" maxlength="150" />
+                        <label for="historia-marca-@marca.Id">Historia</label><textarea id="historia-marca-@marca.Id" name="Historia" rows="5" maxlength="3000">@contenidoMarca?.Historia</textarea>
+                        <label for="imagen-marca-@marca.Id">URL de imagen de portada (HTTP/HTTPS)</label><input id="imagen-marca-@marca.Id" name="ImagenPortadaUrl" value="@contenidoMarca?.ImagenPortadaUrl" maxlength="400" />
+                        <button type="submit">Guardar marca y página pública</button>
+                    </form>
+                }
+                <form asp-action="GuardarMarca" method="post">
+                    @Html.AntiForgeryToken()<input type="hidden" name="MarcaId" value="0" />
+                    <label for="nueva-marca">Nueva marca</label><input id="nueva-marca" name="Nombre" maxlength="50" required />
+                    <label for="eslogan-nueva-marca">Eslogan</label><input id="eslogan-nueva-marca" name="Eslogan" maxlength="150" />
+                    <label for="historia-nueva-marca">Historia</label><textarea id="historia-nueva-marca" name="Historia" rows="5" maxlength="3000"></textarea>
+                    <label for="imagen-nueva-marca">URL de imagen de portada (HTTP/HTTPS)</label><input id="imagen-nueva-marca" name="ImagenPortadaUrl" maxlength="400" />
+                    <button type="submit">Agregar marca y página pública</button>
+                </form>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

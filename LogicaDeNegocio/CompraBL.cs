@@ -10,7 +10,11 @@ public sealed class CompraBL(ICompraDA datos) : ICompraBL
     public Task<IEnumerable<ZonaEnvio>> ListarZonasEnvioAsync() => datos.ListarZonasEnvioAsync();
     public Task<IEnumerable<ZonaEnvio>> ListarTodasLasZonasEnvioAsync() => datos.ListarTodasLasZonasEnvioAsync();
     public Task<bool> GuardarTarifaEnvioAsync(int zonaId, decimal tarifa) => datos.GuardarTarifaEnvioAsync(zonaId, tarifa);
-    public Task<PedidoCreado> CrearPedidoAsync(string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, IEnumerable<(int VarianteId, int Cantidad)> items) => datos.CrearPedidoAsync(nombre, telefono, correo, metodoEntrega, direccion, zonaId, items);
+    public Task<IEnumerable<CuponDescuento>> ListarCuponesAsync() => datos.ListarCuponesAsync();
+    public Task<bool> CrearCuponAsync(CuponDescuento cupon) => datos.CrearCuponAsync(cupon);
+    public Task<bool> ActualizarCuponAsync(CuponDescuento cupon) => datos.ActualizarCuponAsync(cupon);
+    public Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo) => datos.CambiarEstadoCuponAsync(cuponId, activo);
+    public Task<PedidoCreado> CrearPedidoAsync(int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items) => datos.CrearPedidoAsync(usuarioId, nombre, telefono, correo, metodoEntrega, direccion, zonaId, codigoCupon, items);
     public Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo) => datos.ObtenerPedidoPublicoAsync(codigo);
     public Task<IEnumerable<ItemPedidoPublico>> ListarDetallePedidoPublicoAsync(int pedidoId) => datos.ListarDetallePedidoPublicoAsync(pedidoId);
     public Task<IEnumerable<PedidoPagoPendiente>> ListarPagosPendientesAsync() => datos.ListarPagosPendientesAsync();

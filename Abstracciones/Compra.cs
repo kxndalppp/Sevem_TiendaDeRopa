@@ -11,6 +11,17 @@ public sealed class VarianteCompra
     public string Color { get; set; } = "";
     public int Stock { get; set; }
     public decimal Precio { get; set; }
+    public decimal? PrecioAnterior { get; set; }
+    public string? Categoria { get; set; }
+    public bool Exclusivo { get; set; }
+    public string TipoProducto { get; set; } = "SegundaMano";
+    public string EstadoPrenda { get; set; } = "Sin especificar";
+    public string? MarcaOriginal { get; set; }
+    public string? EpocaEstilo { get; set; }
+    public string? MedidasReales { get; set; }
+    public string? DetallesEstado { get; set; }
+    public string? ReferenciaCalce { get; set; }
+    public bool EsPiezaUnica { get; set; }
     public string? Imagen { get; set; }
 }
 
@@ -26,6 +37,7 @@ public sealed class PedidoCreado
     public int PedidoId { get; set; }
     public Guid Codigo { get; set; }
     public DateTime VenceEn { get; set; }
+    public decimal Descuento { get; set; }
 }
 
 public sealed class PedidoPublico
@@ -37,6 +49,7 @@ public sealed class PedidoPublico
     public string Zona { get; set; } = "";
     public string Direccion { get; set; } = "";
     public decimal CostoEnvio { get; set; }
+    public decimal Descuento { get; set; }
     public string Estado { get; set; } = "";
     public DateTime CreadoEn { get; set; }
     public DateTime VenceEn { get; set; }
@@ -71,6 +84,7 @@ public sealed class VarianteStockBajo
     public string Talla { get; set; } = "";
     public string Color { get; set; } = "";
     public int Stock { get; set; }
+    public int StockMinimo { get; set; }
 }
 
 public sealed class PedidoEnvio
@@ -153,6 +167,17 @@ public sealed class ReporteVentasResultado
     public int UnidadesVendidas { get; set; }
     public IReadOnlyList<VentaDiaria> VentasDiarias { get; set; } = [];
     public IReadOnlyList<ProductoMasVendido> ProductosMasVendidos { get; set; } = [];
+    public IReadOnlyList<ProductoMasVendido> ProductosMenosVendidos { get; set; } = [];
+}
+
+public sealed class CuponDescuento
+{
+    public int CuponId { get; set; }
+    public string Codigo { get; set; } = "";
+    public string Tipo { get; set; } = "";
+    public decimal Valor { get; set; }
+    public bool Activo { get; set; }
+    public DateTime CreadoEnUtc { get; set; }
 }
 
 public interface ICompraDA
@@ -163,7 +188,11 @@ public interface ICompraDA
     Task<IEnumerable<ZonaEnvio>> ListarZonasEnvioAsync();
     Task<IEnumerable<ZonaEnvio>> ListarTodasLasZonasEnvioAsync();
     Task<bool> GuardarTarifaEnvioAsync(int zonaId, decimal tarifa);
-    Task<PedidoCreado> CrearPedidoAsync(string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, IEnumerable<(int VarianteId, int Cantidad)> items);
+    Task<IEnumerable<CuponDescuento>> ListarCuponesAsync();
+    Task<bool> CrearCuponAsync(CuponDescuento cupon);
+    Task<bool> ActualizarCuponAsync(CuponDescuento cupon);
+    Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo);
+    Task<PedidoCreado> CrearPedidoAsync(int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items);
     Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo);
     Task<IEnumerable<ItemPedidoPublico>> ListarDetallePedidoPublicoAsync(int pedidoId);
     Task<IEnumerable<PedidoPagoPendiente>> ListarPagosPendientesAsync();
@@ -188,7 +217,11 @@ public interface ICompraBL
     Task<IEnumerable<ZonaEnvio>> ListarZonasEnvioAsync();
     Task<IEnumerable<ZonaEnvio>> ListarTodasLasZonasEnvioAsync();
     Task<bool> GuardarTarifaEnvioAsync(int zonaId, decimal tarifa);
-    Task<PedidoCreado> CrearPedidoAsync(string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, IEnumerable<(int VarianteId, int Cantidad)> items);
+    Task<IEnumerable<CuponDescuento>> ListarCuponesAsync();
+    Task<bool> CrearCuponAsync(CuponDescuento cupon);
+    Task<bool> ActualizarCuponAsync(CuponDescuento cupon);
+    Task<bool> CambiarEstadoCuponAsync(int cuponId, bool activo);
+    Task<PedidoCreado> CrearPedidoAsync(int? usuarioId, string nombre, string telefono, string? correo, string metodoEntrega, string direccion, int zonaId, string? codigoCupon, IEnumerable<(int VarianteId, int Cantidad)> items);
     Task<PedidoPublico?> ObtenerPedidoPublicoAsync(Guid codigo);
     Task<IEnumerable<ItemPedidoPublico>> ListarDetallePedidoPublicoAsync(int pedidoId);
     Task<IEnumerable<PedidoPagoPendiente>> ListarPagosPendientesAsync();

@@ -11,7 +11,9 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
     {
         const string sql = """
             SELECT p.ProductoId, p.MarcaId, m.Nombre AS Marca, p.CategoriaId, c.Nombre AS Categoria,
-                   p.Nombre, p.Descripcion, p.Precio, p.Activo, p.Publicado, p.Destacado,
+                   p.Nombre, p.Descripcion, p.Precio, p.PrecioAnterior, p.Exclusivo, p.TipoProducto, p.EstadoPrenda,
+                   p.MarcaOriginal, p.EpocaEstilo, p.MedidasReales, p.DetallesEstado, p.ReferenciaCalce, p.EsPiezaUnica,
+                   p.Activo, p.Publicado, p.Destacado,
                    (SELECT TOP 1 Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
                    (SELECT COUNT(*) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId) AS CantidadVariantes
@@ -34,7 +36,9 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
     {
         const string sql = """
             SELECT p.ProductoId, p.MarcaId, m.Nombre AS Marca, p.CategoriaId, c.Nombre AS Categoria,
-                   p.Nombre, p.Descripcion, p.Precio, p.Activo, p.Publicado, p.Destacado,
+                   p.Nombre, p.Descripcion, p.Precio, p.PrecioAnterior, p.Exclusivo, p.TipoProducto, p.EstadoPrenda,
+                   p.MarcaOriginal, p.EpocaEstilo, p.MedidasReales, p.DetallesEstado, p.ReferenciaCalce, p.EsPiezaUnica,
+                   p.Activo, p.Publicado, p.Destacado,
                    (SELECT TOP 1 Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
                    (SELECT COUNT(*) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId) AS CantidadVariantes
@@ -73,7 +77,7 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
     public async Task<IEnumerable<VarianteInventario>> ListarVariantesAsync(int productoId)
     {
         const string sql = """
-            SELECT VarianteId, ProductoId, Talla, Color, Stock
+            SELECT VarianteId, ProductoId, Talla, Color, Stock, StockMinimo
             FROM dbo.Variantes
             WHERE ProductoId = @productoId
             ORDER BY Talla, Color;
@@ -111,6 +115,72 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
 
         using var db = new SqlConnection(conexion);
         await db.ExecuteAsync("dbo.sp_VentaPersona", parametros, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<CierreCaja?> ObtenerCierreCajaAsync(DateTime fechaCaja)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleOrDefaultAsync<CierreCaja>("""
+            SELECT FechaCaja, FondoInicial, IngresosExtra, Egresos, VentasEfectivo, VentasSinpe, EfectivoEsperado, SinpeEsperado,
+                   EfectivoContado, SinpeContado, CerradoEnUtc
+            FROM dbo.CierresCaja
+            WHERE FechaCaja = @FechaCaja;
+            """, new { FechaCaja = fechaCaja.Date });
+    }
+
+    public async Task<TotalesCaja> ObtenerTotalesCajaAsync(DateTime desdeUtc, DateTime hastaUtc)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleAsync<TotalesCaja>("""
+            SELECT COALESCE(SUM(CASE WHEN vp.MetodoPago = 'Efectivo' THEN 1 ELSE 0 END), 0) AS VentasEfectivo,
+                   COALESCE(SUM(CASE WHEN vp.MetodoPago = 'SINPE' THEN 1 ELSE 0 END), 0) AS VentasSinpe,
+                   COALESCE(SUM(CASE WHEN vp.MetodoPago = 'Efectivo' THEN detalle.Total ELSE 0 END), 0) AS EfectivoEsperado,
+                   COALESCE(SUM(CASE WHEN vp.MetodoPago = 'SINPE' THEN detalle.Total ELSE 0 END), 0) AS SinpeEsperado
+            FROM dbo.VentasPersona vp
+            CROSS APPLY (
+                SELECT COALESCE(SUM(Cantidad * PrecioUnitario), 0) AS Total
+                FROM dbo.VentaPersonaDetalle WHERE VentaId = vp.VentaId
+            ) detalle
+            WHERE vp.Fecha >= @desdeUtc AND vp.Fecha < @hastaUtc;
+            """, new { desdeUtc, hastaUtc });
+    }
+
+    public async Task<CierreCaja> CerrarCajaAsync(DateTime fechaCaja, DateTime desdeUtc, DateTime hastaUtc, decimal fondoInicial, decimal efectivoContado, decimal sinpeContado)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QuerySingleAsync<CierreCaja>("dbo.sp_CerrarCajaDia", new
+        {
+            fechaCaja = fechaCaja.Date,
+            desdeUtc,
+            hastaUtc,
+            fondoInicial,
+            efectivoContado,
+            sinpeContado
+        }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<bool> RegistrarMovimientoCajaAsync(DateTime fechaCaja, string tipo, string descripcion, decimal monto)
+    {
+        using var db = new SqlConnection(conexion);
+        await db.ExecuteAsync("dbo.sp_RegistrarMovimientoCaja", new
+        {
+            FechaCaja = fechaCaja.Date,
+            Tipo = tipo,
+            Descripcion = descripcion,
+            Monto = monto
+        }, commandType: CommandType.StoredProcedure);
+        return true;
+    }
+
+    public async Task<IEnumerable<MovimientoCaja>> ListarMovimientosCajaAsync(DateTime fechaCaja)
+    {
+        using var db = new SqlConnection(conexion);
+        return await db.QueryAsync<MovimientoCaja>("""
+            SELECT MovimientoCajaId, FechaCaja, Tipo, Descripcion, Monto, CreadoEnUtc
+            FROM dbo.MovimientosCaja
+            WHERE FechaCaja = @FechaCaja
+            ORDER BY CreadoEnUtc, MovimientoCajaId;
+            """, new { FechaCaja = fechaCaja.Date });
     }
 
     public async Task<int> ContarMovimientosAsync()
@@ -161,9 +231,10 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
         if (producto.ProductoId == 0)
         {
             productoId = await db.ExecuteScalarAsync<int>("""
-                INSERT INTO dbo.Productos (MarcaId, CategoriaId, Nombre, Descripcion, Precio, Publicado, Destacado)
+                INSERT INTO dbo.Productos (MarcaId, CategoriaId, Nombre, Descripcion, Precio, PrecioAnterior, Exclusivo, TipoProducto, EstadoPrenda, MarcaOriginal, EpocaEstilo, MedidasReales, DetallesEstado, ReferenciaCalce, EsPiezaUnica, Publicado, Destacado, PublicadoEnUtc)
                 OUTPUT INSERTED.ProductoId
-                VALUES (@MarcaId, @CategoriaId, @Nombre, @Descripcion, @Precio, @Publicado, @Destacado);
+                VALUES (@MarcaId, @CategoriaId, @Nombre, @Descripcion, @Precio, @PrecioAnterior, @Exclusivo, @TipoProducto, @EstadoPrenda, @MarcaOriginal, @EpocaEstilo, @MedidasReales, @DetallesEstado, @ReferenciaCalce, @EsPiezaUnica, @Publicado, @Destacado,
+                        CASE WHEN @Publicado = 1 THEN SYSUTCDATETIME() ELSE NULL END);
                 """, producto, transaction);
         }
         else
@@ -171,7 +242,13 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
             var actualizados = await db.ExecuteAsync("""
                 UPDATE dbo.Productos
                 SET MarcaId = @MarcaId, CategoriaId = @CategoriaId, Nombre = @Nombre,
-                    Descripcion = @Descripcion, Precio = @Precio, Publicado = @Publicado, Destacado = @Destacado
+                    Descripcion = @Descripcion, Precio = @Precio, PrecioAnterior = @PrecioAnterior,
+                    Exclusivo = @Exclusivo, TipoProducto = @TipoProducto, EstadoPrenda = @EstadoPrenda,
+                    MarcaOriginal = @MarcaOriginal, EpocaEstilo = @EpocaEstilo, MedidasReales = @MedidasReales,
+                    DetallesEstado = @DetallesEstado, ReferenciaCalce = @ReferenciaCalce, EsPiezaUnica = @EsPiezaUnica,
+                    Publicado = @Publicado, Destacado = @Destacado,
+                    PublicadoEnUtc = CASE WHEN @Publicado = 1 AND (Publicado = 0 OR PublicadoEnUtc IS NULL)
+                                          THEN SYSUTCDATETIME() ELSE PublicadoEnUtc END
                 WHERE ProductoId = @ProductoId;
                 """, producto, transaction);
             if (actualizados == 0)
@@ -223,7 +300,7 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
         return agregadas > 0;
     }
 
-    public async Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock)
+    public async Task<bool> AjustarStockAsync(int productoId, int varianteId, int stock, int stockMinimo)
     {
         using var db = new SqlConnection(conexion);
         await db.OpenAsync();
@@ -234,9 +311,9 @@ public sealed class InventarioDA(string conexion) : IInventarioDA
         {
             actualizadas = await db.ExecuteAsync("""
                 UPDATE dbo.Variantes
-                SET Stock = @stock
+                SET Stock = @stock, StockMinimo = @stockMinimo
                 WHERE VarianteId = @varianteId AND ProductoId = @productoId;
-                """, new { productoId, varianteId, stock }, transaction);
+                """, new { productoId, varianteId, stock, stockMinimo }, transaction);
         }
         finally
         {

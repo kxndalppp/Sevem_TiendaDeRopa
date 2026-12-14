@@ -1,0 +1,76 @@
+@model Web.Models.PromocionesViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cupones | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
+        <header class="admin-header"><p>Promociones</p><h1>Cupones de descuento</h1></header>
+        <main class="dashboard-content">
+            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+            <section class="dashboard-panel">
+                <h2>Crear cupón</h2>
+                <p>Los cupones se aplican al subtotal de prendas de pedidos web, no al envío. Cada compra admite un solo cupón. Podés activar o desactivar códigos manualmente.</p>
+                <form asp-action="Crear" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" class="admin-validation"></div>
+                    <label asp-for="Nuevo.Codigo">Código</label>
+                    <input asp-for="Nuevo.Codigo" maxlength="30" autocomplete="off" placeholder="EJEMPLO10" />
+                    <span asp-validation-for="Nuevo.Codigo" class="admin-validation"></span>
+                    <label asp-for="Nuevo.Tipo">Tipo de descuento</label>
+                    <select asp-for="Nuevo.Tipo"><option value="Porcentaje">Porcentaje</option><option value="MontoFijo">Monto fijo (₡)</option></select>
+                    <span asp-validation-for="Nuevo.Tipo" class="admin-validation"></span>
+                    <label asp-for="Nuevo.Valor">Valor</label>
+                    <input asp-for="Nuevo.Valor" type="number" min="0.01" max="10000000" step="0.01" />
+                    <span asp-validation-for="Nuevo.Valor" class="admin-validation"></span>
+                    <button type="submit">Crear cupón</button>
+                </form>
+            </section>
+            <section class="dashboard-panel">
+                <h2>Códigos existentes</h2>
+                @if (Model.Cupones.Count == 0)
+                {
+                    <p class="empty-state">Todavía no hay cupones.</p>
+                }
+                else
+                {
+                    <div class="dashboard-table-wrap"><table class="dashboard-table"><thead><tr><th>Código</th><th>Descuento</th><th>Estado</th><th>Creado</th><th>Acción</th></tr></thead><tbody>
+                    @foreach (var cupon in Model.Cupones)
+                    {
+                        <tr>
+                            <td colspan="2">
+                                <form asp-action="Actualizar" method="post" class="coupon-edit-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="CuponId" value="@cupon.CuponId" />
+                                    <label class="visually-hidden" for="codigo-@cupon.CuponId">Código</label>
+                                    <input id="codigo-@cupon.CuponId" name="Codigo" value="@cupon.Codigo" maxlength="30" required />
+                                    <label class="visually-hidden" for="tipo-@cupon.CuponId">Tipo</label>
+                                    <select id="tipo-@cupon.CuponId" name="Tipo"><option value="Porcentaje" selected="@(cupon.Tipo == "Porcentaje")">Porcentaje</option><option value="MontoFijo" selected="@(cupon.Tipo == "MontoFijo")">Monto fijo</option></select>
+                                    <label class="visually-hidden" for="valor-@cupon.CuponId">Valor</label>
+                                    <input id="valor-@cupon.CuponId" name="Valor" type="number" min="0.01" max="10000000" step="0.01" value="@cupon.Valor.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                    <button type="submit">Guardar cambios</button>
+                                </form>
+                            </td>
+                            <td>@(cupon.Activo ? "Activo" : "Inactivo")</td>
+                            <td>@cupon.CreadoEnUtc.ToString("yyyy-MM-dd HH:mm 'UTC'")</td>
+                            <td><form asp-action="CambiarEstado" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@cupon.CuponId" />
+                                <input type="hidden" name="activo" value="@(!cupon.Activo)" />
+                                <button type="submit">@(cupon.Activo ? "Desactivar" : "Activar")</button>
+                            </form></td>
+                        </tr>
+                    }
+                    </tbody></table></div>
+                }
+            </section>
+        </main>
+    </div>
+</body>
+</html>

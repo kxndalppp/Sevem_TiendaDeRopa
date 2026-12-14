@@ -1,0 +1,76 @@
+@model Web.Models.CierreCajaViewModel
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cierre de caja | Panel</title>
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body class="admin-page admin-layout">
+    @await Html.PartialAsync("_AdminSidebar")
+    <div class="admin-main">
+        <header class="admin-header"><p>Ventas presenciales</p><h1>Cierre diario de caja</h1></header>
+        <main class="dashboard-content">
+            @if (TempData["Mensaje"] is string mensaje) { <p class="notice">@mensaje</p> }
+            @if (TempData["Error"] is string error) { <p class="error">@error</p> }
+            <form class="order-filters" method="get">
+                <label>Fecha de caja<input type="date" name="fecha" value="@Model.FechaCaja.ToString("yyyy-MM-dd")" required /></label>
+                <button type="submit">Consultar día</button>
+            </form>
+            <section class="dashboard-panel">
+                <p>Solo incluye ventas presenciales registradas para el día seleccionado. Los días se calculan con la hora de Costa Rica. Los pedidos de la tienda en línea no forman parte de este cierre.</p>
+                <div class="dashboard-metrics report-metrics">
+                    <article class="dashboard-metric"><span class="metric-label">Efectivo esperado</span><strong>₡@Model.EfectivoEsperado.ToString("N2")</strong><small>@Model.VentasEfectivo venta(s)</small></article>
+                    <article class="dashboard-metric"><span class="metric-label">SINPE esperado</span><strong>₡@Model.SinpeEsperado.ToString("N2")</strong><small>@Model.VentasSinpe venta(s)</small></article>
+                </div>
+                <p>Fondo inicial: ₡@Model.FondoInicial.ToString("N2") · Ingresos adicionales: ₡@Model.IngresosExtra.ToString("N2") · Egresos: ₡@Model.Egresos.ToString("N2")</p>
+                @if (Model.Cerrada)
+                {
+                    <h2>Caja cerrada</h2>
+                    <p>Cierre registrado: @Model.CerradoEnUtc?.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                    <div class="dashboard-table-wrap"><table class="dashboard-table"><thead><tr><th>Método</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr></thead><tbody>
+                        <tr><td>Efectivo</td><td>₡@Model.EfectivoEsperado.ToString("N2")</td><td>₡@Model.EfectivoContado.ToString("N2")</td><td>₡@Model.DiferenciaEfectivo.ToString("N2")</td></tr>
+                        <tr><td>SINPE</td><td>₡@Model.SinpeEsperado.ToString("N2")</td><td>₡@Model.SinpeContado.ToString("N2")</td><td>₡@Model.DiferenciaSinpe.ToString("N2")</td></tr>
+                    </tbody></table></div>
+                }
+                else
+                {
+                    <h2>Contar y cerrar</h2>
+                    <p>Ingresá los montos reales contados o recibidos por SINPE. El sistema guarda esperado, contado y diferencia. Un cierre guardado no se puede editar ni repetir.</p>
+                    <form asp-action="Cerrar" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="All" class="admin-validation"></div>
+                        <input asp-for="FechaCaja" type="hidden" />
+                        <label asp-for="FondoInicial">Fondo inicial (₡)</label>
+                        <input asp-for="FondoInicial" type="number" min="0" max="100000000" step="0.01" required />
+                        <span asp-validation-for="FondoInicial" class="admin-validation"></span>
+                        <label asp-for="EfectivoContado">Efectivo contado (₡)</label>
+                        <input asp-for="EfectivoContado" type="number" min="0" max="100000000" step="0.01" required />
+                        <span asp-validation-for="EfectivoContado" class="admin-validation"></span>
+                        <label asp-for="SinpeContado">SINPE recibido (₡)</label>
+                        <input asp-for="SinpeContado" type="number" min="0" max="100000000" step="0.01" required />
+                        <span asp-validation-for="SinpeContado" class="admin-validation"></span>
+                        <button type="submit">Guardar cierre del día</button>
+                    </form>
+                    <h2>Registrar ingreso o egreso</h2>
+                    <form asp-action="RegistrarMovimiento" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="FechaCaja" value="@Model.FechaCaja.ToString("yyyy-MM-dd")" />
+                        <label for="Tipo">Tipo</label>
+                        <select id="Tipo" name="Tipo"><option value="Ingreso">Ingreso</option><option value="Egreso">Egreso</option></select>
+                        <label for="Descripcion">Descripción</label><input id="Descripcion" name="Descripcion" maxlength="200" required />
+                        <label for="Monto">Monto (₡)</label><input id="Monto" name="Monto" type="number" min="0.01" max="100000000" step="0.01" required />
+                        <button type="submit">Registrar movimiento</button>
+                    </form>
+                    @if (Model.Movimientos.Count > 0)
+                    {
+                        <h3>Movimientos registrados</h3>
+                        <ul>@foreach (var movimiento in Model.Movimientos) { <li>@movimiento.Tipo · @movimiento.Descripcion · ₡@movimiento.Monto.ToString("N2")</li> }</ul>
+                    }
+                }
+            </section>
+        </main>
+    </div>
+</body>
+</html>

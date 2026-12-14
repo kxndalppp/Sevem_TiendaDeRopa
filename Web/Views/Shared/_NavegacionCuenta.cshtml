@@ -1,0 +1,19 @@
+<nav class="customer-account-nav" aria-label="Cuenta de cliente">
+    <a asp-controller="Catalogo" asp-action="Index">Tienda</a>
+    @if (User.IsInRole("Cliente"))
+    {
+        <a asp-controller="Cuenta" asp-action="Pedidos">Mis pedidos</a>
+        <a asp-controller="Cuenta" asp-action="Notificaciones">Notificaciones</a>
+        <a asp-controller="Cuenta" asp-action="Favoritos">Favoritos</a>
+        <a asp-controller="Cuenta" asp-action="Perfil">Mis datos</a>
+        <a asp-controller="Cuenta" asp-action="Direcciones">Mis direcciones</a>
+        <form asp-controller="Cuenta" asp-action="Salir" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit">Cerrar sesión</button>
+        </form>
+    }
+    else
+    {
+        <a asp-controller="Cuenta" asp-action="Ingresar">Iniciar sesión</a>
+    }
+</nav>

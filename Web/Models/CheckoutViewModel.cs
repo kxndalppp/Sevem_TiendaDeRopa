@@ -20,10 +20,13 @@ public sealed class CheckoutViewModel
     [Required]
     public string MetodoEntrega { get; set; } = "Correos";
 
+    [StringLength(80)]
     public string Provincia { get; set; } = "";
 
+    [StringLength(100)]
     public string Canton { get; set; } = "";
 
+    [StringLength(100)]
     public string Distrito { get; set; } = "";
 
     [StringLength(300)]
@@ -32,6 +35,17 @@ public sealed class CheckoutViewModel
     public string Direccion { get; set; } = "";
 
     public int ZonaId { get; set; }
+
+    public int? DireccionGuardadaId { get; set; }
+
+    [StringLength(40)]
+    public string? EtiquetaDireccion { get; set; }
+
+    [StringLength(30)]
+    [RegularExpression("^[A-Za-z0-9-]*$", ErrorMessage = "El código del cupón solo puede contener letras, números y guiones.")]
+    public string? CodigoCupon { get; set; }
+
+    public bool GuardarDireccionPredeterminada { get; set; }
 }
 
 public sealed class ItemCarritoViewModel
