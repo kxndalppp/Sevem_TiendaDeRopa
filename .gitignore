@@ -361,3 +361,10 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Compilaciones auxiliares, datos locales y respaldos
+/session-state/
+/session-state-placeholder.txt
+*.bak
+.env
+.env.local
+**/appsettings.Local.json
