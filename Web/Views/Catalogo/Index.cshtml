@@ -70,6 +70,10 @@
     var inicio = filtros.Count==0 && paginaActual==1 && ordenActual=="recientes";
     var esPortada = inicio;
     }
+    @if (esPortada)
+    {
+        <partial name="_Intro" />
+    }
     <partial name="_StorefrontNav" />
     <main id="main-content">
     @if (esPortada)

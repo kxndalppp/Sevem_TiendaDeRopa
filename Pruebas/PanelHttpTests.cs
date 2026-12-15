@@ -63,6 +63,10 @@ public sealed partial class ReservasTests
             var tienda = await cliente.GetStringAsync("/");
             Assert.Contains("RAGESHIT",tienda);
             Assert.DoesNotContain("Todas las marcas",tienda);
+            Assert.Single(Regex.Matches(tienda,"data-logo=").Cast<Match>());
+            Assert.Contains("data-logo=\"rag\"",tienda);
+            Assert.Contains("data-scene",tienda);
+            Assert.Contains("/js/hero.js",tienda);
             Assert.Single(Regex.Matches(tienda,"id=\"rage-title\"").Cast<Match>());
             var robots = await cliente.GetStringAsync("/robots.txt");
             Assert.Contains($"Sitemap: {cliente.BaseAddress}sitemap.xml", robots);

@@ -361,7 +361,7 @@ La búsqueda y el orden se mantienen visibles. Más filtros permite seleccionar 
 
 ## RAGESHIT
 
-La instalación nueva usa una sola marca con identificador 2. El catálogo conserva los identificadores existentes de productos y variantes. La portada utiliza la foto local de la colección. El panel mantiene la operación de inventario bajo la marca propia.
+La instalación nueva usa una sola marca con identificador 2. El catálogo conserva los identificadores existentes de productos y variantes. La portada recupera la introducción de la bandera, el logo 3D y las escenas de la colección al desplazarse. Three.js 0.160.0 se sirve localmente. Abrí /?intro=full para repetir la introducción. El panel mantiene la operación de inventario bajo la marca propia.
 
 La cuenta reúne pedidos, avisos, favoritos, beneficios, direcciones y perfil. Si falla el servicio de ubicaciones, el formulario permite escribir la provincia, el cantón y el distrito. La reserva muestra el monto para SINPE, separa Uber Flash del importe de prendas y deja de ofrecer el pago al vencer. El teléfono SINPE solo aparece si se configuró Contacto__Sinpe con ocho dígitos.
 
