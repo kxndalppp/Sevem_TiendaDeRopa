@@ -1,15 +1,4 @@
 (() => {
-    const modal = document.querySelector('#guia-modal');
-    if (modal?.showModal) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.id = 'abrir-guia';
-        button.textContent = 'Guía de tallas';
-        button.setAttribute('aria-haspopup', 'dialog');
-        modal.append(document.querySelector('#medidas-prenda'));
-        document.querySelector('#guia-prenda').replaceWith(button);
-        button.onclick = () => modal.showModal();
-    }
     const filters = document.querySelector('#filtro-prenda');
     if (!filters) return;
     const [size, color] = filters.querySelectorAll('select');

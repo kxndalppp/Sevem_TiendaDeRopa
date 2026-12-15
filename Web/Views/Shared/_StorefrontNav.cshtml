@@ -4,50 +4,96 @@
     var categorias = (await Inventario.ListarCategoriasAsync()).ToList();
     var whatsapp = Configuration["Contacto:WhatsApp"];
     var whatsappDigits = string.IsNullOrWhiteSpace(whatsapp) ? "" : new string(whatsapp.Where(char.IsDigit).ToArray());
+    var cliente = User.IsInRole("Cliente");
+    string Cuenta(string accion) {
+        var destino = accion=="Beneficios" ? Url.Action("Index","Beneficios")! : Url.Action(accion,"Cuenta")!;
+        return cliente ? destino : Url.Action("Ingresar","Cuenta",new {returnUrl=destino})!;
+    }
+    var icons = new Dictionary<string,string>{
+        ["bag"]="M4 7h16l1 14H3L4 7ZM8 9V6a4 4 0 0 1 8 0v3",
+        ["search"]="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+        ["star"]="M12 2Q12 12 22 12Q12 12 12 22Q12 12 2 12Q12 12 12 2Z",
+        ["heart"]="M12 21L3 12C-2 5 7 0 12 7C17 0 26 5 21 12Z",
+        ["person"]="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0",
+        ["box"]="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M8 5l9 4",
+        ["shirt"]="M8 3a4 4 0 0 0 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5Z",
+        ["pin"]="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+        ["chat"]="M4 4h16v13H9l-5 4ZM8 9h8M8 12h5",
+        ["price"]="M3 3h9l10 10-9 9L3 12ZM8 8h.1",
+        ["lock"]="M5 10h14v11H5ZM8 10V6a4 4 0 0 1 8 0v4M12 14v3",
+        ["list"]="M4 5h16M4 12h16M4 19h16",
+        ["bell"]="M5 11a7 7 0 0 1 14 0v4l2 3H3l2-3z M10 21h4 M12 2v2"
+    };
+    var groups = new Dictionary<string,List<(string label,string note,string href,string icon)>> {
+        ["Tienda"] = new(){
+            ("Ver todo","","/?orden=recientes#catalogo","shirt"),
+            ("Novedades","","/?orden=novedades#catalogo","star"),
+            ("Disponibles","Prendas en stock","/?disponible=true#catalogo","bag"),
+            ("Exclusivos","Selección RAGESHIT","/?exclusivo=true#catalogo","star"),
+            ("Menor precio","De menor a mayor","/?orden=precio-menor#catalogo","price"),
+            ("Agotados","Ver prendas sin stock",Url.Action("Agotados","Catalogo")!,"bell")
+        },
+        ["Categorías"] = new(){("Todo el catálogo","","/?orden=recientes#catalogo","shirt")},
+        ["Mi cuenta"] = new(){
+            (cliente?"Mi perfil":"Iniciar sesión","",cliente?Cuenta("Perfil"):Url.Action("Ingresar","Cuenta")!,"person"),
+            ("Mis pedidos","Estado e historial",Cuenta("Pedidos"),"box"),
+            ("Favoritos","Prendas guardadas",Cuenta("Favoritos"),"heart"),
+            ("Beneficios","Puntos y premios",Cuenta("Beneficios"),"star"),
+            ("Direcciones","Lugares de entrega",Cuenta("Direcciones"),"pin"),
+            ("Avisos","Mis notificaciones",Cuenta("Notificaciones"),"bell")
+        },
+        ["Ayuda"] = new(){
+            ("Preguntas frecuentes","",Url.Action("Ayuda","Catalogo")!,"chat"),
+            ("Mis pedidos","Consultar estado",Cuenta("Pedidos"),"box"),
+            ("Privacidad","Uso de tus datos",Url.Action("Privacidad","Catalogo")!,"lock"),
+            ("Términos","Condiciones de compra",Url.Action("Terminos","Catalogo")!,"list")
+        }
+    };
+    if(!cliente) groups["Mi cuenta"].Insert(1,("Crear cuenta","",Url.Action("Registro","Cuenta")!,"star"));
+    if(whatsappDigits.Length>0) groups["Ayuda"].Insert(1,("WhatsApp","Hablar con la tienda","https://wa.me/"+whatsappDigits,"chat"));
+    foreach(var categoria in categorias)
+        groups["Categorías"].Add((categoria.Nombre,"Ver prendas",Url.Action("Categoria","Catalogo",new {categoria=categoria.Nombre})+"#catalogo","shirt"));
+    var index=0;
 }
+<link rel="stylesheet" href="~/css/navegacion.css" asp-append-version="true"/>
+<script src="~/js/navegacion.js" asp-append-version="true" defer></script>
 <a class="skip-to-content" href="#main-content">Saltar al contenido</a>
-<nav class="storefront-nav" aria-label="Navegación principal" data-storefront-nav>
-    <a class="storefront-brand" asp-controller="Catalogo" asp-action="Index"><img src="~/img/hero/logo-rag.png" alt="" /><b class="rage-word">RAGESHIT</b></a>
-    <button class="mobile-nav-toggle" type="button" aria-controls="storefront-nav-links" aria-expanded="false" data-mobile-nav-toggle>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-        <span>Menú</span>
-    </button>
-    <div class="storefront-nav-links" id="storefront-nav-links" data-mobile-nav-links>
-    <a class="store-nav-icon-link" asp-controller="Catalogo" asp-action="Index" asp-fragment="catalogo" aria-label="Buscar prendas" title="Buscar prendas">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><span>Buscar</span>
-    </a>
-    <details class="store-nav-dropdown">
-        <summary>Categorías</summary>
-        <div class="store-nav-menu">
-            @foreach (var categoria in categorias)
-            {
-                <a asp-controller="Catalogo" asp-action="Categoria" asp-route-categoria="@categoria.Nombre">@categoria.Nombre</a>
-            }
-        </div>
-    </details>
-
-    <a asp-controller="Catalogo" asp-action="Agotados">Agotados</a>
-    <a asp-controller="Catalogo" asp-action="Ayuda">Ayuda</a>
-    @if (User.IsInRole("Cliente"))
-    {
-        <a class="store-nav-icon-link" asp-controller="Cuenta" asp-action="Pedidos">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></svg><span>Mi cuenta</span>
-        </a>
-        <a class="store-nav-icon-link" asp-controller="Cuenta" asp-action="Favoritos">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg><span>Favoritos</span>
-        </a>
-    }
-    else
-    {
-        <a class="store-nav-icon-link" asp-controller="Cuenta" asp-action="Ingresar">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></svg><span>Ingresar</span>
-        </a>
-    }
-    <a class="store-nav-icon-link store-nav-cart" asp-controller="Compra" asp-action="Carrito">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6" /><circle cx="10" cy="21" r="1" /><circle cx="19" cy="21" r="1" /></svg><span>Carrito</span>
-    </a>
-    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Cambiar tema">Modo oscuro</button>
+<nav id="rs-nav" class="storefront-nav" aria-label="Navegación principal" data-storefront-nav>
+    <a class="rn-brand" href="/"><img src="/img/hero/logo-rag.png" alt=""/>RAGESHIT</a>
+    <button id="rn-menu" class="button-link" aria-controls="rn-links" aria-expanded="false" aria-label="Menú"><i></i><i></i></button>
+    <div id="rn-links">
+        <span id="rn-pill"></span>
+        @foreach(var (name,links) in groups){
+            index++;
+            <button class="rn-trigger button-link" aria-expanded="false" aria-controls="rn-@index">@name<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div id="rn-@index" class="rn-panel" inert>
+                <div class="rn-content">
+                    <div class="rn-cards">
+                        @foreach(var item in links.Where(x=>x.note=="")){
+                            <a href="@item.href"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons[item.icon]"/></svg>@item.label</a>
+                        }
+                    </div>
+                    <div class="rn-items">
+                        @foreach(var item in links.Where(x=>x.note!="")){
+                            <a href="@item.href"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons[item.icon]"/></svg><span>@item.label<small>@item.note</small></span></a>
+                        }
+                        @if(name=="Ayuda"){<button class="theme-toggle button-link" type="button" data-theme-toggle>Modo oscuro</button>}
+                    </div>
+                </div>
+            </div>
+        }
+        <a class="rn-new" href="/?orden=novedades#catalogo">Novedades</a>
     </div>
+    <div class="rn-tools">
+        <button class="button-link" id="rn-find" aria-label="Buscar prendas" aria-expanded="false" aria-controls="rn-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["search"]"/></svg></button>
+        <a href="@Cuenta("Favoritos")" aria-label="Favoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["heart"]"/></svg></a>
+        <a class="store-nav-cart" asp-controller="Compra" asp-action="Carrito" aria-label="Carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["bag"]"/></svg></a>
+    </div>
+    <form id="rn-search" action="/#catalogo" role="search" inert>
+        <input type="search" name="q" aria-label="Buscar prendas" placeholder="Buscar prendas…" maxlength="100" required/>
+        <button class="button-link">Buscar ↗</button>
+    </form>
+    <div id="rn-frame"></div>
 </nav>
 @if (whatsappDigits.Length > 0)
 {

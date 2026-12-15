@@ -2,15 +2,6 @@
 @model Web.Models.AdminDashboardViewModel
 @{
     bool Puede(string permiso) => AccesosPanel.Permite(Context.Items[typeof(Abstracciones.PerfilPanel)] as Abstracciones.PerfilPanel, permiso);
-    var ventasPorDia = Model.VentasSieteDias.ToDictionary(venta => venta.Fecha.Date);
-    var primerDia = DateTime.UtcNow.Date.AddDays(-6);
-    var diasGrafico = Enumerable.Range(0, 7)
-        .Select(dia => primerDia.AddDays(dia))
-        .Select(fecha => ventasPorDia.TryGetValue(fecha, out var venta)
-            ? venta
-            : new Abstracciones.VentaDiaria { Fecha = fecha })
-        .ToList();
-    var maxVenta = Math.Max(1m, diasGrafico.Max(venta => venta.Total));
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -22,14 +13,16 @@
     <link href="/css/theme.css" rel="stylesheet" />
     <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
     <script src="~/js/admin.js" asp-append-version="true" defer></script>
+    <link href="~/css/dashboard.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/dashboard.js" asp-append-version="true" defer></script>
 </head>
-<body class="admin-page admin-layout">
+<body class="admin-page admin-layout db-page">
     @await Html.PartialAsync("_AdminSidebar")
     <div class="admin-main">
         <header class="admin-header dashboard-header">
             <div>
-                <p class="admin-eyebrow">Resumen de la tienda</p>
-                <h1>Hola, @User.Identity?.Name</h1>
+                <p class="admin-eyebrow">RAGESHIT · Administración</p>
+                <h1>Resumen de la tienda</h1>
             </div>
             <div class="ap-actions">
                 @if (Puede("Reportes"))
@@ -58,15 +51,12 @@
             </dialog>
         }
         <main class="dashboard-content">
-            <section class="dashboard-metrics" aria-label="Actividad y pedidos">
-                @if (Puede("Reportes"))
-                {
-                    <article class="dashboard-metric sales-metric">
-                        <span class="metric-label">Ventas pagadas</span>
-                        <strong>₡@Model.Resumen.VentasAprobadas.ToString("N0")</strong>
-                        <small>Acumulado de pedidos web</small>
-                    </article>
-                }
+
+            @if(Puede("Reportes")){
+                <partial name="_Rendimiento" model="Model" />
+            }
+            <div class="db-row db-now"><h2>Operación actual</h2><span>Fuera del filtro de fechas</span></div>
+            <section class="db-ops" aria-label="Acciones rápidas">
                 @foreach (var card in new[] {
                     ("Pagos","Reservas activas",Model.Resumen.PedidosPendientes,"Pedidos","Comprobantes","Ver reservas"),
                     ("Pagos","Pagos por verificar",Model.Resumen.PagosPorVerificar,"Pedidos","Comprobantes","Revisar pagos"),
@@ -81,6 +71,12 @@
                         <small><a asp-controller="@card.Item4" asp-action="@card.Item5">@card.Item6 ↗</a></small>
                     </article>
                 }
+
+            </section>
+            <section class="dashboard-panels">
+            <article class="dashboard-panel db-activity">
+                <div class="db-row"><h2>Actividad en vivo</h2><span class="live-dot"></span></div>
+                <section class="db-traffic">
                 <article class="dashboard-metric">
                     <span class="metric-label">Visitantes activos</span><strong id="active-visitors-count">@Model.VisitantesActivos</strong><small>Últimos 5 minutos</small>
                 </article>
@@ -89,34 +85,14 @@
                 </article>
             </section>
             <div class="ap-live">
-                <span class="live-dot"></span><span id="live-stats-updated" role="status">Visitantes y carritos · cada 5 minutos</span>
+                <span id="live-stats-updated" role="status">Visitantes y carritos · cada 5 minutos</span>
                 <button type="button" id="ap-refresh">Actualizar actividad</button>
             </div>
-            <section class="dashboard-panels">
-                @if (Puede("Reportes"))
-                {
-                <article class="dashboard-panel sales-chart-panel">
-                    <div class="dashboard-panel-heading"><div><p class="admin-eyebrow">Rendimiento</p><h2>Ventas de los últimos 7 días</h2></div><span class="chart-period">₡@diasGrafico.Sum(v => v.Total).ToString("N0") · UTC</span></div>
-                    @if (diasGrafico.All(venta => venta.Total == 0))
-                    {
-                        <p class="empty-state chart-empty">Todavía no hay ventas pagadas en este período.</p>
-                    }
-                    else
-                    {
-                        <div class="sales-chart" role="img" aria-label="Ventas diarias en colones durante los últimos 7 días">
-                            @foreach (var venta in diasGrafico)
-                            {
-                                var altura = venta.Total > 0 ? Math.Max(6, (double)(venta.Total / maxVenta * 100)) : 3;
-                                <div class="sales-chart-column" title="@venta.Fecha.ToString("yyyy-MM-dd"): ₡@venta.Total.ToString("N0")">
-                                    <span class="sales-chart-value">@(venta.Total > 0 ? $"₡{venta.Total:N0}" : "")</span>
-                                    <div class="sales-chart-track"><span class="sales-chart-bar" style="height:@(altura.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
-                                    <span class="sales-chart-label">@venta.Fecha.ToString("ddd dd", System.Globalization.CultureInfo.GetCultureInfo("es-CR"))</span>
-                                </div>
-                            }
-                        </div>
-                    }
-                </article>
+
+                @if(Puede("Reportes")){
+                    <div class="db-lifetime">Ventas web acumuladas <b>₡@Model.Resumen.VentasAprobadas.ToString("N0")</b></div>
                 }
+            </article>
                 @if (Puede("Inventario"))
                 {
                 <article class="dashboard-panel inventory-alert-panel">
@@ -130,7 +106,7 @@
                         <ul class="stock-alert-list">
                             @foreach (var alerta in Model.AlertasStock)
                             {
-                                <li><span><strong>@alerta.Producto</strong><small>@alerta.Marca · @alerta.Talla · @alerta.Color · mínimo @alerta.StockMinimo</small></span><a asp-controller="Inventario" asp-action="Variantes" asp-route-id="@alerta.ProductoId" class="stock-pill @(alerta.Stock == 0 ? "out-of-stock" : "")">@alerta.Stock</a></li>
+                                <li><span><strong>@alerta.Producto</strong><small>@alerta.Marca · @alerta.Talla · @alerta.Color · mínimo @alerta.StockMinimo</small><progress max="@Math.Max(1,alerta.StockMinimo)" value="@Math.Max(0,alerta.Stock)" aria-label="Stock de @alerta.Producto respecto del mínimo"></progress></span><a asp-controller="Inventario" asp-action="Variantes" asp-route-id="@alerta.ProductoId" class="stock-pill @(alerta.Stock == 0 ? "out-of-stock" : "")">@alerta.Stock</a></li>
                             }
                         </ul>
                         <a class="dashboard-text-link" asp-controller="Inventario" asp-action="Index">Ver inventario completo →</a>
@@ -151,13 +127,13 @@
                 {
                     <div class="dashboard-table-wrap">
                         <table class="dashboard-table">
-                            <thead><tr><th>Pedido</th><th>Cliente</th><th>Entrega</th><th>Total del pedido</th><th>Vence</th><th>Acciones</th></tr></thead>
+                            <thead><tr><th>Pedido</th><th>Cliente</th><th>Entrega</th><th>Total del pedido</th><th>Vence (CR)</th><th>Acciones</th></tr></thead>
                             <tbody>
                                 @foreach (var reserva in Model.ReservasActivas)
                                 {
                                     <tr>
                                         <td><strong>#@reserva.PedidoId</strong></td><td><span>@reserva.NombreCliente</span><small>@reserva.Telefono</small></td>
-                                        <td>@reserva.MetodoEntrega · @reserva.Zona</td><td>₡@reserva.Total.ToString("N0")</td><td>@reserva.VenceEn.ToString("HH:mm 'UTC'")</td>
+                                        <td>@reserva.MetodoEntrega · @reserva.Zona</td><td>₡@reserva.Total.ToString("N0")</td><td>@reserva.VenceEn.AddHours(-6).ToString("dd/MM HH:mm")</td>
                                         <td><form asp-controller="Pedidos" asp-action="Rechazar" method="post" data-confirm="¿Cancelar el pedido #@reserva.PedidoId y liberar su stock?" data-accept="Cancelar pedido" data-danger>
                                             @Html.AntiForgeryToken()<input type="hidden" name="pedidoId" value="@reserva.PedidoId" /><button class="dashboard-cancel-button" type="submit">Cancelar reserva</button>
                                         </form></td>
@@ -185,7 +161,7 @@
                 {
                     <div class="dashboard-table-wrap">
                         <table class="dashboard-table">
-                            <thead><tr><th>Alerta</th><th>Pedido</th><th>Cliente</th><th>Estado</th><th>Vence / pedido</th><th></th></tr></thead>
+                            <thead><tr><th>Alerta</th><th>Pedido</th><th>Cliente</th><th>Estado</th><th>Vence / pedido (CR)</th><th></th></tr></thead>
                             <tbody>
                                 @foreach (var alerta in Model.AlertasOperativas)
                                 {
@@ -194,7 +170,7 @@
                                         <td>#@alerta.PedidoId</td>
                                         <td>@alerta.NombreCliente</td>
                                         <td>@(alerta.Estado == "EnRevision" ? "En revisión" : alerta.Estado)</td>
-                                        <td>@(alerta.VenceEn?.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? alerta.CreadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'"))</td>
+                                        <td>@((alerta.VenceEn ?? alerta.CreadoEn).AddHours(-6).ToString("dd/MM/yyyy HH:mm"))</td>
                                         <td><a asp-controller="Pedidos" asp-action="Index" asp-route-estado="@alerta.Estado">Abrir</a></td>
                                     </tr>
                                 }

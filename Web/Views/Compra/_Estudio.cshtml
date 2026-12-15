@@ -1,0 +1,61 @@
+@model Web.Models.ProductoCompraViewModel
+@{
+    var p = Model.Producto;
+    var title = p.Producto.Replace("Rageshit ", "", StringComparison.OrdinalIgnoreCase);
+    var kind = Model.Imagenes.Contains("/img/hero/hoodie-v2.webp") ? "hoodie" :
+        title.Contains("Zip Up",StringComparison.OrdinalIgnoreCase) ? "zip" :
+        title.Contains("Sweatpants",StringComparison.OrdinalIgnoreCase) ? "pants" :
+        title.Contains("Camiseta",StringComparison.OrdinalIgnoreCase) ? "tee" : "";
+    var colors = Model.Variantes.OrderByDescending(v=>v.Stock>0).Select(v=>v.Color).Distinct().ToArray();
+    var photo = Model.Imagenes.FirstOrDefault();
+}
+<section id="studio" data-kind="@kind" aria-label="Vista de la prenda">
+    <div class="st-left">
+        <div class="st-season"><small>@DateTime.Today.Year</small> Colección RAGESHIT</div>
+        <div class="st-thumbs">
+            @if(kind!=""){<button data-orbit aria-label="Ver modelo 3D">↻ 360°</button>}
+            @foreach(var src in Model.Imagenes){
+                <button data-photo="@src"><img src="@src" alt="Ver foto de @title"/></button>
+            }
+        </div>
+        <div class="st-buy">
+            <div><strong id="st-color">@colors.FirstOrDefault()</strong><b>₡@p.Precio.ToString("N0")</b></div>
+            <small>RS / @p.ProductoId.ToString("0000")</small>
+            <div class="st-options">
+                @foreach(var v in Model.Variantes){
+                    <button data-tone="@v.Color" data-id="@v.VarianteId" disabled="@(v.Stock<=0)" hidden="@(v.Color!=colors.FirstOrDefault())">@v.Talla</button>
+                }
+                <button id="st-add" aria-label="Agregar al carrito" disabled>+</button>
+            </div>
+            <span id="st-status" role="status"></span>
+        </div>
+        <a href="#opiniones">¿Qué dicen los clientes? <span>☆ @Model.Calificacion.Cantidad</span></a>
+    </div>
+    <div class="st-stage">
+        <img id="st-img" src="@(photo??"/img/hero/logo-rag.png")" alt="@(photo==null?"Foto pendiente":title)" />
+        <button id="st-close" hidden aria-label="Cerrar ampliación">×</button>
+        <div class="st-track" hidden><svg viewBox="0 0 400 50" preserveAspectRatio="none"><path d="M0 5 Q200 75 400 5" stroke="white" stroke-opacity=".75" fill="none"/></svg>
+        <input aria-label="Girar prenda" type="range" min="-180" max="180" value="0"/><span>‹ ›</span></div>
+        <small id="st-hint">@(photo==null?"Foto pendiente":"Ampliar foto")</small>
+    </div>
+    <aside class="st-right">
+        <small>Ver presentación</small>
+        <div class="st-media">
+            <button id="st-play" aria-label="Reproducir presentación"><img src="@(photo??"/img/hero/logo-rag.png")" alt=""/><span>▶</span></button>
+            <div class="st-swatches">
+                @foreach(var color in colors){<button data-swatch="@color" aria-label="@color" title="@color"></button>}
+            </div>
+        </div>
+        <a href="#informacion">Información</a>
+        <a href="#tallas">Tallas y stock</a>
+        <a href="#compartir">Compartir</a>
+        <a href="/?disponible=true#catalogo">Colección</a>
+        @if(Model.ProductosRelacionados.Any()){
+            <div class="st-more">También te puede gustar
+            <div>@foreach(var item in Model.ProductosRelacionados){
+                <a asp-action="Producto" asp-route-id="@item.ProductoId" title="@item.Nombre"><img src="@(FotosPrenda.ParaMostrar(item.Nombre,item.Fotos).FirstOrDefault()??"/img/hero/logo-rag.png")" alt="@item.Nombre"/></a>
+            }</div></div>
+        }
+    </aside>
+    <div class="st-title"><span>RAGESHIT / @kind.ToUpperInvariant()</span><h1>@title</h1><a href="#tallas">↘ Detalles y tallas</a></div>
+</section>

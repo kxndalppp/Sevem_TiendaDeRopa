@@ -26,10 +26,10 @@
                     <tbody>
                     @foreach (var resena in Model)
                     {
-                        <tr>
+                        <tr data-queue="@resena.EstadoModeracion">
                             <td>@resena.Producto</td>
                             <td>@resena.NombreCliente</td>
-                            <td>@resena.Calificacion / 5</td>
+                            <td><span class="ra-stars" aria-hidden="true">@(new string('★', Math.Clamp((int)resena.Calificacion,0,5)))</span> @resena.Calificacion / 5</td>
                             <td>@resena.Resena</td>
                             <td>@if (resena.ImagenBlobName is not null) { <a href="@Url.Action("FotoResena", "Cuenta", new { area = "", blobName = resena.ImagenBlobName })" target="_blank" rel="noopener">Ver foto</a> }</td>
                             <td>@resena.EstadoModeracion</td>

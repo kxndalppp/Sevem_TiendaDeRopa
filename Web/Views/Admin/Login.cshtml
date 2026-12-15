@@ -9,11 +9,15 @@
     <link href="/css/theme.css" rel="stylesheet" />
     <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
     <script src="~/js/admin.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/css/rage-admin.css" asp-append-version="true"/>
+    <script src="~/js/rage-admin.js" asp-append-version="true" defer></script>
 </head>
-<body class="admin-page">
+<body class="admin-page ra-access">
+    <div class="ra-photo" aria-hidden="true"><img src="/img/hero/rage-signature.png" alt=""/></div>
     <main class="admin-card">
-        <p class="admin-eyebrow">RAGESHIT</p>
-        <h1>Acceso administrador</h1>
+        <a class="ra-word" href="/"><img src="/img/hero/rage-marks.png" alt=""/>RAGESHIT</a>
+        <p class="admin-eyebrow">Panel de administración</p>
+        <h1>Iniciar sesión</h1>
         <form asp-action="Login" method="post">
             @Html.AntiForgeryToken()
             <input asp-for="ReturnUrl" type="hidden" />
@@ -27,7 +31,7 @@
             <label for="Codigo">Segundo factor (si está activo)</label>
             <input id="Codigo" name="Codigo" maxlength="40" placeholder="Código de aplicación o respaldo" autocomplete="one-time-code" />
             <span asp-validation-for="Codigo" class="admin-validation"></span>
-            <button type="submit">Entrar</button>
+            <button type="submit">Entrar al panel →</button>
         </form>
         <a class="admin-back" href="/">Volver a la tienda</a>
     </main>

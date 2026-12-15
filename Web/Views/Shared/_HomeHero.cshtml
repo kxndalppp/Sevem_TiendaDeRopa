@@ -1,44 +1,63 @@
-<div class="a">
+@inject IConfiguration Configuration
+@{
+    var phone = new string((Configuration["Contacto:WhatsApp"] ?? "").Where(char.IsDigit).ToArray());
+    var email = Configuration["Contacto:Correo"]?.Trim();
+    var looks = new[] { ("tee-negra","Camiseta negra", "Firma blanca"), ("zip","Sudadera con cierre","Gráfica !!!"), ("tee-blanca","Camiseta blanca","Firma roja") };
+}
+<div class="a campaign">
     <section class="stage">
         <h1 class="sr" id="rage-title">RAGESHIT</h1>
         <div class="logo3d" data-logo="rag" role="img" aria-label="Logo de RAGESHIT"><img src="~/img/hero/logo-rag.png" alt="" /></div>
-        <a class="stage-go" href="#catalogo">Ver las prendas</a>
+        <div class="rs-sign"><img src="~/img/hero/rage-signature.png" alt="" /></div>
+        <small>Est. 26　 /　 Costa Rica</small>
+        <a class="stage-go" href="#catalogo">Ver las prendas　↓</a>
     </section>
-    <section class="scene scene--dark" data-scene style="--len:260svh" aria-label="Qué es RAGESHIT">
-        <div class="pin pin--text">
-            <p class="reveal" data-reveal>Streetwear propio. Costa Rica.</p>
+    <section data-scene="lookbook" class="rs-paper" aria-label="Lookbook">
+        <header><small>RSH / 01</small><h2>La colección</h2><small>EST. 26</small></header>
+        <div class="rs-looks">
+        @foreach(var (file,name,detail) in looks){
+            <button type="button" aria-haspopup="dialog">
+                <img src="/img/hero/rag-@(file).webp" alt="@name" loading="lazy" />
+                <span>@detail　↗</span>
+            </button>
+        }
         </div>
+        <a class="stage-go" href="#catalogo">Comprar ahora　↗</a>
     </section>
-    <section class="scene scene--dark" data-scene style="--len:300svh" aria-label="RAGESHIT">
-        <div class="pin pin--obj">
-            <div class="obj obj--spin"><img src="~/img/hero/rag-zip.webp" alt="Sudadera con cierre RAGESHIT con estampado de rostro y capucha SHITT" loading="lazy" /></div>
-            <div class="copy">
-                <span class="tag">RAGESHIT</span>
-                <p class="reveal" data-reveal>Streetwear propio. Est. 26.</p>
-                <a class="cta" href="#catalogo">Ver RAGESHIT</a>
+    <section data-scene="archivo" class="rs-archive">
+        <div><small>RSH / 02</small><h2>Del trazo<br />a la calle</h2></div>
+        <div class="rs-stack">
+            <img loading="lazy" src="~/img/hero/rag-foto.webp" alt="Sudadera con retrato y mangas caligráficas" />
+            <img loading="lazy" src="~/img/hero/portrait.png" alt="Arte original del retrato" />
+            <img loading="lazy" src="~/img/hero/rag-plana.webp" alt="Espalda de la sudadera" />
+            <img loading="lazy" src="~/img/hero/face.png" alt="" />
+        </div>
+        <div><p>La firma recorre las mangas.<br />El retrato va al pecho.</p><a class="stage-go" href="#catalogo">Ver catálogo　↗</a></div>
+    </section>
+    <section data-scene="contacto" class="rs-post" aria-label="Ayuda">
+        <div class="rs-envelope">
+            <div class="rs-letter">
+                <img loading="lazy" src="~/img/hero/rage-marks.png" alt="" width="30" />
+                <h2>Hablemos</h2>
+                @if(phone.Length > 0 || !string.IsNullOrEmpty(email)){
+                    <form action="@(phone.Length > 0 ? "https://wa.me/"+phone : "mailto:"+email)" method="get">
+                        <textarea name="@(phone.Length > 0 ? "text" : "body")" aria-label="Mensaje" placeholder="Escribí tu consulta…" required maxlength="500"></textarea>
+                        <button class="stage-go">@(phone.Length > 0 ? "Abrir WhatsApp" : "Abrir correo")　↗</button>
+                    </form>
+                }else{
+                    <p>¿Tenés dudas antes de comprar?</p>
+                    <a class="stage-go" asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes　↗</a>
+                }
             </div>
+            <div class="rs-sign"><img src="~/img/hero/rage-signature.png" alt="" /></div>
         </div>
     </section>
-    <section class="scene scene--dark" data-scene style="--len:280svh" aria-label="Detalles de RAGESHIT">
-        <div class="pin pin--strip">
-            <p class="reveal" data-reveal>Caligrafía, estampados y mangas largas.</p>
-            <div class="strip">
-                <img src="~/img/hero/rag-foto.webp" alt="Sudadera negra con foto estampada y mangas con caligrafía" loading="lazy" />
-                <img src="~/img/hero/rag-tee-negra.webp" alt="Camiseta negra con caligrafía blanca" loading="lazy" />
-                <img src="~/img/hero/rag-tee-blanca.webp" alt="Camiseta blanca con caligrafía roja" loading="lazy" />
-                <img src="~/img/hero/rag-plana.webp" alt="Sudadera negra con capucha SHITT" loading="lazy" />
-            </div>
-        </div>
-    </section>
-    <section class="scene scene--dark" data-scene style="--len:220svh" aria-label="Ver las prendas">
-        <div class="pin pin--full">
-            <img class="bleed" src="~/img/hero/rag-ascensor.webp" alt="" loading="lazy" />
-            <div class="copy copy--bottom">
-                <p class="reveal" data-reveal>Elige tu pieza.</p>
-                <a class="cta" href="#catalogo">Ver las prendas</a>
-            </div>
-        </div>
-    </section>
+    <dialog class="rs-view" aria-label="Lookbook RAGESHIT">
+        <form method="dialog"><button aria-label="Cerrar">×</button></form>
+        <img alt="" />
+        <div><button type="button" aria-label="Anterior">←</button><span aria-live="polite"></span><button type="button" aria-label="Siguiente">→</button></div>
+    </dialog>
 </div>
 <script src="~/js/scenes.js" asp-append-version="true" defer></script>
 <script type="module" src="~/js/hero.js" asp-append-version="true"></script>
+

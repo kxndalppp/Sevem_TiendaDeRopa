@@ -1,0 +1,67 @@
+/* Tarjetas de producto inspiradas en la referencia Spotlight Carousel. */
+.rs-card {
+    --panel:#383838; --pad:4px; --radius:24px; --ink:#f6f5f2;
+    position:relative; display:flex; flex-direction:column; align-self:stretch;
+    width:100%; min-width:0; max-width:460px; box-sizing:border-box;
+    padding:var(--pad); background:var(--panel); color:var(--ink); border-radius:var(--radius);
+    box-shadow:inset 0 1px #ffffff16,0 4px 12px -4px #0006;
+    font:400 16px/1.25 "Inter",system-ui,sans-serif; transition:background .2s,box-shadow .2s;
+    isolation:isolate; container-type:inline-size;
+}
+.rs-card * { box-sizing:border-box }
+.rs-card:is(:hover,:focus-within) { background:#282828; box-shadow:0 10px 24px -10px #0009 }
+.rs-card .rs-gallery { position:relative; aspect-ratio:385/315; margin-bottom:16px; width:100%; min-width:0; }
+.rs-track { position:absolute; inset:0; display:flex; overflow-x:auto; overflow-y:hidden; border-radius:calc(var(--radius) - var(--pad)); scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; background:#eae9e7 }
+.rs-track::-webkit-scrollbar { display:none }
+.rs-card .rs-slide { position:relative; flex:0 0 100%; display:grid; place-items:center; color:#222; overflow:hidden; scroll-snap-align:center; text-decoration:none; user-select:none; -webkit-user-drag:none; }
+.rs-track:has(.rs-slide:nth-child(2)) .rs-slide { cursor:grab }
+.rs-track.dragging { scroll-snap-type:none; cursor:grabbing }
+.rs-track.dragging .rs-slide { cursor:grabbing }
+.rs-slide img,.rs-slide canvas { position:absolute; width:100%; height:100%; inset:0; object-fit:cover; pointer-events:none; }
+.rs-slide img { transition:transform .32s }
+.rs-slide::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff38,transparent 36%,#0005 94%); transition:opacity .2s }
+.rs-slide.lit:not(:has(canvas))::after { opacity:1 }
+.rs-slide.lit:not(:has(canvas)) img { transform:scale(1.04) }
+.rs-slide canvas { opacity:0; transition:opacity .22s }
+.rs-slide.lit canvas { opacity:1 }
+.rs-card .rs-empty { background:radial-gradient(ellipse at 48% 48%,#fbfaf7,#d6d5d2); }
+.rs-card .rs-empty img { width:51%; height:53%; margin:auto; top:-5%; object-fit:contain; }
+.rs-card .rs-empty span { position:absolute; bottom:7%; letter-spacing:.12em; font:600 clamp(9px,3cqw,12px)/1.2 system-ui; text-transform:uppercase; }
+.rs-label,.rs-heart { position:absolute; z-index:2; top:10px; }
+.rs-label { left:10px; top:12px; border-radius:30px; padding:6px 9px; font:600 clamp(10px,3.5cqw,12px)/1.1 system-ui; color:#fafafa; background:#171717e8; pointer-events:none }
+.rs-heart { right:10px }
+.rs-card .rs-heart .favorite-toggle { display:grid; place-items:center; width:36px; height:36px; border:0; background:#fffe !important; color:#181818 !important; border-radius:50% !important; padding:0 !important; min-height:0 !important; cursor:pointer; box-shadow:0 2px 8px #0001 }
+.rs-card .rs-heart form { margin:0; padding:0; display:block }
+.rs-heart .favorite-toggle span { display:none }
+.rs-card .rs-heart svg { width:18px; height:18px; stroke:currentColor; stroke-width:1.7; fill:none }
+.rs-card .rs-heart.saved svg { fill:currentColor }
+.rs-markers { position:absolute; bottom:-21px; height:22px; left:50%; transform:translateX(-50%); display:flex; justify-content:center; max-width:95%; z-index:2 }
+.rs-card .rs-markers button { display:grid; place-items:center; background:none; border:none; margin:0; padding:0; width:22px; min-width:0; height:22px; min-height:22px; cursor:pointer; transition:width .2s }
+.rs-markers button::after { content:''; height:5px; width:5px; border-radius:6px; background:#888; transition:width .2s }
+.rs-card .rs-markers button[aria-current=true] { width:34px }
+.rs-markers button[aria-current=true]::after { width:27px; background:#eee }
+.rs-card .rs-body { flex:1; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 12px 12px; }
+.rs-meta { min-width:0; overflow-wrap:anywhere; }
+.rs-card .rs-meta small { font-size:11px; font-weight:600; color:#ccc; letter-spacing:.09em; }
+.rs-card .rs-meta h3 { font:600 clamp(16px,6.5cqw,23px)/1.12 system-ui !important; letter-spacing:-.03em; margin:3px 0 5px; color:#fafafa; text-transform:none }
+.rs-card .rs-meta a { color:inherit; text-decoration:none }
+.rs-card .rs-meta p { margin:0; color:#d0cfcd; font-size:clamp(14px,5.5cqw,20px); line-height:1.25; font-weight:400; }
+.rs-meta del,.rs-meta b { font-size:.76em; display:inline-block; }
+.rs-meta b { color:#d7fc90 }
+.rs-card .rs-action { flex:none; width:clamp(44px,22cqw,72px); aspect-ratio:1; background:#161616; border:1px solid #ffffff38; color:#fff; border-radius:50%; display:block; overflow:hidden; transition:background .16s; }
+.rs-action span { display:grid; grid-template-columns:1fr 1fr; width:200%; height:100%; place-items:center; transition:transform .22s ease-out }
+.rs-action svg { width:43%; height:43%; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+.rs-card:is(:hover,:focus-within) .rs-action { background:black }
+.rs-card:is(:hover,:focus-within) .rs-action span { transform:translateX(-50%) }
+.rs-card :focus-visible { outline:2px solid #bcf75d; outline-offset:2px }
+.rs-card .rs-slide:focus-visible { outline-offset:-4px }
+@container (max-width:215px) {
+    .rs-card .rs-body { gap:5px; padding:5px 5px 9px; align-items:flex-end }
+    .rs-card .rs-gallery { aspect-ratio:1/1.07; }
+    .rs-card .rs-meta small { font-size:9px }
+    .rs-card .rs-meta h3 { font-size:15px !important; }
+    .rs-card .rs-heart .favorite-toggle { width:31px; height:31px }
+    .rs-heart { top:6px; right:6px }
+    .rs-label { top:8px; left:6px; padding:5px 6px }
+}
+@media(prefers-reduced-motion:reduce){ .rs-card,.rs-card * { transition:none !important } }

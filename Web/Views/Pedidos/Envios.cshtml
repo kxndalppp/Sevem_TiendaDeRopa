@@ -31,7 +31,7 @@
         {
             @foreach (var pedido in Model)
             {
-                <section class="shipping-order">
+                <section class="shipping-order" data-queue="@(pedido.EnviadoEn.HasValue?"En camino":"Por despachar")">
                     <div class="shipping-order-details">
                         <p class="admin-eyebrow">Pedido #@pedido.PedidoId · @pedido.CreadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
                         <h2>@pedido.NombreCliente</h2>

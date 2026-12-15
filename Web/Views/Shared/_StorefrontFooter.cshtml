@@ -1,11 +1,68 @@
-<footer class="storefront-footer">
-    <nav aria-label="Información de la tienda">
-        <a asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes y contacto</a>
-        <a asp-controller="Catalogo" asp-action="Devoluciones">Cambios y devoluciones</a>
-        <a asp-controller="Catalogo" asp-action="Terminos">Términos y condiciones</a>
-        <a asp-controller="Catalogo" asp-action="Privacidad">Privacidad</a>
-        <a href="/sitemap.xml">Mapa del sitio</a>
-    </nav>
-    <p>RAGESHIT · Costa Rica</p>
-    <a asp-area="Admin" asp-controller="Admin" asp-action="Login">Administración</a>
+@inject IConfiguration Configuration
+@{
+    var phone = new string((Configuration["Contacto:WhatsApp"] ?? "").Where(char.IsDigit).ToArray());
+    var cliente = User.IsInRole("Cliente");
+    string Cuenta(string action) {
+        var destino = action=="Beneficios" ? Url.Action("Index","Beneficios")! : Url.Action(action,"Cuenta")!;
+        return cliente ? destino : Url.Action("Ingresar","Cuenta",new {returnUrl=destino})!;
+    }
+}
+<link rel="stylesheet" href="~/css/pie.css" asp-append-version="true"/>
+<link rel="stylesheet" href="~/css/buscador.css" asp-append-version="true"/>
+<script src="~/js/buscador.js" asp-append-version="true" defer></script>
+<footer id="pie" class="storefront-footer">
+    <div class="rf-cover">
+        <img src="/img/hero/rag-ascensor.webp" alt="" loading="lazy"/>
+        <img src="/img/hero/rag.webp" alt="" loading="lazy"/>
+        <h2>Explorá la colección</h2>
+        @await Html.PartialAsync("_Buscador", false)
+        <a href="/?orden=novedades#catalogo">Ver novedades</a>
+    </div>
+    <a class="rf-brand" href="/" aria-label="RAGESHIT · Inicio">
+        <span><img src="~/img/hero/rage-signature.png" alt="" loading="lazy"/></span>
+        <img src="~/img/hero/rage-marks.png" loading="lazy" alt=""/>
+    </a>
+    <div class="rf-grid">
+        <nav aria-label="Tienda">
+            <h2>Tienda</h2>
+            <a href="/?orden=recientes#catalogo">Catálogo</a>
+            <a href="/?orden=novedades#catalogo">Novedades</a>
+            <a href="/?disponible=true#catalogo">Disponibles</a>
+            <a href="/?exclusivo=true#catalogo">Exclusivos</a>
+        </nav>
+        <nav aria-label="Cuenta de cliente">
+            <h2>Mi cuenta</h2>
+            <a href="@Cuenta("Perfil")">@(cliente?"Mi perfil":"Iniciar sesión")</a>
+            <a href="@Cuenta("Pedidos")">Mis pedidos</a>
+            <a href="@Cuenta("Favoritos")">Favoritos</a>
+            <a href="@Cuenta("Beneficios")">Beneficios</a>
+        </nav>
+        <nav aria-label="Atención al cliente">
+            <h2>Ayuda</h2>
+            <a asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes</a>
+            <a asp-controller="Catalogo" asp-action="Devoluciones">Cambios y devoluciones</a>
+            <a asp-controller="Compra" asp-action="Carrito">Mi carrito</a>
+            @if(phone.Length>0){
+                <a href="https://wa.me/@phone" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+            }
+            @if(Configuration["Contacto:Correo"]?.Trim() is {Length: >0} email){
+                <a href="mailto:@email">Escribinos ↗</a>
+            }else if(phone.Length==0){
+                <a asp-controller="Catalogo" asp-action="Ayuda" asp-fragment="contacto">Contacto</a>
+            }
+        </nav>
+        <a class="rf-top" href="#top"><span aria-hidden="true">↑</span>Volver arriba</a>
+        <div class="rf-info">
+            <p>RAGESHIT<br/>Streetwear de Costa Rica.</p>
+            <small>CRC · SINPE Móvil</small>
+        </div>
+    </div>
+    <div class="rf-meta">
+        <small>© @DateTime.Today.Year RAGESHIT</small>
+        <nav aria-label="Información de la tienda">
+            <a asp-controller="Catalogo" asp-action="Privacidad">Privacidad</a>
+            <a asp-controller="Catalogo" asp-action="Terminos">Términos y condiciones</a>
+            <a href="/sitemap.xml">Mapa del sitio</a>
+        </nav>
+    </div>
 </footer>

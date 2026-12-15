@@ -5,7 +5,7 @@ body,h1,h2,h3,h4,button,input,select,textarea,.storefront-nav a,.storefront-nav 
 h1,h2,.admin-card h1{font-weight:500!important;letter-spacing:-.03em;text-transform:none}
 h1,.store-header h1,.admin-header h1,.home-hero h1{font-size:clamp(2rem,5vw,3.5rem)!important}
 .store-kicker,.catalog-brand,.admin-eyebrow,.brand-landing-kicker{text-transform:none;letter-spacing:0;color:var(--color-muted)}
-article,.catalog-card,.admin-card,.purchase-card,.cart-list,.policy-content,.help-section,.dashboard-panel,.dashboard-metric,.order-filters,.admin-order-card,.inventory-table-wrap,.history-table-wrap,.variant-list,.variant-add,.category-admin,.catalog-search-form,.checkout-summary,.customer-order,.receipt-review,.shipping-order,.in-person-sale-card,.error{border:1px solid var(--color-border)!important;border-radius:4px!important;box-shadow:none!important;background:var(--color-surface);color:var(--color-charcoal)}
+article:not(.rs-card),.catalog-card,.admin-card,.purchase-card,.cart-list,.policy-content,.help-section,.dashboard-panel,.dashboard-metric,.order-filters,.admin-order-card,.inventory-table-wrap,.history-table-wrap,.variant-list,.variant-add,.category-admin,.catalog-search-form,.checkout-summary,.customer-order,.receipt-review,.shipping-order,.in-person-sale-card,.error{border:1px solid var(--color-border)!important;border-radius:4px!important;box-shadow:none!important;background:var(--color-surface);color:var(--color-charcoal)}
 .catalog-card{border-color:transparent!important;background:transparent}
 .catalog-card:hover{transform:none;box-shadow:none}
 .catalog-card-details{padding:.75rem 0}

@@ -13,7 +13,11 @@
     });
     function filter() {
         const term = normalize(input.value);
-        links.forEach(link => link.hidden = !normalize(link.textContent).includes(term));
+        const direct = links.some(link => normalize(link.textContent).includes(term));
+        links.forEach(link => {
+            const label = direct ? link.textContent : link.dataset.group + " " + link.textContent;
+            link.hidden = !normalize(label).includes(term);
+        });
         search.querySelector("p").hidden = links.some(link => !link.hidden);
     }
     input.addEventListener("input", filter);

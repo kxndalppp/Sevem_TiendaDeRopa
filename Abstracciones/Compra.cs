@@ -71,6 +71,7 @@ public sealed class ResumenAdministrativo
 
 public sealed class VentaDiaria
 {
+    public decimal TotalWeb { get; set; }
     public DateTime Fecha { get; set; }
     public int Pedidos { get; set; }
     public decimal Total { get; set; }

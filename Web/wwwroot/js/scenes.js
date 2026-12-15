@@ -1,50 +1,66 @@
-// Escenas de la portada ligadas al scroll: texto que se revela letra por letra,
-// objetos que se acercan/giran y tira de fotos. Sin librerías. Respeta movimiento reducido.
 (() => {
-    const scenes = [...document.querySelectorAll('[data-scene]')];
-    if (!scenes.length) return;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const clamp = v => Math.min(1, Math.max(0, v));
-
-    // Texto letra por letra: el texto original queda para lectores de pantalla.
-    const texts = scenes.map(sc => {
-        const p = sc.querySelector('[data-reveal]');
-        if (!p) return null;
-        const original = p.textContent.trim();
-        const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = original;
-        const vis = document.createElement('span'); vis.setAttribute('aria-hidden', 'true');
-        const chars = [];
-        original.split(' ').forEach((word, i, all) => {
-            const w = document.createElement('span'); w.className = 'w';
-            [...word].forEach(c => { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; w.append(s); chars.push(s); });
-            vis.append(w); if (i < all.length - 1) vis.append(' ');
-        });
-        p.replaceChildren(sr, vis);
-        return { chars, shown: -1 };
+    const dialog = document.querySelector('.rs-view');
+    if (!dialog) return;
+    const photos = [...document.querySelectorAll('.rs-looks img')];
+    let current = 0;
+    function show(index) {
+        current = (index + photos.length) % photos.length;
+        const photo = photos[current];
+        const preview = dialog.querySelector('img');
+        preview.src = photo.src;
+        preview.alt = photo.alt;
+        dialog.querySelector('span').textContent = (current + 1) + ' / ' + photos.length + ' · ' + photo.alt;
+        if (!dialog.open) dialog.showModal();
+    }
+    photos.forEach((photo, i) => photo.parentElement.addEventListener('click', () => show(i)));
+    dialog.querySelectorAll('div button').forEach((button, i) =>
+        button.addEventListener('click', () => show(current + (i ? 1 : -1))));
+    dialog.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') show(current - 1);
+        if (e.key === 'ArrowRight') show(current + 1);
     });
+    dialog.addEventListener('click', e => {
+        if (e.target === dialog) dialog.close();
+    });
+})();
 
-    if (reduce) { texts.forEach(t => t && t.chars.forEach(c => c.classList.add('on'))); document.documentElement.classList.add('scenes-static'); return; }
-
-    let queued = false;
-    const update = () => {
-        queued = false;
-        const vh = innerHeight;
-        scenes.forEach((sc, i) => {
-            const r = sc.getBoundingClientRect();
-            if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) return;
-            const p = clamp(-r.top / Math.max(1, r.height - vh));
-            const e = clamp(p * 1.7);                   // avance rápido al inicio, queda fijo al final
-            sc.style.setProperty('--p', p.toFixed(4));
-            sc.style.setProperty('--e', (1 - Math.pow(1 - e, 3)).toFixed(4));
-            const t = texts[i];
-            if (t) {
-                const n = Math.round(clamp((p - 0.06) / 0.5) * t.chars.length);
-                if (n !== t.shown) { t.chars.forEach((c, k) => c.classList.toggle('on', k < n)); t.shown = n; }
+// Track the native scroll position without intercepting wheel or touch events.
+(() => {
+    const root = document.querySelector('.campaign');
+    if (!root) return;
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    const targets = [...root.querySelectorAll('.stage,.rs-paper header,.rs-looks,.rs-archive,.rs-post')];
+    const ease = value => {
+        const t = Math.max(0, Math.min(1, value));
+        return t * t * (3 - 2 * t);
+    };
+    let pending = false;
+    function update() {
+        pending = false;
+        if (!motion.matches) return;
+        const h = window.innerHeight;
+        const rects = targets.map(el => el.getBoundingClientRect());
+        targets.forEach((el, index) => {
+            const {top, bottom, height} = rects[index];
+            const distance = Math.min(h * .58, height * .72 + 100);
+            const enter = ease(1 - (h - top) / distance);
+            const out = ease((Math.min(height, h) - bottom) / Math.min(height, h));
+            el.style.setProperty('--enter', enter.toFixed(4));
+            el.style.setProperty('--out', out.toFixed(4));
+            if (el.classList.contains('rs-post')) {
+                el.style.setProperty('--lift', ease(1.25 - (h - top) / distance).toFixed(4));
             }
         });
-    };
-    const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
-    addEventListener('scroll', ask, { passive: true });
-    addEventListener('resize', ask);
+    }
+    function schedule() {
+        if (pending || !motion.matches) return;
+        pending = true;
+        requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', schedule, {passive:true});
+    window.addEventListener('resize', schedule);
+    window.addEventListener('pageshow', schedule);
+    motion.addEventListener('change', schedule);
+    new ResizeObserver(schedule).observe(root);
     update();
 })();

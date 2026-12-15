@@ -30,7 +30,7 @@
         {
             @foreach (var pedido in Model)
             {
-                <section class="receipt-review">
+                <section class="receipt-review" data-queue="@(pedido.Estado=="Pendiente"?"Reservas":"Por verificar")">
                     <div class="receipt-details">
                         <p class="admin-eyebrow">Pedido #@pedido.PedidoId · @pedido.CreadoEn.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
                         <h2>@pedido.NombreCliente</h2>

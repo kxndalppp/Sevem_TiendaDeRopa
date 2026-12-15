@@ -138,11 +138,12 @@ public class AdminController(
 
     [Authorize(Roles = "Admin")]
     [HttpGet]
-    public async Task<IActionResult> Panel()
+    public async Task<IActionResult> Panel(int dias = 30)
     {
+        if (dias is not (7 or 14 or 30 or 90)) dias = 30;
         bool Puede(string permiso) => AccesosPanel.Permite(HttpContext.Items[typeof(PerfilPanel)] as PerfilPanel, permiso);
         var resumen = compra.ObtenerResumenAdministrativoAsync();
-        var ventasTask = Puede("Reportes") ? compra.ListarVentasDiariasAsync(7) : null;
+        var ventasTask = Puede("Reportes") ? compra.ListarVentasDiariasAsync(dias * 2) : null;
         var stockTask = Puede("Inventario") ? compra.ListarVariantesStockBajoAsync(10) : null;
         var reservasTask = Puede("Pagos") ? compra.ListarPagosPendientesAsync() : null;
         var alertasTask = Puede("Pedidos") ? compra.ListarAlertasOperativasAsync() : null;
@@ -156,7 +157,8 @@ public class AdminController(
             VisitantesActivos = actividad.Visitors,
             CarritosActivos = actividad.Carts,
             ClientesRegistrados = clientesTask is null ? 0 : await clientesTask,
-            VentasSieteDias = ventasTask is null ? [] : (await ventasTask).ToList(),
+            Dias = dias,
+            VentasDiarias = ventasTask is null ? [] : (await ventasTask).ToList(),
             AlertasStock = stockTask is null ? [] : (await stockTask).ToList(),
             ReservasActivas = reservasTask is null ? [] : (await reservasTask)
                 .Where(pedido => pedido.Estado == "Pendiente" && pedido.VenceEn > DateTime.UtcNow)

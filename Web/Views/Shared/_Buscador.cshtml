@@ -1,0 +1,54 @@
+@model bool
+@{
+    var prefix = Model ? "catalog" : "footer";
+    var marcaActual = (Model ? ViewData["Marca"] : null) as int?;
+    var busquedaActual = (Model ? ViewData["Busqueda"] : null) as string;
+    var ordenActual = (Model ? ViewData["Orden"] : null) as string ?? "recientes";
+    var tallaActual = (Model ? ViewData["Talla"] : null) as string;
+    var colorActual = (Model ? ViewData["Color"] : null) as string;
+    var disponibleActual = (Model ? ViewData["Disponible"] : null) as bool? == true;
+    var precioMinActual = (Model ? ViewData["PrecioMin"] : null) as decimal?;
+    var precioMaxActual = (Model ? ViewData["PrecioMax"] : null) as decimal?;
+    var exclusivoActual = (Model ? ViewData["Exclusivo"] : null) as bool? == true;
+    var tipoProductoActual = (Model ? ViewData["TipoProducto"] : null) as string;
+    var estadoPrendaActual = (Model ? ViewData["EstadoPrenda"] : null) as string;
+    var marcaOriginalActual = (Model ? ViewData["MarcaOriginal"] : null) as string;
+    var epocaEstiloActual = (Model ? ViewData["EpocaEstilo"] : null) as string;
+    var categoriaActual = (Model ? ViewData["Categoria"] : null) as string;
+    var soloAgotados = (Model ? ViewData["SoloAgotados"] : null) as bool? == true;
+    var count = new bool[]{tallaActual!=null,colorActual!=null,disponibleActual,precioMinActual!=null,precioMaxActual!=null,exclusivoActual,epocaEstiloActual!=null,ordenActual!="recientes",soloAgotados,categoriaActual!=null}.Count(x=>x);
+}
+<form action="/#catalogo" method="get" class="rs-lookup" role="search" aria-label="@(Model?"Buscar en catálogo":"Buscar en la tienda")">
+@if (categoriaActual is not null) { <input type="hidden" name="categoria" value="@categoriaActual" /> }
+            @if (soloAgotados) { <input type="hidden" name="soloAgotados" value="true" /> }
+    @if(marcaActual.HasValue){<input type="hidden" name="marca" value="@marcaActual"/>}
+    @if(tipoProductoActual!=null){<input type="hidden" name="tipoProducto" value="@tipoProductoActual"/>}
+    @if(estadoPrendaActual!=null){<input type="hidden" name="estadoPrenda" value="@estadoPrendaActual"/>}
+    @if(marcaOriginalActual!=null){<input type="hidden" name="marcaOriginal" value="@marcaOriginalActual"/>}
+    <div class="rs-query">
+        <div class="rs-pill @(string.IsNullOrEmpty(busquedaActual)?"":"expanded")">
+            <input id="@(prefix)-search" aria-label="Buscar prendas" type="search" name="q" placeholder="Buscá una prenda" value="@busquedaActual" maxlength="100" autocomplete="off" enterkeyhint="search"/>
+            <button class="button-link rs-go" type="submit" aria-label="Buscar" hidden><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+            <button class="button-link rs-switch" type="button" aria-label="Abrir búsqueda" aria-controls="@(prefix)-search" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M16 16l5 5"/><path d="m9 9 6 6m-6 0 6-6"/></svg></button>
+        </div>
+        <button class="button-link rs-refine" type="button" aria-label="Filtros" aria-expanded="false" aria-controls="@(prefix)-filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Filtros</span>@if(count>0){<b>@count</b>}</button>
+        @if(Model){<div id="smart-suggestions" class="smart-suggestions" hidden></div>}
+    </div>
+    <div id="@(prefix)-filters" class="rs-fold" inert><div><div class="rs-fields">
+                <label class="visually-hidden" for="@(prefix)-sort">Ordenar</label>
+                <select id="@(prefix)-sort" name="orden">
+                    <option value="recientes" selected="@(ordenActual == "recientes")">Más recientes</option>
+                    <option value="novedades" selected="@(ordenActual == "novedades")">Novedades</option>
+                    <option value="precio-menor" selected="@(ordenActual == "precio-menor")">Precio: menor a mayor</option>
+                    <option value="precio-mayor" selected="@(ordenActual == "precio-mayor")">Precio: mayor a menor</option>
+                </select>
+                <input type="search" name="talla" value="@tallaActual" placeholder="Talla (ej. M)" maxlength="10" aria-label="Filtrar por talla" />
+                <input type="search" name="color" value="@colorActual" placeholder="Color" maxlength="30" aria-label="Filtrar por color" />
+                <input type="search" name="epocaEstilo" value="@epocaEstiloActual" placeholder="Estilo" maxlength="60" aria-label="Filtrar por década o estilo" />
+                <input type="number" name="precioMin" value="@(precioMinActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio mínimo" min="0" step="0.01" aria-label="Precio mínimo" />
+                <input type="number" name="precioMax" value="@(precioMaxActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio máximo" min="0" step="0.01" aria-label="Precio máximo" />
+                @if (!soloAgotados) { <label class="catalog-check"><input type="checkbox" name="disponible" value="true" checked="@disponibleActual" /> Disponible</label> }
+                <label class="catalog-check"><input type="checkbox" name="exclusivo" value="true" checked="@exclusivoActual" /> Exclusivos</label>
+        <button class="button-link rs-apply" type="submit">Aplicar filtros</button>
+    </div></div></div>
+</form>

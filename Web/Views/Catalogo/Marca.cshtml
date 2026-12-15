@@ -20,6 +20,7 @@
     <link href="/css/site.css" rel="stylesheet" />
     <link href="/css/theme.css" rel="stylesheet" />
     <script src="/js/storefront.js" defer></script>
+    <partial name="_TarjetaRecursos" />
 </head>
 <body>
     <partial name="_StorefrontNav" />
@@ -52,37 +53,7 @@
             <div class="catalog-grid">
                 @foreach (var producto in Model.Productos)
                 {
-                    <article class="catalog-card">
-                        <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId" aria-label="Ver @producto.Nombre">
-                            @if (!string.IsNullOrWhiteSpace(producto.Imagen))
-                            {
-                                <img src="@producto.Imagen" alt="@producto.Nombre" loading="lazy" />
-                            }
-                            else
-                            {
-                                <span class="image-placeholder">@Model.Marca.Nombre</span>
-                            }
-                            @if (producto.PublicadoEnUtc is DateTime publicado && DateTime.UtcNow - DateTime.SpecifyKind(publicado, DateTimeKind.Utc) is var antiguedad && antiguedad >= TimeSpan.Zero && antiguedad <= TimeSpan.FromDays(14)) { <span class="product-badge badge-new">NEW</span> }
-                            @if (producto.TipoProducto == "SegundaMano") { <span class="product-badge badge-vintage">VINTAGE</span> }
-                            @if (producto.Exclusivo) { <span class="product-badge badge-limited">LIMITED</span> }
-                            @if (producto.EsPiezaUnica && producto.Stock > 0) { <span class="product-badge badge-one-available">ONE AVAILABLE</span> }
-                            @if (producto.Stock == 0) { <span class="sold-out-badge">SOLD OUT</span> }
-                        </a>
-                        <div class="catalog-card-details">
-                            <p class="catalog-brand">@Model.Marca.Nombre</p>
-                            <h3>@producto.Nombre</h3>
-                            @if (producto.PrecioAnterior is decimal anterior && anterior > producto.Precio)
-                            {
-                                var descuento = Math.Round((1 - producto.Precio / anterior) * 100);
-                                <p class="catalog-price"><span class="old-price">₡@anterior.ToString("N0")</span> ₡@producto.Precio.ToString("N0") <span class="discount-badge">-@descuento.ToString("0")%</span></p>
-                            }
-                            else
-                            {
-                                <p class="catalog-price">₡@producto.Precio.ToString("N0")</p>
-                            }
-                            <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@producto.ProductoId">Ver prenda</a>
-                        </div>
-                    </article>
+                    @await Html.PartialAsync("_TarjetaProducto", new Web.Models.TarjetaProducto(producto))
                 }
             </div>
             @if (Model.Paginas > 1)

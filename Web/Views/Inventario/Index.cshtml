@@ -20,10 +20,10 @@
         <p>Panel de administración</p>
         <h1>Inventario</h1>
         <nav>
-            <a asp-controller="Admin" asp-action="Panel">Panel</a>
+
             <a asp-controller="Inventario" asp-action="Crear">Agregar producto</a>
             <a asp-controller="Inventario" asp-action="Historial">Historial de stock</a>
-            <a href="/">Ver tienda</a>
+
         </nav>
     </header>
     <main class="inventory-content">
@@ -43,7 +43,7 @@
             </select></label>
             <button type="submit">Filtrar</button><a asp-action="Index">Limpiar</a>
         </form>
-        <section class="category-admin">
+        <details class="ra-categories"><summary>Gestionar categorías (@Model.Categorias.Count())</summary><section class="category-admin">
             <div>
                 <h2>Categorías</h2>
                 <p>@string.Join(" · ", Model.Categorias.Select(c => c.Nombre))</p>
@@ -55,6 +55,13 @@
                 <button type="submit">Crear categoría</button>
             </form>
         </section>
+        </details>
+        <div class="ra-stats" aria-label="Productos de esta página">
+            <div>En esta página<strong>@Model.Productos.Count()</strong></div>
+            <div>Publicados<strong>@Model.Productos.Count(p=>p.Activo && p.Publicado)</strong></div>
+            <div>Sin stock<strong>@Model.Productos.Count(p=>p.Stock==0)</strong></div>
+            <div>Unidades<strong>@Model.Productos.Sum(p=>p.Stock)</strong></div>
+        </div>
         <div class="inventory-table-wrap">
             <table class="inventory-table">
                 <thead>

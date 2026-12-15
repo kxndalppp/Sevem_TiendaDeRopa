@@ -13,6 +13,7 @@
     {
         <link rel="stylesheet" href="~/css/beneficios.css" asp-append-version="true" />
     }
+    @if (ViewData["Seccion"] as string == "Favoritos") { <partial name="_TarjetaRecursos" /> }
 </head>
 <body class="mi-cuenta">
     <header class="ac-top">

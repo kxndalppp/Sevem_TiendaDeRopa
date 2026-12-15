@@ -15,14 +15,16 @@
             btn.setAttribute('aria-pressed', String(btn === thumb));
     });
     for (const link of document.querySelectorAll('a[data-preview]')) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'qr-open';
-        button.textContent = 'Vista rápida';
+        const button = link;
+        button.setAttribute('role','button');
+        button.classList.add('qr-open');
+        button.title = 'Vista rápida';
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-label', 'Vista rápida · ' + (link.closest('article')?.querySelector('h3')?.textContent || link.querySelector('img')?.alt || 'prenda'));
-        link.after(button);
-        button.onclick = async () => {
+        button.onkeydown = e => { if (e.key === ' ') { e.preventDefault(); button.click(); } };
+        button.onclick = async event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
             const controller = request = new AbortController();
             body.textContent = 'Consultando disponibilidad…';
             modal.showModal();

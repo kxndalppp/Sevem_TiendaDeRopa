@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="~/css/vista-rapida.css" asp-append-version="true" />
     <script src="~/js/vista-rapida.js" asp-append-version="true" defer></script>
     <link rel='stylesheet' href='~/css/catalogo.css' asp-append-version='true' />
+    <partial name="_TarjetaRecursos" />
 </head>
 <body>
     @{
@@ -116,44 +117,14 @@
                 <div class="catalog-grid">
                     @foreach (var seleccionado in productosPortada)
                     {
-                        <article class="catalog-card"><a class="catalog-product-image" data-preview="@seleccionado.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@seleccionado.ProductoId">@if (!string.IsNullOrWhiteSpace(seleccionado.Imagen)) { <img src="@seleccionado.Imagen" alt="@seleccionado.Nombre" loading="lazy" /> }</a><div class="catalog-card-details"><p class="catalog-brand">@seleccionado.Marca</p><h3>@seleccionado.Nombre</h3><p class="catalog-price">₡@seleccionado.Precio.ToString("N0")</p></div></article>
+                        @await Html.PartialAsync("_TarjetaProducto", new Web.Models.TarjetaProducto(seleccionado, favoritos.Contains(seleccionado.ProductoId)))
                     }
                 </div>
             }
         </section>
     }
     <section id="catalogo" class="catalog-tools" aria-label="Buscar y ordenar productos">
-        <form asp-action="Index" method="get" asp-fragment="catalogo" class="catalog-search-form">
-@if (categoriaActual is not null) { <input type="hidden" name="categoria" value="@categoriaActual" /> }
-            @if (soloAgotados) { <input type="hidden" name="soloAgotados" value="true" /> }
-            <label class="visually-hidden" for="catalog-search">Buscar prendas</label>
-            <div class="browse-tools"><div class="browse-search">
-                <input id="catalog-search" type="search" name="q" value="@busquedaActual" placeholder="Buscar prendas" maxlength="100" />
-                <div id="smart-suggestions" class="smart-suggestions" hidden></div>
-                </div>
-                <label class="visually-hidden" for="catalog-sort">Ordenar</label>
-                <select id="catalog-sort" name="orden">
-                    <option value="recientes" selected="@(ordenActual == "recientes")">Más recientes</option>
-                    <option value="novedades" selected="@(ordenActual == "novedades")">Novedades</option>
-                    <option value="precio-menor" selected="@(ordenActual == "precio-menor")">Precio: menor a mayor</option>
-                    <option value="precio-mayor" selected="@(ordenActual == "precio-mayor")">Precio: mayor a menor</option>
-                </select>
-                <button type="submit">Aplicar</button>
-            </div>
-            <details class="browse-options">
-                <summary>Más filtros</summary>
-                <div class="browse-fields">
-                <input type="search" name="talla" value="@tallaActual" placeholder="Talla (ej. M)" maxlength="10" aria-label="Filtrar por talla" />
-                <input type="search" name="color" value="@colorActual" placeholder="Color" maxlength="30" aria-label="Filtrar por color" />
-                <input type="search" name="epocaEstilo" value="@epocaEstiloActual" placeholder="Estilo" maxlength="60" aria-label="Filtrar por década o estilo" />
-                <input type="number" name="precioMin" value="@(precioMinActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio mínimo" min="0" step="0.01" aria-label="Precio mínimo" />
-                <input type="number" name="precioMax" value="@(precioMaxActual?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Precio máximo" min="0" step="0.01" aria-label="Precio máximo" />
-                @if (!soloAgotados) { <label class="catalog-check"><input type="checkbox" name="disponible" value="true" checked="@disponibleActual" /> Disponible</label> }
-                <label class="catalog-check"><input type="checkbox" name="exclusivo" value="true" checked="@exclusivoActual" /> Exclusivos</label>
-                <button type="submit">Aplicar filtros</button>
-            </div>
-            </details>
-        </form>
+        @await Html.PartialAsync("_Buscador", true)
         @if (filtros.Count>0)
         {
             <nav class="browse-chips" aria-label="Filtros aplicados">
@@ -193,40 +164,7 @@
                 <div class="catalog-grid bestsellers-grid">
                     @foreach (var productoMasVendido in masVendidos)
                     {
-                        <article class="catalog-card">
-                            <a class="catalog-product-image" data-preview="@productoMasVendido.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@productoMasVendido.ProductoId" aria-label="Ver @productoMasVendido.Nombre">
-                                @if (!string.IsNullOrWhiteSpace(productoMasVendido.Imagen))
-                                {
-                                    <img src="@productoMasVendido.Imagen" alt="@productoMasVendido.Nombre" loading="lazy" />
-                                }
-                                else
-                                {
-                                    <span class="image-placeholder">@productoMasVendido.Marca</span>
-                                }
-                                @if (productoMasVendido.Destacado) { <span class="featured-badge">Destacado</span> }
-                                @if (productoMasVendido.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
-                            </a>
-                            <div class="catalog-card-details">
-                                <p class="catalog-brand">@productoMasVendido.Marca</p>
-                                <h3>@productoMasVendido.Nombre</h3>
-                                @if (productoMasVendido.PrecioAnterior.HasValue && productoMasVendido.PrecioAnterior.Value > productoMasVendido.Precio)
-                                {
-                                    var ahorroMasVendido = Math.Round((1 - (productoMasVendido.Precio / productoMasVendido.PrecioAnterior.Value)) * 100);
-                                    <p class="catalog-price"><span class="old-price">₡@productoMasVendido.PrecioAnterior.Value.ToString("N0")</span> ₡@productoMasVendido.Precio.ToString("N0") <span class="discount-badge">-@ahorroMasVendido.ToString("0")%</span></p>
-                                }
-                                else
-                                {
-                                    <p class="catalog-price">₡@productoMasVendido.Precio.ToString("N0")</p>
-                                }
-                                @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel
-                                {
-                                    ProductoId = productoMasVendido.ProductoId,
-                                    EsFavorito = favoritos.Contains(productoMasVendido.ProductoId),
-                                    ReturnUrl = Context.Request.Path + Context.Request.QueryString
-                                })
-                                <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@productoMasVendido.ProductoId">Ver prenda</a>
-                            </div>
-                        </article>
+                        @await Html.PartialAsync("_TarjetaProducto", new Web.Models.TarjetaProducto(productoMasVendido, favoritos.Contains(productoMasVendido.ProductoId)))
                     }
                 </div>
             </section>
@@ -238,10 +176,7 @@
                 <div class="catalog-grid bestsellers-grid">
                     @foreach (var item in novedades)
                     {
-                        <article class="catalog-card">
-                            <a class="catalog-product-image" data-preview="@item.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" />@if (item.Exclusivo) { <span class="featured-badge">Exclusivo</span> }</a>
-                            <div class="catalog-card-details"><p class="catalog-brand">@item.Marca</p><h3>@item.Nombre</h3><p class="catalog-price">₡@item.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">Ver prenda</a></div>
-                        </article>
+                        @await Html.PartialAsync("_TarjetaProducto", new Web.Models.TarjetaProducto(item, favoritos.Contains(item.ProductoId)))
                     }
                 </div>
             </section>
@@ -253,7 +188,7 @@
                 <div class="catalog-grid bestsellers-grid">
                     @foreach (var item in recientes)
                     {
-                        <article class="catalog-card"><a class="catalog-product-image" data-preview="@item.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" /></a><div class="catalog-card-details"><p class="catalog-brand">@item.Marca</p><h3>@item.Nombre</h3><p class="catalog-price">₡@item.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">Ver prenda</a></div></article>
+                        @await Html.PartialAsync("_TarjetaProducto", new Web.Models.TarjetaProducto(item, favoritos.Contains(item.ProductoId)))
                     }
                 </div>
             </section>
@@ -265,7 +200,7 @@
                 <div class="catalog-grid bestsellers-grid">
                     @foreach (var item in ultimas)
                     {
-                        <article class="catalog-card"><a class="catalog-product-image" data-preview="@item.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId"><img src="@item.Imagen" alt="@item.Nombre" loading="lazy" /><span class="sold-out-badge">Solo @item.Stock</span></a><div class="catalog-card-details"><p class="catalog-brand">@item.Marca</p><h3>@item.Nombre</h3><p class="catalog-price">₡@item.Precio.ToString("N0")</p><a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">Ver prenda</a></div></article>
+                        @await Html.PartialAsync("_TarjetaProducto", new Web.Models.TarjetaProducto(item, favoritos.Contains(item.ProductoId)))
                     }
                 </div>
             </section>
@@ -282,51 +217,7 @@
                 <div class="catalog-grid">
                     @foreach (var p in productos)
                     {
-                        <article class="catalog-card">
-                            <a class="catalog-product-image" data-preview="@p.ProductoId" asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId" aria-label="Ver @p.Nombre">
-                                @if (!string.IsNullOrWhiteSpace(p.Imagen))
-                                {
-                                    <img src="@p.Imagen" alt="@p.Nombre" loading="lazy" />
-                                }
-                                else
-                                {
-                                    <span class="image-placeholder">@p.Marca</span>
-                                }
-                                @if (p.PublicadoEnUtc is DateTime publicado && DateTime.UtcNow - DateTime.SpecifyKind(publicado, DateTimeKind.Utc) is var antiguedad && antiguedad >= TimeSpan.Zero && antiguedad <= TimeSpan.FromDays(14)) { <span class="product-badge badge-new">Nuevo</span> }
-                                @if (p.TipoProducto == "SegundaMano") { <span class="product-badge badge-vintage">VINTAGE</span> }
-                                @if (p.Exclusivo) { <span class="product-badge badge-limited">Exclusivo</span> }
-                                @if (p.EsPiezaUnica && p.Stock > 0) { <span class="product-badge badge-one-available">Pieza única</span> }
-                                @if (p.Destacado && !p.Exclusivo) { <span class="featured-badge">Selección</span> }
-                                @if (p.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
-                            </a>
-                            <div class="catalog-card-details">
-                                <p class="catalog-brand">@p.Marca</p>
-                                <h3>@p.Nombre</h3>
-                                @if (p.PrecioAnterior.HasValue && p.PrecioAnterior.Value > p.Precio)
-                                {
-                                    var ahorro = Math.Round((1 - (p.Precio / p.PrecioAnterior.Value)) * 100);
-                                    <p class="catalog-price"><span class="old-price">₡@p.PrecioAnterior.Value.ToString("N0")</span> ₡@p.Precio.ToString("N0") <span class="discount-badge">-@ahorro.ToString("0")%</span></p>
-                                }
-                                else
-                                {
-                                    <p class="catalog-price">₡@p.Precio.ToString("N0")</p>
-                                }
-                                @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel
-                                {
-                                    ProductoId = p.ProductoId,
-                                    EsFavorito = favoritos.Contains(p.ProductoId),
-                                    ReturnUrl = Context.Request.Path + Context.Request.QueryString
-                                })
-                                @if (p.Stock > 0)
-                                {
-                                    <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@p.ProductoId">Ver tallas y comprar</a>
-                                }
-                                else
-                                {
-                                    <span class="sold-out-label">Agotado por ahora</span>
-                                }
-                            </div>
-                        </article>
+                        @await Html.PartialAsync("_TarjetaProducto", new Web.Models.TarjetaProducto(p, favoritos.Contains(p.ProductoId)))
                     }
                 </div>
             </section>

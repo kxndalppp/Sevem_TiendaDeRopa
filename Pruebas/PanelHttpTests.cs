@@ -60,7 +60,14 @@ public sealed partial class ReservasTests
             using var beneficios = await cliente.GetAsync("/Beneficios");
             Assert.Equal(HttpStatusCode.Redirect, beneficios.StatusCode);
             Assert.Equal("/Cuenta/Ingresar?returnUrl=%2FBeneficios", beneficios.Headers.Location?.OriginalString);
+            await db.ExecuteAsync("""
+                INSERT dbo.ProductoImagenes(ProductoId,Url,Orden) VALUES
+                (2,'/img/hero/rag-tee-blanca.webp',2),(2,'/img/hero/rag-tee-negra.webp',1);
+                """);
             var tienda = await cliente.GetStringAsync("/");
+            Assert.Contains("class=\"rs-card\"",tienda);
+            Assert.Contains("Foto 2 de 2",tienda);
+            Assert.True(tienda.IndexOf("rag-tee-negra.webp\" alt=\"Camiseta de prueba",StringComparison.Ordinal) >= 0);
             Assert.Contains("RAGESHIT",tienda);
             Assert.DoesNotContain("Todas las marcas",tienda);
             Assert.Single(Regex.Matches(tienda,"data-logo=").Cast<Match>());
@@ -92,7 +99,12 @@ public sealed partial class ReservasTests
             Assert.DoesNotContain("<html", rapida);
             using var inexistente = await cliente.GetAsync("/Compra/VistaRapida/2147483647");
             Assert.Equal(HttpStatusCode.NotFound,inexistente.StatusCode);
-            Assert.Contains("id=\"guia-modal\"", anterior);
+            Assert.Contains("id=\"studio-sheet\"", anterior);
+            Assert.Contains("id=\"guia-prenda\"", anterior);
+            Assert.Contains("id=\"medidas-prenda\"", anterior);
+            foreach (var seccionPrenda in new[] { "informacion", "tallas", "opiniones", "compartir" })
+                Assert.Contains($"data-content=\"{seccionPrenda}\"", anterior);
+            Assert.DoesNotContain("product-detail-card", anterior);
             Assert.Contains($"rel=\"canonical\" href=\"{producto}\"", anterior);
             Assert.Contains("\"@type\":\"Product\"", await cliente.GetStringAsync(producto));
             async Task<string> Token(string ruta)

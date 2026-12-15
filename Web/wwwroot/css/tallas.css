@@ -1,15 +1,7 @@
-#abrir-guia, #filtro-prenda button {
+#filtro-prenda button {
     border: 0; background: transparent; color: inherit; font: inherit;
     text-decoration: underline; text-underline-offset: 4px; padding: 10px 0; cursor: pointer;
 }
-#guia-modal {
-    box-sizing: border-box; width: min(92vw, 500px); max-height: 85dvh;
-    margin: auto; padding: clamp(18px, 4vw, 32px); border: none;
-    border-radius: 18px; background: #fffdf9; color: #23221f; overflow-wrap: anywhere;
-}
-#guia-modal::backdrop { background: rgb(12 12 12 / 58%); }
-#guia-modal form { display: flex; align-items: center; justify-content: space-between; }
-#guia-modal button { border: 0; border-radius: 50%; background: #eeeae3; color: inherit; width: 44px; height: 44px; font-size: 24px; cursor: pointer; }
 #medidas-prenda { font-size: .92rem; line-height: 1.6; }
 #medidas-prenda h3 { margin: 20px 0 8px; }
 #medidas-prenda dt { font-weight: 600; margin-top: 10px; }

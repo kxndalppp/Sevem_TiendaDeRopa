@@ -1,0 +1,65 @@
+@model Web.Models.TarjetaProducto
+@{
+    var p = Model.Producto;
+    var fotos = FotosPrenda.ParaMostrar(p.Nombre,p.Fotos);
+    var oferta = p.PrecioAnterior is decimal anterior && anterior > p.Precio;
+    var etiqueta = p.Stock <= 0 ? "Agotado" : p.EsPiezaUnica ? "Pieza única" : p.Exclusivo ? "Exclusivo"
+        : p.Stock == 1 ? "Última unidad" : p.Destacado ? "Selección"
+        : p.PublicadoEnUtc >= DateTime.UtcNow.AddDays(-14) ? "Nuevo" : null;
+    var ficha = Url.Action("Producto","Compra",new { id=p.ProductoId });
+}
+<article class="rs-card" aria-label="@p.Nombre">
+    <div class="rs-gallery">
+        <div class="rs-track" aria-label="Fotos de @p.Nombre">
+            @foreach (var foto in fotos)
+            {
+                <a href="@ficha" class="rs-slide" draggable="false" aria-label="Ver @p.Nombre">
+                    <img src="@foto" alt="@p.Nombre" loading="lazy" draggable="false" />
+                </a>
+            }
+            @if (fotos.Count == 0)
+            {
+                <a href="@ficha" class="rs-slide rs-empty" aria-label="Ver @p.Nombre">
+                    <img src="/img/hero/logo-rag.png" alt="" draggable="false" /><span>Foto pendiente</span>
+                </a>
+            }
+        </div>
+        @if (etiqueta != null) { <span class="rs-label">@etiqueta</span> }
+        @if (Model.Favorito is bool guardado)
+        {
+            <div class="rs-heart @(guardado ? "saved" : "")">
+                @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel {
+                    ProductoId=p.ProductoId, EsFavorito=guardado, ReturnUrl=Context.Request.Path + Context.Request.QueryString
+                })
+            </div>
+        }
+        @if (fotos.Count > 1)
+        {
+            <div class="rs-markers" role="group" aria-label="Elegir foto">
+                @for (int i=0; i<fotos.Count; i++)
+                {
+                    <button type="button" class="button-link" aria-label="Foto @(i+1) de @fotos.Count" aria-current="@(i==0 ? "true":"false")"></button>
+                }
+            </div>
+        }
+    </div>
+    <div class="rs-body">
+        <div class="rs-meta">
+            <small>@p.Marca</small>
+            <h3><a href="@ficha">@p.Nombre</a></h3>
+            <p>₡@p.Precio.ToString("N0")
+                @if (oferta)
+                {
+                    <del>₡@p.PrecioAnterior!.Value.ToString("N0")</del>
+                    <b>−@(Math.Round((1 - p.Precio / p.PrecioAnterior.Value)*100))%</b>
+                }
+            </p>
+        </div>
+        <a class="rs-action" href="@ficha" data-preview="@p.ProductoId" aria-label="Ver @p.Nombre">
+            <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 13H3L4 8Z M8 10V6a4 4 0 0 1 8 0v4"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+            </span>
+        </a>
+    </div>
+</article>

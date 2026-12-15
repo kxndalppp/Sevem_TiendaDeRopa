@@ -1,0 +1,69 @@
+@model Web.Models.AdminDashboardViewModel
+@{
+    var hoy = DateTime.UtcNow.AddHours(-6).Date;
+    var ventas = Model.VentasDiarias.ToDictionary(v => v.Fecha.Date);
+    var serie = Enumerable.Range(1 - Model.Dias * 2, Model.Dias * 2)
+        .Select(i => hoy.AddDays(i))
+        .Select(d => ventas.GetValueOrDefault(d) ?? new Abstracciones.VentaDiaria { Fecha = d }).ToArray();
+    var actual = serie.Skip(Model.Dias).ToArray();
+    var anterior = serie.Take(Model.Dias).ToArray();
+    var total = actual.Sum(x=>x.Total);
+    var previo = anterior.Sum(x=>x.Total);
+    var operaciones = actual.Sum(x=>x.Pedidos);
+    var previas = anterior.Sum(x=>x.Pedidos);
+    var web = actual.Sum(x=>x.TotalWeb);
+    var cuota = total>0 ? Math.Round(100*web/total,1) : 0;
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-CR");
+    string Fecha(DateTime fecha) => fecha.ToString("dd MMM",cultura);
+    var puntos = actual.Select((v,i)=>new {
+        dia=Fecha(v.Fecha), total=v.Total, cantidad=v.Pedidos,
+        antes=anterior[i].Total, fechaAntes=Fecha(anterior[i].Fecha)
+    });
+}
+<div class="db-period">
+    <div><strong>@Fecha(actual.First().Fecha) – @Fecha(hoy)</strong> · Costa Rica</div>
+    <nav aria-label="Período de ventas">
+        @foreach(var dias in new[]{7,14,30,90}){
+            <a asp-action="Panel" asp-route-dias="@dias" aria-current="@(dias==Model.Dias?"true":null)">@dias días</a>
+        }
+    </nav>
+</div>
+<section class="db-kpis" aria-label="Ventas comparadas con los @Model.Dias días anteriores">
+    @foreach(var (titulo,valor,baseAnterior,unidad,icono) in new[]{
+        ("Ventas",total,previo,"₡","M3 17l6-6 4 4 8-10 M14 5h7v7"),
+        ("Compras pagadas",(decimal)operaciones,(decimal)previas,"","M4 7h16l1 14H3L4 7ZM8 9V6a4 4 0 0 1 8 0v3"),
+        ("Ticket promedio",operaciones>0?total/operaciones:0,previas>0?previo/previas:0,"₡","M3 5h18v14H3z M3 10h18 M7 15h4")
+    }){
+        var cambio=baseAnterior>0?(valor-baseAnterior)*100/baseAnterior:0;
+        <article>
+            <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icono"/></svg>@titulo</h2>
+            <div><strong>@unidad@valor.ToString("N0",cultura)</strong>
+            @if(baseAnterior>0){
+                <span class="@(cambio<0?"down":"up")">@cambio.ToString("+0.0;-0.0;0",cultura)%</span>
+            }</div>
+            <small>Período anterior · @unidad@baseAnterior.ToString("N0",cultura)</small>
+        </article>
+    }
+</section>
+<section class="db-charts" aria-label="Análisis comercial">
+    <article class="db-trend">
+        <div class="db-row">
+            <h2>Actividad de ventas</h2>
+            <div class="db-switch">
+                <button class="button-link" aria-pressed="true" data-chart="total">Ventas</button>
+                <button class="button-link" aria-pressed="false" data-chart="cantidad">Compras</button>
+            </div>
+        </div>
+        <div class="db-key"><span>Actual</span><span>Anterior</span></div>
+        <div id="db-graph" data-points="@System.Text.Json.JsonSerializer.Serialize(puntos)"></div>
+        <output id="db-value">@(operaciones==0?"No se registraron compras en este período.":"Seleccioná un día para ver el detalle.")</output>
+    </article>
+    <article class="db-channel">
+        <div class="db-row"><h2>Ventas por canal</h2><a asp-action="Ventas">Reporte ↗</a></div>
+        <div class="db-ring" style="--share:@(cuota.ToString(System.Globalization.CultureInfo.InvariantCulture))%;@(total==0?"--other:#35353a":"")">
+            <div><strong>@(total>0?$"{cuota:0.#}%":"—")</strong><small>@(total>0?"Web":"Sin ventas")</small></div>
+        </div>
+        <div class="db-breakdown"><span>Web</span><b>₡@web.ToString("N0",cultura)</b></div>
+        <div class="db-breakdown"><span>Presencial</span><b>₡@((total-web).ToString("N0",cultura))</b></div>
+    </article>
+</section>

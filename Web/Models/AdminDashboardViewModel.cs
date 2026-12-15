@@ -8,7 +8,8 @@ public sealed class AdminDashboardViewModel
     public int VisitantesActivos { get; init; }
     public int CarritosActivos { get; init; }
     public int ClientesRegistrados { get; init; }
-    public IReadOnlyList<VentaDiaria> VentasSieteDias { get; init; } = [];
+    public int Dias { get; init; } = 30;
+    public IReadOnlyList<VentaDiaria> VentasDiarias { get; init; } = [];
     public IReadOnlyList<VarianteStockBajo> AlertasStock { get; init; } = [];
     public IReadOnlyList<PedidoPagoPendiente> ReservasActivas { get; init; } = [];
     public IReadOnlyList<AlertaOperativa> AlertasOperativas { get; init; } = [];

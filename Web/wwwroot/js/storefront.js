@@ -100,28 +100,6 @@
         });
     }
 
-    const mobileNavToggle = document.querySelector('[data-mobile-nav-toggle]');
-    const mobileNavLinks = document.querySelector('[data-mobile-nav-links]');
-    if (mobileNavToggle instanceof HTMLButtonElement && mobileNavLinks instanceof HTMLElement) {
-        document.querySelector('[data-storefront-nav]')?.classList.add('mobile-nav-ready');
-        const setMobileNavOpen = open => {
-            mobileNavToggle.setAttribute('aria-expanded', String(open));
-            document.querySelector('[data-storefront-nav]')?.classList.toggle('is-open', open);
-        };
-        mobileNavToggle.addEventListener('click', () => {
-            setMobileNavOpen(mobileNavToggle.getAttribute('aria-expanded') !== 'true');
-        });
-        mobileNavLinks.addEventListener('click', event => {
-            if (event.target instanceof Element && event.target.closest('a')) setMobileNavOpen(false);
-        });
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') setMobileNavOpen(false);
-        });
-        window.matchMedia('(min-width: 761px)').addEventListener('change', event => {
-            if (event.matches) setMobileNavOpen(false);
-        });
-    }
-
     document.querySelectorAll('img').forEach(image => {
         if (!(image instanceof HTMLImageElement)) return;
         image.addEventListener('error', () => {
@@ -158,16 +136,4 @@
             button.disabled = false;
         });
     });
-})();
-
-// Filtros del catálogo plegados hasta que se pidan
-(() => {
-    const box = document.querySelector('.catalog-search-controls');
-    if (!box) return;
-    const active = [...new URLSearchParams(location.search)].some(([k, v]) => v && v !== 'False' && !['q', 'orden', 'pagina', 'marca'].includes(k));
-    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'filters-btn', textContent: 'Filtros' });
-    const set = open => { box.classList.toggle('filters-off', !open); btn.setAttribute('aria-expanded', String(open)); };
-    btn.addEventListener('click', () => set(box.classList.contains('filters-off')));
-    box.querySelector('[type="submit"]').before(btn);
-    set(active);
 })();

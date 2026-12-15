@@ -64,7 +64,8 @@ public class CatalogoDA(string conexion) : ICatalogoDA
                    p.PrecioAnterior, p.Destacado, p.Exclusivo, p.TipoProducto, p.EstadoPrenda, p.MarcaOriginal, p.EpocaEstilo, p.EsPiezaUnica,
                    COALESCE(p.PublicadoEnUtc, p.CreadoEnUtc) AS PublicadoEnUtc,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
-                   (SELECT TOP 1 i.Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
+                   (SELECT i.Url AS [Url] FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId
+                    ORDER BY i.Orden, i.ImagenId FOR JSON PATH) AS GaleriaJson
             FROM dbo.Productos p
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
             JOIN dbo.Categorias c ON c.CategoriaId = p.CategoriaId
@@ -87,8 +88,8 @@ public class CatalogoDA(string conexion) : ICatalogoDA
                    p.PrecioAnterior, p.Destacado, p.Exclusivo,
                    COALESCE(p.PublicadoEnUtc, p.CreadoEnUtc) AS PublicadoEnUtc,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
-                   (SELECT TOP 1 i.Url FROM dbo.ProductoImagenes i
-                    WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
+                   (SELECT i.Url AS [Url] FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId
+                    ORDER BY i.Orden, i.ImagenId FOR JSON PATH) AS GaleriaJson
             FROM dbo.Productos p
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
             JOIN dbo.Categorias c ON c.CategoriaId = p.CategoriaId
@@ -121,8 +122,8 @@ public class CatalogoDA(string conexion) : ICatalogoDA
             SELECT TOP (@limite) p.ProductoId, p.MarcaId, p.CategoriaId,
                    m.Nombre AS Marca, p.Nombre, p.Precio, p.Destacado,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
-                   (SELECT TOP 1 i.Url FROM dbo.ProductoImagenes i
-                    WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
+                   (SELECT i.Url AS [Url] FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId
+                    ORDER BY i.Orden, i.ImagenId FOR JSON PATH) AS GaleriaJson
             FROM dbo.Productos p
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
             CROSS JOIN Actual actual
@@ -147,7 +148,8 @@ public class CatalogoDA(string conexion) : ICatalogoDA
                    p.Precio, p.PrecioAnterior, p.Destacado, p.Exclusivo,
                    COALESCE(p.PublicadoEnUtc, p.CreadoEnUtc) AS PublicadoEnUtc,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
-                   (SELECT TOP 1 i.Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
+                   (SELECT i.Url AS [Url] FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId
+                    ORDER BY i.Orden, i.ImagenId FOR JSON PATH) AS GaleriaJson
             FROM dbo.Productos p
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
             WHERE p.Activo = 1 AND p.Publicado = 1
@@ -164,7 +166,8 @@ public class CatalogoDA(string conexion) : ICatalogoDA
                    p.Precio, p.PrecioAnterior, p.Destacado, p.Exclusivo,
                    COALESCE(p.PublicadoEnUtc, p.CreadoEnUtc) AS PublicadoEnUtc,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
-                   (SELECT TOP 1 i.Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
+                   (SELECT i.Url AS [Url] FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId
+                    ORDER BY i.Orden, i.ImagenId FOR JSON PATH) AS GaleriaJson
             FROM dbo.Productos p
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
             WHERE p.Activo = 1 AND p.Publicado = 1
@@ -185,7 +188,8 @@ public class CatalogoDA(string conexion) : ICatalogoDA
                    p.Precio, p.PrecioAnterior, p.Destacado, p.Exclusivo,
                    COALESCE(p.PublicadoEnUtc, p.CreadoEnUtc) AS PublicadoEnUtc,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
-                   (SELECT TOP 1 i.Url FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
+                   (SELECT i.Url AS [Url] FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId
+                    ORDER BY i.Orden, i.ImagenId FOR JSON PATH) AS GaleriaJson
             FROM dbo.Productos p
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId
             JOIN (SELECT value AS ProductoId, ROW_NUMBER() OVER (ORDER BY (SELECT 1)) AS Posicion
@@ -236,8 +240,8 @@ public class CatalogoDA(string conexion) : ICatalogoDA
             SELECT TOP (@limite) p.ProductoId, p.MarcaId, p.CategoriaId,
                    m.Nombre AS Marca, p.Nombre, p.Precio, p.Destacado,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
-                   (SELECT TOP 1 i.Url FROM dbo.ProductoImagenes i
-                    WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
+                   (SELECT i.Url AS [Url] FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId
+                    ORDER BY i.Orden, i.ImagenId FOR JSON PATH) AS GaleriaJson
             FROM UnidadesPorProducto unidades
             JOIN dbo.Productos p ON p.ProductoId = unidades.ProductoId
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId

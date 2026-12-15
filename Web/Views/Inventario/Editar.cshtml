@@ -19,10 +19,11 @@
     <main class="admin-card">
         <p class="admin-eyebrow">Inventario</p>
         <h1>@(esNuevo ? "Nuevo producto" : "Editar producto")</h1>
-        <form asp-action="Guardar" method="post">
+        <form class="ra-editor" asp-action="Guardar" method="post">
             @Html.AntiForgeryToken()
             <input asp-for="ProductoId" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+            <fieldset><legend>01 · Datos de la prenda</legend>
             <label asp-for="Nombre">Nombre</label>
             <input asp-for="Nombre" maxlength="120" />
             <span asp-validation-for="Nombre" class="admin-validation"></span>
@@ -32,6 +33,7 @@
             <label asp-for="CategoriaId">Categoría</label>
             <select asp-for="CategoriaId" asp-items="Model.Categorias"><option value="0">Seleccioná una categoría</option></select>
             <span asp-validation-for="CategoriaId" class="admin-validation"></span>
+            </fieldset><fieldset><legend>02 · Precio y publicación</legend>
             <label asp-for="Precio">Precio actual (₡)</label>
             <input asp-for="Precio" type="number" min="0.01" step="0.01" />
             <span asp-validation-for="Precio" class="admin-validation"></span>
@@ -40,6 +42,12 @@
             <span asp-validation-for="PrecioAnterior" class="admin-validation"></span>
             <input type="hidden" name="TipoProducto" value="MarcaPropia" />
             <span asp-validation-for="TipoProducto" class="admin-validation"></span>
+                        <label class="admin-checkbox"><input asp-for="Exclusivo" /> Producto exclusivo</label>
+            <label class="admin-checkbox"><input asp-for="Publicado" /> Publicado en la tienda</label>
+            <span asp-validation-for="Publicado" class="admin-validation"></span>
+            <label class="admin-checkbox"><input asp-for="Destacado" /> Destacar en el catálogo</label>
+            <span asp-validation-for="Destacado" class="admin-validation"></span>
+</fieldset><fieldset><legend>03 · Características y medidas</legend>
             <label asp-for="EstadoPrenda">Estado de la prenda</label>
             <select asp-for="EstadoPrenda">
                 <option>Sin especificar</option><option>Nuevo con etiqueta</option><option>Excelente</option><option>Muy bueno</option><option>Bueno</option><option>Con detalles</option>
@@ -53,11 +61,7 @@
             <textarea asp-for="DetallesEstado" rows="3" maxlength="1000" placeholder="Describí cualquier detalle visible o escribí que no presenta detalles conocidos"></textarea>
             <label asp-for="ReferenciaCalce">Referencia de calce/modelo (opcional, para RAGESHIT)</label>
             <input asp-for="ReferenciaCalce" maxlength="300" placeholder="Talla que usa el modelo y sus medidas" />
-            <label class="admin-checkbox"><input asp-for="Exclusivo" /> Producto exclusivo</label>
-            <label class="admin-checkbox"><input asp-for="Publicado" /> Publicado en la tienda</label>
-            <span asp-validation-for="Publicado" class="admin-validation"></span>
-            <label class="admin-checkbox"><input asp-for="Destacado" /> Destacar en el catálogo</label>
-            <span asp-validation-for="Destacado" class="admin-validation"></span>
+            </fieldset><fieldset><legend>04 · Descripción y galería</legend>
             <label asp-for="Descripcion">Descripción</label>
             <textarea asp-for="Descripcion" rows="4" maxlength="1000"></textarea>
             <span asp-validation-for="Descripcion" class="admin-validation"></span>
@@ -67,7 +71,7 @@
             <button id="add-product-image" type="button" hidden>＋ Agregar foto</button>
             <span class="admin-help">Agregá hasta 10 imágenes; usá las flechas para cambiar el orden de la galería. Para Azure, alojalas en Blob Storage y pegá aquí sus URLs.</span>
             <span asp-validation-for="Imagenes" class="admin-validation"></span>
-            <button type="submit">Guardar producto</button>
+            </fieldset><button type="submit">Guardar producto</button>
         </form>
         <a class="admin-back" asp-action="Index">Volver al inventario</a>
     </main>

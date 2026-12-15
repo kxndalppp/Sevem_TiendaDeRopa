@@ -263,19 +263,20 @@ public sealed class CompraDA(string conexion) : ICompraDA
             DECLARE @Inicio datetime2 = DATEADD(hour,6,CONVERT(datetime2,DATEADD(day,1-@Dias,@Hoy)));
             DECLARE @Fin datetime2 = DATEADD(day,@Dias,@Inicio);
             WITH Ventas AS (
-                SELECT COALESCE(p.PagadoEn,p.CreadoEn) AS Instante,
+                SELECT COALESCE(p.PagadoEn,p.CreadoEn) AS Instante, 1 AS EsWeb,
                        p.CostoEnvio + SUM(d.Cantidad*d.PrecioUnitario) - p.Descuento AS Importe
                 FROM dbo.Pedidos p JOIN dbo.PedidoDetalle d ON d.PedidoId=p.PedidoId
                 WHERE p.Estado IN ('Pagado','Entregado')
                   AND COALESCE(p.PagadoEn,p.CreadoEn) >= @Inicio AND COALESCE(p.PagadoEn,p.CreadoEn) < @Fin
                 GROUP BY p.PedidoId,p.PagadoEn,p.CreadoEn,p.CostoEnvio,p.Descuento
                 UNION ALL
-                SELECT v.Fecha,SUM(d.Cantidad*d.PrecioUnitario)
+                SELECT v.Fecha,0,SUM(d.Cantidad*d.PrecioUnitario)
                 FROM dbo.VentasPersona v JOIN dbo.VentaPersonaDetalle d ON d.VentaId=v.VentaId
                 WHERE v.Fecha >= @Inicio AND v.Fecha < @Fin
                 GROUP BY v.VentaId,v.Fecha
             )
-            SELECT CONVERT(date,DATEADD(hour,-6,Instante)) AS Fecha, COUNT(*) AS Pedidos, SUM(Importe) AS Total
+            SELECT CONVERT(date,DATEADD(hour,-6,Instante)) AS Fecha, COUNT(*) AS Pedidos, SUM(Importe) AS Total,
+                   SUM(CASE WHEN EsWeb=1 THEN Importe ELSE 0 END) AS TotalWeb
             FROM Ventas GROUP BY CONVERT(date,DATEADD(hour,-6,Instante))
             ORDER BY Fecha;
             """;

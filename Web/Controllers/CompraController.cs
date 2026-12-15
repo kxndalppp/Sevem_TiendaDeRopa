@@ -29,7 +29,7 @@ public sealed class CompraController(
             fotos.Add(variantes[0].Imagen!);
         return PartialView("_VistaRapida", new ProductoCompraViewModel
         {
-            Producto = variantes[0], Imagenes = fotos, Variantes = variantes
+            Producto = variantes[0], Imagenes = FotosPrenda.ParaMostrar(variantes[0].Producto,fotos), Variantes = variantes
         });
     }
 
@@ -58,7 +58,7 @@ public sealed class CompraController(
         return View(new ProductoCompraViewModel
         {
             Producto = variantes[0],
-            Imagenes = imagenes,
+            Imagenes = FotosPrenda.ParaMostrar(variantes[0].Producto,imagenes),
             Variantes = variantes,
             ProductosRelacionados = relacionados.ToList(),
             FavoritosIds = favoritosIds,

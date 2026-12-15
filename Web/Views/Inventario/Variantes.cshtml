@@ -28,6 +28,12 @@
     <main class="inventory-content">
         <section class="variant-list">
             <h2>Stock por talla y color</h2>
+            <div class="ra-stats">
+                <div>Variantes<strong>@variantes.Count()</strong></div>
+                <div>Unidades<strong>@variantes.Sum(v=>v.Stock)</strong></div>
+                <div>Agotadas<strong>@variantes.Count(v=>v.Stock==0)</strong></div>
+                <div>Bajo el mínimo<strong>@(variantes.Count(v=>v.Stock < v.StockMinimo))</strong></div>
+            </div>
             @if (!variantes.Any()) { <p class="empty-state">Este producto todavía no tiene variantes.</p> }
             @foreach (var variante in variantes)
             {

@@ -335,8 +335,8 @@ public sealed class CuentaClienteDA(string conexion) : ICuentaClienteDA
         var productos = await db.QueryAsync<ProductoCatalogo>("""
             SELECT p.ProductoId, p.MarcaId, p.CategoriaId, m.Nombre AS Marca, p.Nombre, p.Precio, p.Destacado,
                    ISNULL((SELECT SUM(v.Stock) FROM dbo.Variantes v WHERE v.ProductoId = p.ProductoId), 0) AS Stock,
-                   (SELECT TOP 1 i.Url FROM dbo.ProductoImagenes i
-                    WHERE i.ProductoId = p.ProductoId ORDER BY i.Orden, i.ImagenId) AS Imagen
+                   (SELECT i.Url AS [Url] FROM dbo.ProductoImagenes i WHERE i.ProductoId = p.ProductoId
+                    ORDER BY i.Orden, i.ImagenId FOR JSON PATH) AS GaleriaJson
             FROM dbo.FavoritosCliente f
             JOIN dbo.Productos p ON p.ProductoId = f.ProductoId AND p.Activo = 1 AND p.Publicado = 1
             JOIN dbo.Marcas m ON m.MarcaId = p.MarcaId

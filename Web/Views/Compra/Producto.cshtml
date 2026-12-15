@@ -24,52 +24,26 @@
     <script src="~/js/tallas.js" asp-append-version="true" defer></script>
     <script src="/js/storefront.js" defer></script>
     <script type="application/ld+json">@Html.Raw(Web.Services.SeoCatalogo.DatosProducto(Model, canonical))</script>
+    <partial name="_TarjetaRecursos" />
+    <link href="~/css/estudio.css" rel="stylesheet" asp-append-version="true" />
+    <script type="module" src="~/js/estudio.js" asp-append-version="true"></script>
 </head>
-<body>
+<body class="studio-page">
     <partial name="_StorefrontNav" />
-    <header class="store-header product-header">
-        <p class="store-kicker">@producto.Marca</p>
-        <h1>@producto.Producto</h1>
-        <nav aria-label="Navegación de tienda">
-            <a href="/">Seguir comprando</a>
-            @if (User.IsInRole("Cliente"))
-            {
-                <a asp-controller="Cuenta" asp-action="Pedidos">Mi cuenta</a>
-                <a asp-controller="Cuenta" asp-action="Favoritos">Favoritos</a>
-            }
-            else
-            {
-                <a asp-controller="Cuenta" asp-action="Ingresar">Iniciar sesión</a>
-            }
-            <a asp-action="Carrito">Ver carrito</a>
+    <main id="main-content">
+    <partial name="_Estudio" model="Model" />
+    <dialog id="studio-sheet" aria-labelledby="sheet-heading">
+        <header><h2 id="sheet-heading">@producto.Producto</h2><form method="dialog"><button aria-label="Cerrar panel">×</button></form></header>
+        <nav aria-label="Detalle de la prenda">
+            <button data-pane="informacion">Información</button><button data-pane="tallas">Tallas</button>
+            <button data-pane="opiniones">Reseñas</button><button data-pane="compartir">Compartir</button>
         </nav>
-    </header>
-    <main class="purchase-content">
-        <section class="purchase-card product-detail-card">
-            <div class="product-gallery">
-                @if (Model.Imagenes.Count > 0)
+        <div class="sheet-body">
+            <section data-content="informacion">
+                @if (!string.IsNullOrWhiteSpace(producto.Descripcion))
                 {
-                    <img id="product-main-image" class="purchase-image" src="@Model.Imagenes[0]" alt="@producto.Producto" fetchpriority="high" decoding="async" />
-                    @if (Model.Imagenes.Count > 1)
-                    {
-                        <div class="product-thumbnails" aria-label="Más fotos del producto">
-                            @for (var index = 0; index < Model.Imagenes.Count; index++)
-                            {
-                                <button class="product-thumbnail @(index == 0 ? "selected" : "")" type="button" data-image="@Model.Imagenes[index]" aria-label="Ver foto @(index + 1)">
-                                    <img src="@Model.Imagenes[index]" alt="" loading="lazy" />
-                                </button>
-                            }
-                        </div>
-                    }
+                    <p class="product-description">@producto.Descripcion</p>
                 }
-                else
-                {
-                    <div class="product-image-placeholder">@producto.Marca</div>
-                }
-            </div>
-            <div class="product-information">
-                <p class="admin-eyebrow">@producto.Marca</p>
-                <h2>@producto.Producto</h2>
                 @if (producto.PrecioAnterior.HasValue && producto.PrecioAnterior.Value > producto.Precio)
                 {
                     var ahorroProducto = Math.Round((1 - (producto.Precio / producto.PrecioAnterior.Value)) * 100);
@@ -92,11 +66,105 @@
                         @if (!string.IsNullOrWhiteSpace(producto.ReferenciaCalce)) { <dt>Referencia de calce</dt><dd>@producto.ReferenciaCalce</dd> }
                     </dl>
                 }
-                <div class="product-share-actions">
-                    <button type="button" id="share-whatsapp" data-url="@Context.Request.Scheme://@Context.Request.Host@Context.Request.Path">WhatsApp</button>
-                    <button type="button" id="share-native">Compartir enlace</button>
-                    <button type="button" id="share-copy">Copiar enlace</button>
+                @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel
+                {
+                    ProductoId = producto.ProductoId,
+                    EsFavorito = Model.EsFavorito,
+                    ReturnUrl = Context.Request.Path + Context.Request.QueryString
+                })
+                <button class="sheet-more" data-pane="tallas">Ver tallas y disponibilidad ↗</button>
+            </section>
+            <section data-content="tallas">
+                <details id="guia-prenda">
+                    <summary>Guía de tallas</summary>
+                    <div id="medidas-prenda">
+                        @if (!string.IsNullOrWhiteSpace(producto.MedidasReales))
+                        {
+                            <h3>Medidas de esta prenda</h3>
+                            <p class="informative-copy">@producto.MedidasReales</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.GuiaTallas))
+                        {
+                            <h3>Referencia de tallas</h3>
+                            <p class="informative-copy">@Model.GuiaTallas</p>
+                        }
+                        <h3>Cómo comparar el calce</h3>
+                        <p>Extendé una prenda que te quede bien sobre una superficie plana, sin estirarla.</p>
+                        <dl>
+                            <dt>Pecho</dt><dd>Medí de axila a axila.</dd>
+                            <dt>Cintura</dt><dd>Medí de lado a lado en la pretina.</dd>
+                            <dt>Largo</dt><dd>Desde el hombro o la pretina hasta el borde inferior.</dd>
+                        </dl>
+                        <p>Si la guía indica contorno, duplicá el ancho de pecho o cintura. Las tallas pueden variar según la marca.</p>
+                    </div>
+                </details>
+                <h3 class="variant-heading">Elegí tu talla y color</h3>
+                @if (Model.Variantes.Count() > 1)
+                {
+                    <div id="filtro-prenda" hidden>
+                        <label>Talla<select id="filtro-talla"><option value="">Todas</option>
+                            @foreach (var talla in Model.Variantes.Select(v=>v.Talla).Distinct())
+                            {
+                                <option value="@talla">@talla</option>
+                            }
+                        </select></label>
+                        <label>Color<select id="filtro-color"><option value="">Todos</option>
+                            @foreach (var color in Model.Variantes.Select(v=>v.Color).Distinct())
+                            {
+                                <option value="@color">@color</option>
+                            }
+                        </select></label>
+                        <span role="status"></span><button type="button">Ver todas</button>
+                    </div>
+                }
+                <div class="product-variants">
+                    @foreach (var variante in Model.Variantes)
+                    {
+                        <div class="product-variant-option" data-talla="@variante.Talla" data-color="@variante.Color" data-stock="@variante.Stock">
+                            <div class="variant-option-details">
+                                <strong>@variante.Talla</strong>
+                                <span>@variante.Color</span>
+                                @if (variante.Stock > 0)
+                                {
+                                    <span class="variant-stock">@variante.Stock disponible(s)</span>
+                                }
+                                else
+                                {
+                                    <span class="variant-unavailable">Agotado</span>
+                                    @if (producto.EsPiezaUnica)
+                                    {
+                                        <span class="sold-out-label">Pieza única agotada · no se repone</span>
+                                    }
+                                    else if (User.IsInRole("Cliente"))
+                                    {
+                                        <form asp-action="AvisarReposicion" method="post" class="restock-form">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="varianteId" value="@variante.VarianteId" />
+                                            <button type="submit">Avisarme cuando vuelva</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <a class="restock-login" asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="@Context.Request.Path">Iniciá sesión para avisarte</a>
+                                    }
+                                }
+                            </div>
+                            @if (variante.Stock > 0)
+                            {
+                                <form asp-action="Agregar" method="post" class="variant-add-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="varianteId" value="@variante.VarianteId" />
+                                    <label class="visually-hidden" for="cantidad-@variante.VarianteId">Cantidad para talla @variante.Talla, color @variante.Color</label>
+                                    <input id="cantidad-@variante.VarianteId" aria-label="Cantidad" type="number" name="cantidad" min="1" max="@Math.Min(variante.Stock, 20)" value="1" required />
+                                    <button type="submit">Agregar</button>
+                                </form>
+                            }
+                        </div>
+                    }
                 </div>
+                <p class="variant-help">El stock se confirma al completar el pedido.</p>
+            </section>
+            <section data-content="opiniones">
                 <section class="product-rating" aria-label="Calificación del producto">
                     @if (Model.Calificacion.Cantidad > 0)
                     {
@@ -172,155 +240,21 @@
                         }
                     </section>
                 }
-                @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel
-                {
-                    ProductoId = producto.ProductoId,
-                    EsFavorito = Model.EsFavorito,
-                    ReturnUrl = Context.Request.Path + Context.Request.QueryString
-                })
-                @if (!string.IsNullOrWhiteSpace(producto.Descripcion))
-                {
-                    <p class="product-description">@producto.Descripcion</p>
-                }
-                <h3 class="variant-heading">Elegí tu talla y color</h3>
-                <details id="guia-prenda">
-                    <summary>Guía de tallas</summary>
-                    <div id="medidas-prenda">
-                        @if (!string.IsNullOrWhiteSpace(producto.MedidasReales))
-                        {
-                            <h3>Medidas de esta prenda</h3>
-                            <p class="informative-copy">@producto.MedidasReales</p>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(Model.GuiaTallas))
-                        {
-                            <h3>Referencia de tallas</h3>
-                            <p class="informative-copy">@Model.GuiaTallas</p>
-                        }
-                        <h3>Cómo comparar el calce</h3>
-                        <p>Extendé una prenda que te quede bien sobre una superficie plana, sin estirarla.</p>
-                        <dl>
-                            <dt>Pecho</dt><dd>Medí de axila a axila.</dd>
-                            <dt>Cintura</dt><dd>Medí de lado a lado en la pretina.</dd>
-                            <dt>Largo</dt><dd>Desde el hombro o la pretina hasta el borde inferior.</dd>
-                        </dl>
-                        <p>Si la guía indica contorno, duplicá el ancho de pecho o cintura. Las tallas pueden variar según la marca.</p>
-                    </div>
-                </details>
-                <dialog id="guia-modal" aria-labelledby="titulo-guia">
-                    <form method="dialog"><h2 id="titulo-guia">Guía de tallas</h2><button aria-label="Cerrar guía" autofocus>×</button></form>
-                </dialog>
-                @if (Model.Variantes.Count() > 1)
-                {
-                    <div id="filtro-prenda" hidden>
-                        <label>Talla<select id="filtro-talla"><option value="">Todas</option>
-                            @foreach (var talla in Model.Variantes.Select(v=>v.Talla).Distinct())
-                            {
-                                <option value="@talla">@talla</option>
-                            }
-                        </select></label>
-                        <label>Color<select id="filtro-color"><option value="">Todos</option>
-                            @foreach (var color in Model.Variantes.Select(v=>v.Color).Distinct())
-                            {
-                                <option value="@color">@color</option>
-                            }
-                        </select></label>
-                        <span role="status"></span><button type="button">Ver todas</button>
-                    </div>
-                }
-                <div class="product-variants">
-                    @foreach (var variante in Model.Variantes)
-                    {
-                        <div class="product-variant-option" data-talla="@variante.Talla" data-color="@variante.Color" data-stock="@variante.Stock">
-                            <div class="variant-option-details">
-                                <strong>@variante.Talla</strong>
-                                <span>@variante.Color</span>
-                                @if (variante.Stock > 0)
-                                {
-                                    <span class="variant-stock">@variante.Stock disponible(s)</span>
-                                }
-                                else
-                                {
-                                    <span class="variant-unavailable">Agotado</span>
-                                    @if (producto.EsPiezaUnica)
-                                    {
-                                        <span class="sold-out-label">Pieza única agotada · no se repone</span>
-                                    }
-                                    else if (User.IsInRole("Cliente"))
-                                    {
-                                        <form asp-action="AvisarReposicion" method="post" class="restock-form">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="varianteId" value="@variante.VarianteId" />
-                                            <button type="submit">Avisarme cuando vuelva</button>
-                                        </form>
-                                    }
-                                    else
-                                    {
-                                        <a class="restock-login" asp-controller="Cuenta" asp-action="Ingresar" asp-route-returnUrl="@Context.Request.Path">Iniciá sesión para avisarte</a>
-                                    }
-                                }
-                            </div>
-                            @if (variante.Stock > 0)
-                            {
-                                <form asp-action="Agregar" method="post" class="variant-add-form">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="varianteId" value="@variante.VarianteId" />
-                                    <label class="visually-hidden" for="cantidad-@variante.VarianteId">Cantidad para talla @variante.Talla, color @variante.Color</label>
-                                    <input id="cantidad-@variante.VarianteId" aria-label="Cantidad" type="number" name="cantidad" min="1" max="@Math.Min(variante.Stock, 20)" value="1" required />
-                                    <button type="submit">Agregar</button>
-                                </form>
-                            }
-                        </div>
-                    }
+            </section>
+            <section data-content="compartir">
+                <div class="product-share-actions">
+                    <button type="button" id="share-whatsapp" data-url="@Context.Request.Scheme://@Context.Request.Host@Context.Request.Path">WhatsApp</button>
+                    <button type="button" id="share-native">Compartir enlace</button>
+                    <button type="button" id="share-copy">Copiar enlace</button>
                 </div>
-                <p class="variant-help">El stock se confirma al completar el pedido.</p>
-            </div>
-        </section>
+                <p id="share-result" role="status"></p>
+            </section>
+        </div>
+    </dialog>
     </main>
-    @if (Model.ProductosRelacionados.Count > 0)
-    {
-        <section class="related-products" aria-labelledby="related-products-heading">
-            <header class="brand-collection-header">
-                <div>
-                    <p class="catalog-brand">También te puede gustar</p>
-                    <h2 id="related-products-heading">Productos relacionados</h2>
-                </div>
-            </header>
-            <div class="catalog-grid related-products-grid">
-                @foreach (var productoRelacionado in Model.ProductosRelacionados)
-                {
-                    <article class="catalog-card">
-                        <a class="catalog-product-image" asp-controller="Compra" asp-action="Producto" asp-route-id="@productoRelacionado.ProductoId" aria-label="Ver @productoRelacionado.Nombre">
-                            @if (!string.IsNullOrWhiteSpace(productoRelacionado.Imagen))
-                            {
-                                <img src="@productoRelacionado.Imagen" alt="@productoRelacionado.Nombre" loading="lazy" />
-                            }
-                            else
-                            {
-                                <span class="image-placeholder">@productoRelacionado.Marca</span>
-                            }
-                            @if (productoRelacionado.Destacado) { <span class="featured-badge">Destacado</span> }
-                            @if (productoRelacionado.Stock == 0) { <span class="sold-out-badge">Agotado</span> }
-                        </a>
-                        <div class="catalog-card-details">
-                            <p class="catalog-brand">@productoRelacionado.Marca</p>
-                            <h3>@productoRelacionado.Nombre</h3>
-                            <p class="catalog-price">₡@productoRelacionado.Precio.ToString("N0")</p>
-                            @await Html.PartialAsync("_BotonFavorito", new FavoritoButtonViewModel
-                            {
-                                ProductoId = productoRelacionado.ProductoId,
-                                EsFavorito = Model.FavoritosIds.Contains(productoRelacionado.ProductoId),
-                                ReturnUrl = Context.Request.Path + Context.Request.QueryString
-                            })
-                            <a class="product-link" asp-controller="Compra" asp-action="Producto" asp-route-id="@productoRelacionado.ProductoId">Ver prenda</a>
-                        </div>
-                    </article>
-                }
-            </div>
-        </section>
-    }
-    <dialog id="image-zoom-dialog" class="image-zoom-dialog"><button type="button" id="image-zoom-close" aria-label="Cerrar zoom">×</button><img id="image-zoomed" alt="" /></dialog>
     <script type="application/ld+json">@Html.Raw(Web.Services.SeoCatalogo.Migas(inicio, producto.Producto, canonical))</script>
     <script>
+        async function copyProductLink() { const status = document.querySelector('#share-result'); try { await navigator.clipboard.writeText(shareUrl); status.textContent = 'Enlace copiado'; } catch { status.textContent = shareUrl; } }
         const shareUrl = document.querySelector('#share-whatsapp')?.getAttribute('data-url') || location.href;
         document.querySelector('#share-whatsapp')?.addEventListener('click', () => {
             window.open(`https://wa.me/?text=${encodeURIComponent(document.title + ' ' + shareUrl)}`, '_blank', 'noopener,noreferrer');
@@ -330,10 +264,9 @@
             else navigator.clipboard?.writeText(shareUrl);
         });
         document.querySelector('#share-copy')?.addEventListener('click', async () => {
-            await navigator.clipboard?.writeText(shareUrl);
+            await copyProductLink();
         });
         </script>
-        <script src="/js/product-gallery.js" defer></script>
     <partial name="_StorefrontFooter" />
     <script src="/js/visitor-heartbeat.js" defer></script>
 </body>

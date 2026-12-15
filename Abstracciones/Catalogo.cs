@@ -19,6 +19,18 @@ public class ProductoCatalogo
     public bool EsPiezaUnica { get; set; }
     public DateTime? PublicadoEnUtc { get; set; }
     public string? Imagen { get; set; }
+    public IReadOnlyList<string> Fotos { get; private set; } = [];
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string GaleriaJson
+    {
+        set
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(value);
+            Fotos = doc.RootElement.EnumerateArray().Select(i => i.GetProperty("Url").GetString())
+                .OfType<string>().Where(url => !string.IsNullOrWhiteSpace(url)).Distinct().ToArray();
+            Imagen = Fotos.FirstOrDefault();
+        }
+    }
     public IReadOnlyList<string> Tallas { get; set; } = [];
     public IReadOnlyList<string> Colores { get; set; } = [];
 }
