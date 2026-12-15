@@ -71,7 +71,10 @@ try {
             group.add(mesh);
             return { mesh, from, delay: i / Math.max(1, d.s.length - 1) };
         });
-        scene.add(group);
+        // El giro manual se aplica al conjunto, sin cambiar el armado de las piezas.
+        const pivot = new THREE.Group();
+        pivot.add(group);
+        scene.add(pivot);
 
         const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1, 1.2, 2);
         const rim = new THREE.DirectionalLight(0xffffff, 2.2); rim.position.set(2, -0.4, 0.8);
@@ -80,7 +83,66 @@ try {
         box.replaceChildren(renderer.domElement);
         renderer.domElement.style.opacity = '1';
 
-        const it = { box, renderer, scene, camera, group, pieces, d, visible: true, start: null, px: 0, py: 0 };
+        const it = { box, renderer, scene, camera, group, pieces, d, visible: true, px: 0, py: 0 };
+        const canvas = renderer.domElement;
+        const axis = new THREE.Vector3(), turn = new THREE.Quaternion();
+        const identity = new THREE.Quaternion();
+        let pointer = null, speed = 0, previous = 0, lastTap = null, resetting = false;
+        const rotate = angle => pivot.quaternion.premultiply(turn.setFromAxisAngle(axis, angle)).normalize();
+        const reset = () => {
+            speed = 0;
+            resetting = true;
+            lastTap = null;
+        };
+        canvas.addEventListener('pointerdown', e => {
+            if (!e.isPrimary || e.button !== 0 || pointer) return;
+            canvas.setPointerCapture(e.pointerId);
+            pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, moved: false };
+            speed = 0;
+            resetting = false;
+            canvas.classList.add('dragging');
+        });
+        canvas.addEventListener('pointermove', e => {
+            if (pointer?.id !== e.pointerId) return;
+            const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
+            const distance = Math.hypot(dx, dy);
+            if (!distance || (!pointer.moved && distance < 4)) return;
+            const angle = distance * Math.PI * 2 / (Math.min(canvas.clientWidth, canvas.clientHeight) * .85);
+            axis.set(dy, dx, 0).normalize();
+            rotate(angle);
+            speed = Math.min(12, angle * 1000 / Math.max(8, e.timeStamp - pointer.time));
+            Object.assign(pointer, { x: e.clientX, y: e.clientY, time: e.timeStamp, moved: true });
+            lastTap = null;
+        });
+        const release = e => {
+            if (pointer?.id !== e.pointerId) return;
+            if (e.type !== 'pointerup' || reduce || e.timeStamp - pointer.time > 90) speed = 0;
+            if (e.type === 'pointerup' && !pointer.moved) {
+                if (lastTap && e.timeStamp - lastTap.time < 350 &&
+                    Math.hypot(lastTap.x - e.clientX, lastTap.y - e.clientY) < 30) reset();
+                else lastTap = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+            }
+            pointer = null;
+            canvas.classList.remove('dragging');
+        };
+        for (const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type, release);
+        it.spin = now => {
+            const dt = Math.min(.05, (now - previous) / 1000);
+            previous = now;
+            if (pointer) return;
+            if (resetting) {
+                pivot.quaternion.slerp(identity, reduce ? 1 : 1 - Math.exp(-12 * dt));
+                if (pivot.quaternion.angleTo(identity) < .001) {
+                    pivot.quaternion.identity();
+                    resetting = false;
+                }
+            } else if (speed > .01) {
+                rotate(speed * dt);
+                speed *= Math.exp(-3.6 * dt);
+            }
+        };
+        it.dragging = () => pointer !== null;
+        canvas.title = 'Arrastrá para girar · Doble toque para volver al inicio';
         it.fit = () => {
             const { clientWidth: w, clientHeight: h } = box;
             if (!w || !h) return;
@@ -112,10 +174,11 @@ try {
         return last >= 1 && t >= SPREAD;
     };
     addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse' || e.buttons || reduce) return;
         for (const it of items) { it.px = (e.clientX / innerWidth - 0.5) * 0.7; it.py = (e.clientY / innerHeight - 0.5) * 0.35; }
     }, { passive: true });
 
-    let t0 = null, settled = false, shown = false;
+    let t0 = null, shown = false;
     const frame = now => {
         // Mientras corre la intro no se dibuja nada: los logos están ocultos y la intro va fluida.
         if (t0 === null) return requestAnimationFrame(frame);
@@ -126,8 +189,13 @@ try {
             const sway = reduce ? -0.3 : Math.sin(now / 1800) * 0.35 * (done ? 1 : 0.4);
             const sp = reduce ? 0 : Math.min(1, scrollY / innerHeight);   // al bajar, los logos giran y se acercan
             it.group.scale.setScalar(1 + sp * 0.22);
-            it.group.rotation.y += ((done ? sway : 0) + it.px + sp * Math.PI * 0.9 - it.group.rotation.y) * 0.08;
-            it.group.rotation.x += (it.py - it.group.rotation.x) * 0.08;
+            it.spin(now);
+            if (reduce) {
+                it.group.rotation.set(0, sway, 0);
+            } else if (!it.dragging()) {
+                it.group.rotation.y += ((done ? sway : 0) + it.px + sp * Math.PI * 0.9 - it.group.rotation.y) * 0.08;
+                it.group.rotation.x += (it.py - it.group.rotation.x) * 0.08;
+            }
             it.renderer.render(it.scene, it.camera);
             if (done && !shown) { shown = true; setTimeout(showMenu, 250); }
         }
