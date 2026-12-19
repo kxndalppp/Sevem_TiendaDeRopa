@@ -43,7 +43,7 @@ try {
     for (const box of boxes) {
         const d = logos[box.dataset.logo];
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.5 : 2));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.05;
         const scene = new THREE.Scene();
@@ -153,7 +153,10 @@ try {
             camera.updateProjectionMatrix();
         };
         new ResizeObserver(it.fit).observe(box);
-        new IntersectionObserver(([e]) => { it.visible = e.isIntersecting; }, { threshold: 0 }).observe(box);
+        new IntersectionObserver(([e]) => {
+            it.visible = e.isIntersecting;
+            if (it.visible) schedule();
+        }).observe(box);
         items.push(it);
     }
 
@@ -178,10 +181,15 @@ try {
         for (const it of items) { it.px = (e.clientX / innerWidth - 0.5) * 0.7; it.py = (e.clientY / innerHeight - 0.5) * 0.35; }
     }, { passive: true });
 
-    let t0 = null, shown = false;
+    let t0 = null, shown = false, pending = false;
+    function schedule() {
+        if (pending || document.hidden || t0 === null || !items.some(it => it.visible)) return;
+        pending = true;
+        requestAnimationFrame(frame);
+    }
+    document.addEventListener('visibilitychange', schedule);
     const frame = now => {
-        // Mientras corre la intro no se dibuja nada: los logos están ocultos y la intro va fluida.
-        if (t0 === null) return requestAnimationFrame(frame);
+        pending = false;
         for (const it of items) {
             if (!it.visible) continue;
             const t = reduce ? 1e9 : now - t0;
@@ -199,15 +207,15 @@ try {
             it.renderer.render(it.scene, it.camera);
             if (done && !shown) { shown = true; setTimeout(showMenu, 250); }
         }
-        requestAnimationFrame(frame);
+        schedule();
     };
     items.forEach(it => { it.fit(); setPieces(it, 0); it.renderer.render(it.scene, it.camera); });
     showLogos();
-    requestAnimationFrame(frame);
 
     const info = await introDone;
     // Pestaña oculta o intro saltada: se arma igual, sin esperar.
     t0 = performance.now() - (info.skipped ? 250 : 0);
+    schedule();
     if (reduce) showMenu();
     window.__heroReady = true;
 } catch (e) {

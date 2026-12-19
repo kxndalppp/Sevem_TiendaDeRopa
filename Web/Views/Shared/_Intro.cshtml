@@ -4,7 +4,8 @@
         var d = document.documentElement, q = location.search, visto = false;
         try { visto = sessionStorage.getItem('rageshit-intro') === '1'; } catch (e) { }
         d.classList.add('logos-wait');
-        if (!visto || /[?&]intro/.test(q)) d.classList.add('intro-on', 'menu-wait');
+        if (!location.hash && ((!visto && !matchMedia('(prefers-reduced-motion: reduce)').matches) || /[?&]intro/.test(q)))
+            d.classList.add('intro-on', 'menu-wait');
         // Seguro: pase lo que pase, la página nunca queda bloqueada.
         setTimeout(function () { d.classList.remove('intro-on', 'menu-wait', 'logos-wait'); }, 12000);
     })();

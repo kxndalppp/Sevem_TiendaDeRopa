@@ -311,3 +311,53 @@ body.purchase-flow .flow .pay-instructions .payment-tools button {
     border-radius:10px !important; font-weight:600;
 }
 body.purchase-flow .flow .pay-instructions .payment-tools button:hover { text-decoration:underline; }
+body:is(.checkout-flow,.cart-page) .flow-head h1{font:900 clamp(30px,5vw,66px)/1 Arial;letter-spacing:-.065em;text-transform:uppercase}
+body:is(.checkout-flow,.cart-page) .checkout-progress .checkout-progress-current{border-color:#ad1028}
+body.purchase-flow .flow :is(.cart-cta,#checkout-submit):not(:disabled){background:#ac1027!important;color:white!important;border:none;min-height:52px;font-weight:700}
+body.purchase-flow .flow :is(.cart-cta,#checkout-submit):hover{filter:brightness(.88)}
+body.cart-page .line-media img,body.checkout-flow .order-items img{object-fit:contain;background:#efeeeb}
+body.purchase-flow .flow .cart-line{padding-block:22px}
+body.purchase-flow .flow .cart-empty{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:clamp(36px,8vw,92px) 20px;text-align:center}
+body.checkout-flow .delivery-review{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--color-border);padding:12px 0;font-size:14px}
+body.checkout-flow .delivery-review p{margin:0}
+body.checkout-flow .delivery-review button{background:transparent;border:0;min-width:max-content;color:inherit;text-decoration:underline;font-size:13px;padding:6px}
+body.checkout-flow .order-review,body.checkout-flow .delivery-fields{min-width:0}
+body.checkout-flow .order-review .review-heading{margin:0}
+body.checkout-flow .flow .step{padding-block:22px}
+body.checkout-flow .flow .step-no{background:#121212;color:#fff}
+@media(min-width:960px){
+    body.checkout-flow,body.cart-page{--flow-w:1160px}
+    body.checkout-flow main.flow>form{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(350px,1fr);gap:clamp(24px,4vw,64px);align-items:start;max-width:none}
+    body.checkout-flow .flow .order-review,body.cart-page .flow .cart-summary{position:sticky;top:92px;padding:26px;border-radius:18px;background:var(--color-surface);border:1px solid var(--color-border);box-shadow:0 12px 38px #00000008}
+    body.checkout-flow .flow .step:first-of-type{padding-top:0;border:none}
+    body.checkout-flow .order-review .submit-note{line-height:1.55}
+}
+@media(max-width:699px){
+    body.checkout-flow .flow .order-review{display:contents}
+    body.checkout-flow .flow .submit-bar{background:var(--color-surface);border-top:1px solid var(--color-border);box-shadow:0 -8px 24px #0001}
+    body.checkout-flow .flow #checkout-submit{font-size:14px;padding-inline:10px}
+}
+body.checkout-flow .flow .delivery-review button{color:var(--color-charcoal)!important;background:transparent!important;border:0!important;box-shadow:none!important}
+body.checkout-flow .flow .delivery-review button:hover{color:var(--flow-danger)!important}
+body.checkout-flow .delivery-fields :is(input,textarea,select){scroll-margin-block:110px}
+@media(max-width:699px){
+    body.checkout-flow .flow .submit-bar{gap:8px}
+    body.checkout-flow .flow #checkout-submit{min-width:43%;line-height:1.25}
+}
+@media(max-width:850px){
+    body.purchase-flow .flow :is(input,select,textarea){font-size:16px}
+    body.purchase-flow .flow .qty-box button{min-height:44px;min-width:40px}
+}
+body.confirm-flow .sinpe-destination {
+    margin:18px 0; padding:clamp(16px,4vw,26px); border-radius:16px; color:#fff;
+    background:radial-gradient(ellipse at top right,#721327,transparent 62%),#131315;
+    box-shadow:0 8px 22px #0002; overflow-wrap:anywhere;
+}
+.sinpe-destination .sinpe-brand { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-weight:650; }
+.sinpe-brand span { font:900 14px/1.5 Arial; letter-spacing:-.04em; }
+.sinpe-destination .sinpe-number { display:block; margin:22px 0 4px; font:700 clamp(25px,7vw,38px)/1.15 system-ui; letter-spacing:.04em; color:white; }
+body.confirm-flow .flow .sinpe-destination .payment-tools { margin:20px 0 0; }
+body.confirm-flow .flow .pay-instructions .sinpe-destination button[data-copy-value] {
+    background:#ffffff12 !important; border:1px solid #ffffff60 !important; color:white !important; flex:auto;
+}
+body.confirm-flow .flow .pay-instructions .sinpe-destination button[data-copy-value]:hover { background:#ffffff30 !important; }

@@ -60,7 +60,8 @@
     }
 
     document.querySelectorAll('.catalog-pagination a').forEach(link => {
-        link.addEventListener('click', () => {
+        link.addEventListener('click', event => {
+            if(event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
             const grids = [...document.querySelectorAll('.brand-collection .catalog-grid')];
             if (grids.length === 0) {
                 const grid = document.querySelector('.catalog-grid');
@@ -115,6 +116,7 @@
 
     document.querySelectorAll('form').forEach(form => {
         form.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
             if (form.method === 'dialog' || form.matches("[data-qty],.line-remove-form")) return;
             if (!form.checkValidity()) return;
             const submit = event.submitter ?? form.querySelector('[type="submit"]');
@@ -123,14 +125,14 @@
             submit.dataset.loadingLabel = submit.textContent?.trim() || 'Guardar';
             submit.classList.add('is-loading');
             submit.setAttribute('aria-busy', 'true');
-            submit.textContent = 'Procesando…';
+            if (!submit.querySelector('svg')) submit.textContent = 'Procesando…';
         });
     });
 
     window.addEventListener("pageshow", event => {
         if (!event.persisted) return;
         document.querySelectorAll("button[data-loading-label]").forEach(button => {
-            button.textContent = button.dataset.loadingLabel;
+            if (!button.querySelector('svg')) button.textContent = button.dataset.loadingLabel;
             button.removeAttribute("aria-busy");
             button.classList.remove("is-loading");
             button.disabled = false;

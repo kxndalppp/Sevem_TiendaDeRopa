@@ -14,7 +14,7 @@ public sealed class PermisosPanel(RequestDelegate siguiente)
         ("Admin","Resenas" or "CambiarModeracionResena" or "EliminarResena") => "Resenas",
         ("Admin","Envios" or "GuardarTarifa") => "Tarifas",
         ("Inventario","VentaPresencial") => "Venta",
-        ("Inventario","Index" or "AgregarCategoria" or "Historial" or "Crear" or "Editar" or "Guardar"
+        ("Inventario","Index" or "AgregarCategoria" or "Historial" or "Crear" or "Editar" or "Guardar" or "Modelo"
             or "Variantes" or "AgregarVariante" or "AjustarStock" or "Desactivar" or "Reactivar" or "Duplicar") => "Inventario",
         ("Pedidos","Index") => "Pedidos",
         ("Pedidos","Aprobar" or "Rechazar" or "Comprobantes") => "Pagos",

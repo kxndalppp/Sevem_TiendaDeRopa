@@ -152,7 +152,7 @@ Con PowerShell 7 ejecutá una vez `./scripts/ProgramarRespaldo.ps1`. Registra la
 
 ### Migraciones con DbUp a partir del script 24
 
-Para una instalación nueva prepará primero la base con los scripts históricos hasta el 23. El 03 contiene datos de prueba. En una base existente respaldá y revisá el esquema antes de actualizar. DbUp comprueba requisitos de los scripts 22 y 23 y solo incluye los archivos de `BaseDeDatos/Incrementales`. La web no ejecuta migraciones al iniciar.
+Para una instalación nueva prepará primero la base con los scripts históricos hasta el 23. El 03 contiene datos de prueba. En una base existente respaldá y revisá el esquema antes de actualizar. DbUp comprueba requisitos de los scripts 22 y 23 y solo incluye los archivos de `BaseDeDatos/Incrementales`. La migración 37 vuelve a guardar `sp_AprobarPago` con `ANSI_NULLS` y `QUOTED_IDENTIFIER` activados; aplicala si aprobar pagos falla por esa opción de sesión. La web no ejecuta migraciones al iniciar.
 
 Para usar la conexión local de Windows desde la raíz del repositorio en PowerShell:
 
@@ -366,3 +366,11 @@ La instalación nueva usa una sola marca con identificador 2. El catálogo conse
 La cuenta reúne pedidos, avisos, favoritos, beneficios, direcciones y perfil. Si falla el servicio de ubicaciones, el formulario permite escribir la provincia, el cantón y el distrito. La reserva muestra el monto para SINPE, separa Uber Flash del importe de prendas y deja de ofrecer el pago al vencer. El teléfono SINPE solo aparece si se configuró Contacto__Sinpe con ocho dígitos.
 
 En bases existentes, comprobá que el historial DbUp esté en dbo.RageshitMigraciones antes de aplicar scripts. La conversión de la base local fue una operación única y no se repite en instalaciones nuevas. El cambio de identificadores afecta a los secretos de desarrollo y al propósito de protección TOTP. Antes de actualizar otro ambiente, conservá su configuración y planificá la migración de los factores activos.
+
+## Modelos 3D de las prendas
+
+En Inventario, elegí Modelo 3D o abrí Agregar producto. En la sección 05 podés elegir un GLB 2.0 de hasta 20 MB con texturas incluidas, girarlo y guardar la prenda. La primera foto de la galería se usa como portada. El modelo conserva los colores de su textura.
+
+Respaldá la carpeta de contenido `Web/App_Data/Modelos` junto con la base de datos. Cada archivo se llama `<ProductoId>.glb`. La carpeta se excluye de Git. Al publicar, montá almacenamiento persistente con permisos de lectura y escritura para la aplicación y restaurá los archivos con los mismos identificadores de producto. Si hay varias instancias, compartí esa carpeta entre ellas. La vista pública requiere una prenda activa y publicada. Para ver modelos de borradores se necesita el permiso de Inventario.
+
+La hoodie original también está en `Web/Assets/hoodie-v2.glb`. En una instalación nueva se puede asignar desde el editor. Reemplazar o quitar el modelo actualiza el archivo de la carpeta de modelos al guardar el producto.

@@ -12,10 +12,13 @@ html:has(#quick-look[open]) { overflow: hidden; }
 #quick-look::backdrop { background: rgb(14 12 10 / 64%); }
 #quick-look > form { position: sticky; top: 12px; height: 0; z-index: 2; }
 #quick-look button { cursor: pointer; }
-#quick-look > form button {
-    float: right; margin-right: 12px; width: 42px; height: 42px; border: 1px solid #ddd;
-    border-radius: 50%; background: white; color: #222; font-size: 24px;
+#quick-look > form button[aria-label] {
+    float: right; margin-right: 12px; display: grid; place-items: center;
+    width: 44px; height: 44px; padding: 0 !important; border: 1px solid #ffffff55;
+    border-radius: 50%; background: #141414 !important; color: #fff !important;
+    font: 400 24px/1 Arial; box-shadow: 0 2px 12px #0002;
 }
+#quick-look > form button[aria-label]:is(:hover,:focus-visible) { background: #ad1028 !important; }
 .qr-body { display: grid; grid-template-columns: 1fr 1fr; overflow-wrap: anywhere; }
 .qr-body:not(:has(.qr-info)) { padding: 55px 24px; display: block; }
 .qr-photo { background: #f4f2ed; min-width: 0; display: grid; align-content: center; text-align: center; }

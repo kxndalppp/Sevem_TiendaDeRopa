@@ -16,13 +16,20 @@ public sealed class CompraController(
     IContenidoTiendaBL contenido,
     ILogger<CompraController> logger) : Controller
 {
+    private static readonly string[] OrdenTallas = ["XXS","XS","S","M","L","XL","XXL","3XL","4XL"];
+    private static int PosicionTalla(string talla)
+    {
+        var indice = Array.IndexOf(OrdenTallas, talla.Trim().ToUpperInvariant());
+        return indice < 0 ? int.MaxValue : indice;
+    }
+
     private const int CantidadMaximaPorVariante = 20;
 
     [HttpGet, ResponseCache(NoStore=true, Location=ResponseCacheLocation.None)]
     public async Task<IActionResult> VistaRapida(int id)
     {
         if (id <= 0) return NotFound();
-        var variantes = (await compra.ListarVariantesProductoAsync(id)).ToList();
+        var variantes = (await compra.ListarVariantesProductoAsync(id)).OrderBy(v => PosicionTalla(v.Talla)).ToList();
         if (variantes.Count == 0) return NotFound();
         var fotos = (await compra.ListarImagenesProductoAsync(id)).ToList();
         if (fotos.Count == 0 && !string.IsNullOrWhiteSpace(variantes[0].Imagen))
@@ -36,7 +43,7 @@ public sealed class CompraController(
     [HttpGet]
     public async Task<IActionResult> Producto(int id)
     {
-        var variantes = (await compra.ListarVariantesProductoAsync(id)).ToList();
+        var variantes = (await compra.ListarVariantesProductoAsync(id)).OrderBy(v => PosicionTalla(v.Talla)).ToList();
         if (variantes.Count == 0)
             return NotFound();
 
@@ -158,6 +165,8 @@ public sealed class CompraController(
 
         carrito[varianteId] = cantidadEnCarrito + cantidad;
         await cesta.GuardarAsync(carrito);
+        if (Request.Headers["X-Carrito"] == "bolsa")
+            return PartialView("_ResumenCarrito", await cesta.CargarAsync());
         TempData["Mensaje"] = "Prenda agregada al carrito.";
         return RedirectToAction(nameof(Carrito));
     }
@@ -196,6 +205,8 @@ public sealed class CompraController(
 
         carrito[varianteId] = cantidad;
         await cesta.GuardarAsync(carrito);
+        if (Request.Headers["X-Carrito"] == "bolsa")
+            return PartialView("_ResumenCarrito", await cesta.CargarAsync());
         if (Request.Headers["X-Carrito"] == "parcial")
             return PartialView("_Carrito", await cesta.CargarAsync());
         TempData["Mensaje"] = "Cantidad actualizada.";
@@ -209,6 +220,8 @@ public sealed class CompraController(
         var carrito = await cesta.LeerAsync();
         var quitada = carrito.Remove(varianteId);
         await cesta.GuardarAsync(carrito);
+        if (Request.Headers["X-Carrito"] == "bolsa")
+            return PartialView("_ResumenCarrito", await cesta.CargarAsync());
         if (Request.Headers["X-Carrito"] == "parcial")
             return PartialView("_Carrito", await cesta.CargarAsync());
         if (quitada) TempData["Mensaje"] = "Prenda quitada del carrito.";

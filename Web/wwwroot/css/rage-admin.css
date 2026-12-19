@@ -12,7 +12,7 @@ body.admin-layout .ap-bar .ap-shop{color:#efefef!important;font-size:13px}
 body.admin-layout .ap-bar .ap-find kbd{background:#101010;border-color:#383838;color:#ccc}
 body.admin-layout #ap-sidebar{background:#101010;border-right:1px solid #252525;overflow:hidden;padding:0 12px}
 body.admin-layout #ap-sidebar .ap-brand{min-height:64px;gap:8px;flex:none}
-body.admin-layout #ap-sidebar .ap-brand:before{content:'';width:23px;height:25px;flex:none;background:#ff392b;mask:url('/img/hero/rage-marks.png') center/contain no-repeat}
+body.admin-layout #ap-sidebar .ap-brand:before{content:'';width:23px;height:25px;flex:none;background:#ff392b;mask:url('/img/hero/rage-marks.webp') center/contain no-repeat}
 #ap-sidebar .ap-brand strong{font:900 20px Arial,sans-serif;letter-spacing:-.055em}
 body.admin-layout #ap-sidebar :is(.ap-brand small,.ap-user small){color:#aaa;border-color:#333}
 body.admin-layout #ap-sidebar nav{overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:thin;scrollbar-color:#393939 transparent;flex:1;padding:0 2px 18px}
@@ -193,3 +193,15 @@ body.admin-layout .admin-main :is(.variant-row,.variant-add form) input:not([typ
 @media(max-width:760px){
  body.admin-layout .admin-main main .ra-shortcuts:has(button){flex-wrap:wrap}
 }
+body.admin-layout .ra-editor fieldset.model-editor{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:center;gap:24px}
+.model-controls{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+.model-controls a{color:#fff;text-underline-offset:4px}
+.model-controls #archivo3D{padding:12px;max-width:100%;border:1px dashed #777;border-radius:12px}
+.model-controls #archivo3D::file-selector-button{padding:10px 14px;border:0;border-radius:8px;background:#b1122c;color:white;cursor:pointer}
+.model-controls #model-status{font-size:14px;color:#ddd}
+.model-editor .model-preview{min-width:0;padding:16px;background:#eeede9;border-radius:14px;text-align:center}
+.model-editor .model-preview[hidden]{display:none}
+.model-editor #model-stage{position:relative;height:clamp(240px,35vh,420px)}
+.model-editor #model-stage canvas{width:100%;height:100%;display:block}
+body.admin-layout .model-editor .model-preview label{color:#171717}
+.model-editor #model-angle{accent-color:#b1122c;padding:0}

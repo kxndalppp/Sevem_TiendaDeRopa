@@ -78,7 +78,8 @@ function choose(b){
     selected=b;
     sizes.forEach(s=>s.setAttribute('aria-pressed',s===b));
     add.disabled=!b;
-    $('#st-status').textContent=b?'':'Agotado';
+    $('#st-status').textContent=!b?'Agotado':b.textContent+' · '+
+        (b.dataset.stock==='1'?'Última unidad':b.dataset.stock+' disponibles');
 }
 function swatch(b){
     const color=b?.dataset.swatch||'Negro';
@@ -129,7 +130,8 @@ function view(expanded){
     $('.st-right').inert=zoom;
     close.hidden=!zoom;
     track.hidden=!zoom||!photo.hidden;
-    $('#st-hint').textContent=photo.hidden?'Modelo aproximado · Arrastrá para girar':zoom?'Cerrar':'Ampliar foto';
+    $('.st-tools').hidden=!photo.hidden||!model;
+    $('#st-hint').textContent=photo.hidden?(root.dataset.model?'360°':'Modelo aproximado')+' · Arrastrá para girar':zoom?'Cerrar':'Ampliar foto';
     if(!zoom)stop();
 }
 function show(src){
@@ -144,9 +146,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&zoom)view(false)});
 range.oninput=()=>{stop();rotate(+range.value)};
 all('[data-photo]').forEach(b=>b.onclick=()=>show(b.dataset.photo));
 photo.onclick=()=>view(!zoom);
-play.onclick=()=>{
+async function present(){
+    if(defer3d && !model && !orbit.hidden)await loadViewer();
     if(!model){view(true);return}
     show();view(true);
+    if(reduced)return;
     const start=performance.now(),initial=angle;
     function frame(now){
         const t=Math.min(1,(now-start)/7000);
@@ -159,16 +163,40 @@ function refreshAngles(){
     for(const b of all('[data-angle]'))b.firstChild.src=model.snapshot(Number(b.dataset.angle));
     rotate(angle);
 }
+const defer3d = orbit && $('[data-photo]') && (compact.matches || navigator.connection?.saveData);
+let loading;
+function loadViewer(){
+    return loading ??= initializeViewer();
+}
+async function initializeViewer(){
 if(orbit){
     orbit.disabled=true;
     const loader=document.createElement('div');
     loader.className='st-loader';
-    loader.textContent='0%';
+    loader.setAttribute('role','status');
+    loader.textContent='Cargando 3D…';
     stage.append(loader);
     try{
-        const {garment}=await import('./prenda-3d.js?v=hoodie-v2');
-        loader.textContent='50%';
-        model=await garment(root.dataset.kind,stage,c=>canvas=c);
+        const {garment}=await import('./prenda-3d.js?v=assets-1');
+        model=await garment(root.dataset.kind,stage,c=>canvas=c,root.dataset.model);
+        $('#st-light').onclick=e=>{
+            const enabled=e.currentTarget.getAttribute('aria-pressed')!=='true';
+            e.currentTarget.setAttribute('aria-pressed',String(enabled));
+            model.light(enabled);
+        };
+        all('[data-turn]').forEach(button=>button.onclick=()=>{
+            stop();
+            const initial=angle, target=Number(button.dataset.turn);
+            const delta=(target-initial+540)%360-180;
+            if(reduced)return rotate(target);
+            const start=performance.now();
+            function turn(now){
+                const t=Math.min(1,Math.max(0,(now-start)/560));
+                rotate(initial+delta*t*t*(3-2*t));
+                if(t<1)playing=requestAnimationFrame(turn);
+            }
+            playing=requestAnimationFrame(turn);
+        });
         for(const deg of (hoodie ? [0,110] : [50,180])){
             const b=document.createElement('button');
             b.className='button-link';
@@ -179,7 +207,6 @@ if(orbit){
             $('.st-thumbs').append(b);
         }
         swatch(current);
-        loader.textContent='100%';
         rotate(angle);show();
         orbit.disabled=false;
         orbit.onclick=()=>{show();view(true)};
@@ -216,4 +243,12 @@ if(!model){
 }else if(!$('[data-photo]')){
     play.querySelector('img').src=model.snapshot(hoodie ? -155 : 25);
     rotate(angle);
+}
+}
+play.onclick=present;
+if(defer3d){
+    orbit.onclick=()=>loadViewer();
+    $('#st-hint').textContent='Tocá 360° para girar la prenda';
+}else{
+    await loadViewer();
 }

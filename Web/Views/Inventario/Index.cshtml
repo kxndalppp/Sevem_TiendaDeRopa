@@ -94,6 +94,7 @@
                                     <button type="button" class="ap-secondary" data-ap-cost="@producto.ProductoId" data-name="@producto.Nombre" aria-haspopup="dialog">Costo</button>
                                 }
                                 <a asp-action="Editar" asp-route-id="@producto.ProductoId">Editar</a>
+                                <a asp-action="Editar" asp-route-id="@producto.ProductoId" asp-fragment="modelo">Modelo 3D</a>
                                 <a asp-action="Variantes" asp-route-id="@producto.ProductoId">Variantes / stock</a>
                                 <form asp-action="Duplicar" method="post" data-confirm="Se creará una copia como borrador, con las variantes sin stock. ¿Continuar?" data-accept="Crear borrador">
                                     @Html.AntiForgeryToken()

@@ -15,10 +15,20 @@ builder.Services.AddSerilog(config => config
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
     .WriteTo.Console());
+builder.Services.AddExceptionHandler<PaginasError>();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
     context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
 var conexion = builder.Configuration.GetConnectionString("Tienda")
     ?? throw new InvalidOperationException("Falta ConnectionStrings:Tienda.");
+var enAzure = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WEBSITE_INSTANCE_ID"));
+if (enAzure)
+{
+    var sql = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(conexion);
+    if (sql.IntegratedSecurity || sql.TrustServerCertificate ||
+        sql.Encrypt == Microsoft.Data.SqlClient.SqlConnectionEncryptOption.Optional ||
+        string.IsNullOrWhiteSpace(sql.InitialCatalog))
+        throw new InvalidOperationException("Configurá ConnectionStrings__Tienda con la base de Azure, cifrado y certificado validado.");
+}
 builder.Services.AddControllersWithViews(options => options.ModelBinderProviders.Insert(0,new MontoFormulario())).AddRazorOptions(options =>
     options.AreaViewLocationFormats.Insert(0, "/Views/{1}/{0}.cshtml"));
 builder.Services.AddHttpContextAccessor();
@@ -38,6 +48,7 @@ builder.Services.AddHostedService<DespachadorCarritos>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<CacheNavegacion>();
+builder.Services.AddSingleton<ModelosPrenda>();
 builder.Services.AddResponseCompression(options =>
 {
     options.EnableForHttps = true;
@@ -48,6 +59,7 @@ builder.Services.AddResponseCompression(options =>
 builder.Services.AddSession(options =>
 {
     options.Cookie.Name = "TiendaRopa.Carrito";
+    if (enAzure) options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
@@ -86,7 +98,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "TiendaRopa.Admin";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = enAzure ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
         options.LoginPath = "/Admin/Login";
         options.AccessDeniedPath = "/Admin/Login";
         options.Events.OnRedirectToLogin = context =>
@@ -135,12 +147,68 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 app.UseExceptionHandler();
+app.UseStatusCodePages(ctx => PaginasError.EsPagina(ctx.HttpContext.Request)
+    ? PaginasError.Mostrar(ctx.HttpContext, ctx.HttpContext.Response.StatusCode)
+    : Task.CompletedTask);
 app.UseResponseCompression();
-var staticTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
-staticTypes.Mappings[".glb"] = "model/gltf-binary";
-app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = staticTypes });
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["Referrer-Policy"] = "same-origin";
+    headers["Content-Security-Policy"] = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.Context.Request.Query.ContainsKey("v") &&
+            Path.GetExtension(ctx.File.Name) is ".js" or ".css" or ".webp")
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=604800";
+    }
+});
+app.MapGet("/modelos/{id:int}.glb", async (int id, ModelosPrenda modelos, IInventarioBL inventario, HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "private, no-cache";
+    if (id <= 0 || modelos.Url(id) is null ||
+        await inventario.ObtenerProductoAsync(id) is not { Activo: true, Publicado: true })
+        return Results.NotFound();
+    var archivo = modelos.Abrir(id);
+    return archivo is null ? Results.NotFound() : Results.Stream(archivo, "model/gltf-binary",
+        lastModified: File.GetLastWriteTimeUtc(archivo.SafeFileHandle), enableRangeProcessing: true);
+});
+// Las sondas de App Service no deben crear sesiones ni visitas.
+app.Map("/healthz", health => health.Run(async context =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+    timeout.CancelAfter(TimeSpan.FromSeconds(5));
+    try
+    {
+        await using var db = new Microsoft.Data.SqlClient.SqlConnection(conexion);
+        await db.OpenAsync(timeout.Token);
+        await using var command = db.CreateCommand();
+        command.CommandText = "SELECT TOP (0) PedidoId FROM dbo.Pedidos";
+        await command.ExecuteNonQueryAsync(timeout.Token);
+        context.Response.StatusCode = StatusCodes.Status200OK;
+    }
+    catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or OperationCanceledException or InvalidOperationException)
+    {
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+    }
+}));
 app.UseSession();
 app.UseRouting();
+app.Use(async (context, next) =>
+{
+    var route = context.Request.RouteValues;
+    if (route["area"]?.ToString() == "Admin" ||
+        route["controller"]?.ToString() is "Cuenta" or "Beneficios" or "Compra")
+        context.Response.Headers.CacheControl = "private, no-store";
+    await next();
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -171,7 +239,7 @@ app.Use(async (context, next) =>
             HttpOnly = true,
             IsEssential = false,
             SameSite = SameSiteMode.Lax,
-            Secure = context.Request.IsHttps,
+            Secure = enAzure || context.Request.IsHttps,
             Path = "/",
             MaxAge = TimeSpan.FromDays(1)
         });

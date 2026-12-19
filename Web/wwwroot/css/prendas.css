@@ -65,3 +65,21 @@
     .rs-label { top:8px; left:6px; padding:5px 6px }
 }
 @media(prefers-reduced-motion:reduce){ .rs-card,.rs-card * { transition:none !important } }
+.rs-card{--panel:#151515;--radius:16px;--pad:3px;box-shadow:0 4px 14px #0001}
+.rs-card .rs-gallery{aspect-ratio:4/4.65}
+.rs-card .rs-track{background:radial-gradient(ellipse at 50% 32%,#fff,#e9e8e6 85%)}
+.rs-card .rs-gallery:has(.rs-orbit) .rs-slide img{object-fit:contain;filter:drop-shadow(0 14px 9px #0003)}
+.rs-card .rs-orbit{position:absolute;bottom:10px;left:10px;font:600 12px Arial;letter-spacing:.04em;padding:8px 12px;background:#111;color:white;border-radius:24px;text-decoration:none}
+.rs-card .rs-orbit:hover,.rs-card .rs-action:hover{background:#a20d27}
+.rs-card .rs-meta small{font:500 11px monospace;letter-spacing:.09em;color:#ccc}
+.rs-card .rs-action{width:clamp(40px,18cqw,56px)}
+.rs-card .rs-markers button[aria-current=true]::after{background:#ff5366}
+@container(max-width:215px){
+    .rs-card .rs-gallery{aspect-ratio:4/5}
+    .rs-card .rs-orbit{bottom:5px;left:5px;padding:6px 9px;font-size:10px}
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover){
+    .rs-card{transition:translate .3s ease,box-shadow .3s ease}
+    .rs-card:hover{translate:0 -4px}
+    .rs-card .rs-gallery:has(.rs-orbit) .rs-slide:hover img{transform:scale(1.065)}
+}

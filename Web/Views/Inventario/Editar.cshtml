@@ -1,6 +1,8 @@
 @model Web.Models.ProductoInventarioViewModel
+@inject Web.Services.ModelosPrenda Modelos
 @{
     var esNuevo = Model.ProductoId == 0;
+    var actual = Modelos.Url(Model.ProductoId) == null ? null : Url.Action("Modelo", new { id = Model.ProductoId });
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -19,7 +21,7 @@
     <main class="admin-card">
         <p class="admin-eyebrow">Inventario</p>
         <h1>@(esNuevo ? "Nuevo producto" : "Editar producto")</h1>
-        <form class="ra-editor" asp-action="Guardar" method="post">
+        <form class="ra-editor" asp-action="Guardar" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
             <input asp-for="ProductoId" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
@@ -71,11 +73,32 @@
             <button id="add-product-image" type="button" hidden>＋ Agregar foto</button>
             <span class="admin-help">Agregá hasta 10 imágenes; usá las flechas para cambiar el orden de la galería. Para Azure, alojalas en Blob Storage y pegá aquí sus URLs.</span>
             <span asp-validation-for="Imagenes" class="admin-validation"></span>
-            </fieldset><button type="submit">Guardar producto</button>
+            </fieldset>
+            <fieldset class="model-editor" id="modelo">
+                <legend>05 · Modelo 3D</legend>
+                <div class="model-controls">
+                    <label for="archivo3D">@(actual == null ? "Agregar modelo" : "Reemplazar modelo")</label>
+                    <p class="admin-help">GLB 2.0 · Hasta 20 MB. Incluí las texturas en el archivo. La portada se elige en la galería de fotos.</p>
+                    <input id="archivo3D" name="archivo3D" type="file" accept=".glb,model/gltf-binary" />
+                    @Html.ValidationMessage("archivo3D", null, new { @class="admin-validation" })
+                    @if(actual != null){
+                        <a href="@actual" download="prenda-@(Model.ProductoId).glb">Descargar modelo actual ↓</a>
+                        <label class="admin-checkbox"><input type="checkbox" name="quitar3D" value="true" /> Quitar el modelo al guardar</label>
+                    }
+                    <p id="model-status" role="status">Elegí un archivo para ver cómo queda.</p>
+                </div>
+                <div class="model-preview" data-source="@actual" hidden>
+                    <div id="model-stage"></div>
+                    <label for="model-angle">Girar prenda</label>
+                    <input type="range" id="model-angle" min="-180" max="180" value="0" />
+                </div>
+            </fieldset>
+            <button type="submit">Guardar producto</button>
         </form>
         <a class="admin-back" asp-action="Index">Volver al inventario</a>
     </main>
     </div>
-    <script src="/js/product-image-organizer.js?v=20261213-2" defer></script>
+    <script src="~/js/product-image-organizer.js" asp-append-version="true" defer></script>
+    <script type="module" src="~/js/model-editor.js" asp-append-version="true"></script>
 </body>
 </html>

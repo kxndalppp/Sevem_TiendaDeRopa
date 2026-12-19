@@ -1,15 +1,17 @@
 @model Web.Models.ProductoCompraViewModel
+@inject Web.Services.ModelosPrenda Modelos
 @{
     var p = Model.Producto;
     var title = p.Producto.Replace("Rageshit ", "", StringComparison.OrdinalIgnoreCase);
-    var kind = Model.Imagenes.Contains("/img/hero/hoodie-v2.webp") ? "hoodie" :
+    var modelo = Modelos.Url(p.ProductoId);
+    var kind = modelo != null ? (title.Contains("Hoodie",StringComparison.OrdinalIgnoreCase) ? "hoodie" : "glb") :
         title.Contains("Zip Up",StringComparison.OrdinalIgnoreCase) ? "zip" :
         title.Contains("Sweatpants",StringComparison.OrdinalIgnoreCase) ? "pants" :
         title.Contains("Camiseta",StringComparison.OrdinalIgnoreCase) ? "tee" : "";
     var colors = Model.Variantes.OrderByDescending(v=>v.Stock>0).Select(v=>v.Color).Distinct().ToArray();
     var photo = Model.Imagenes.FirstOrDefault();
 }
-<section id="studio" data-kind="@kind" aria-label="Vista de la prenda">
+<section id="studio" data-kind="@kind" data-model="@modelo" aria-label="Vista de la prenda">
     <div class="st-left">
         <div class="st-season"><small>@DateTime.Today.Year</small> Colección RAGESHIT</div>
         <div class="st-thumbs">
@@ -23,9 +25,9 @@
             <small>RS / @p.ProductoId.ToString("0000")</small>
             <div class="st-options">
                 @foreach(var v in Model.Variantes){
-                    <button data-tone="@v.Color" data-id="@v.VarianteId" disabled="@(v.Stock<=0)" hidden="@(v.Color!=colors.FirstOrDefault())">@v.Talla</button>
+                    <button data-stock="@v.Stock" data-tone="@v.Color" data-id="@v.VarianteId" disabled="@(v.Stock<=0)" hidden="@(v.Color!=colors.FirstOrDefault())">@v.Talla</button>
                 }
-                <button id="st-add" aria-label="Agregar al carrito" disabled>+</button>
+                <button id="st-add" aria-label="Agregar al carrito" disabled>Agregar +</button>
             </div>
             <span id="st-status" role="status"></span>
         </div>
@@ -33,6 +35,11 @@
     </div>
     <div class="st-stage">
         <img id="st-img" src="@(photo??"/img/hero/logo-rag.png")" alt="@(photo==null?"Foto pendiente":title)" />
+        <div class="st-tools" hidden>
+            <button type="button" data-turn="0">Frente</button>
+            <button type="button" data-turn="180">Espalda</button>
+            <button type="button" id="st-light" aria-pressed="false">Luz lateral</button>
+        </div>
         <button id="st-close" hidden aria-label="Cerrar ampliación">×</button>
         <div class="st-track" hidden><svg viewBox="0 0 400 50" preserveAspectRatio="none"><path d="M0 5 Q200 75 400 5" stroke="white" stroke-opacity=".75" fill="none"/></svg>
         <input aria-label="Girar prenda" type="range" min="-180" max="180" value="0"/><span>‹ ›</span></div>
@@ -57,5 +64,5 @@
             }</div></div>
         }
     </aside>
-    <div class="st-title"><span>RAGESHIT / @kind.ToUpperInvariant()</span><h1>@title</h1><a href="#tallas">↘ Detalles y tallas</a></div>
+    <div class="st-title"><span>RAGESHIT / @(kind=="glb" ? "360°" : kind.ToUpperInvariant())</span><h1>@title</h1><a href="#tallas">↘ Detalles y tallas</a></div>
 </section>

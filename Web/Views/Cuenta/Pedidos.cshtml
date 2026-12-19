@@ -1,6 +1,7 @@
 @model Web.Models.PedidosClienteViewModel
 @{ Layout = "_CuentaLayout"; ViewData["Title"] = "Mis pedidos"; ViewData["Seccion"] = "Pedidos"; }
-<h1>Mis pedidos</h1>
+<div class="ac-page-heading"><div><span class="ac-kicker">RAGESHIT / TU CUENTA</span><h1>Mis pedidos</h1></div>
+<p>Revisá pagos, envíos y detalles de tus compras en un solo lugar.</p></div>
 @if (Model.Pedidos.Count == 0)
 {
     <p>Acá vas a encontrar tus compras, el estado de cada pago y el seguimiento de tus envíos.</p>
@@ -21,6 +22,12 @@ else
                 "Cancelado" => "Cancelado",
                 _ => pedido.Estado
             };
+            var pasos = new[] { "Recibido", "Pago", "Preparación", "Envío" };
+            var activo = pedido.Estado switch
+            {
+                "Pendiente" => 0, "EnRevision" => 1, "Pagado" => string.IsNullOrWhiteSpace(pedido.NumeroGuia) ? 2 : 3,
+                "Entregado" => 4, _ => -1
+            };
             <article class="ac-order" id="pedido-@pedido.PedidoId">
                 <header><span class="ac-status" data-state="@pedido.Estado">@estado</span>
                 <time>@pedido.CreadoEn.AddHours(-6).ToString("dd/MM/yyyy · HH:mm")</time></header>
@@ -29,6 +36,19 @@ else
                 @if (pedido.Estado=="Pendiente") { <p>Revisá el plazo de reserva antes de pagar por SINPE.</p> }
                 @if (pedido.Estado=="EnRevision") { <p>Estamos verificando tu comprobante. No hagás otro pago.</p> }
                 @if (!string.IsNullOrWhiteSpace(pedido.NumeroGuia)) { <p>Número de guía: <strong>@pedido.NumeroGuia</strong></p> }
+                @if (activo >= 0)
+                {
+                    <ol class="ac-timeline" aria-label="Estado del pedido">
+                        @for (var i = 0; i < pasos.Length; i++)
+                        {
+                            var completado = i < activo;
+                            var actual = i == Math.Min(activo, pasos.Length - 1);
+                            <li class="@(completado ? "is-done" : "") @(actual ? "is-current" : "")">
+                                <span>@(completado ? "✓" : (i + 1).ToString("00"))</span><small>@pasos[i]</small>
+                            </li>
+                        }
+                    </ol>
+                }
                 <footer><a class="ac-primary" asp-controller="Compra" asp-action="Confirmacion" asp-route-codigo="@pedido.Codigo">@(pedido.Estado=="Pendiente" ? "Ver pago y reserva" : "Ver detalle y seguimiento")</a>
                 <form asp-action="RepetirPedido" method="post" data-confirm="Las prendas disponibles se agregarán al carrito. Podés revisar los precios antes de comprar." data-accept="Repetir pedido">
                     <input type="hidden" name="pedidoId" value="@pedido.PedidoId" />

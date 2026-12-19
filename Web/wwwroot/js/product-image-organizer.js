@@ -14,7 +14,8 @@
             const label = document.createElement("label");
             label.textContent = `Imagen ${index + 1}`;
             const input = document.createElement("input");
-            input.type = "url";
+            input.type = "text";
+            input.inputMode = "url";
             input.maxLength = 400;
             input.value = value;
             input.placeholder = "https://...";

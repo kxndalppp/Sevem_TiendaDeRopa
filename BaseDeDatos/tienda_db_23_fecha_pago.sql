@@ -1,7 +1,11 @@
 USE TiendaRopa;
 GO
 IF COL_LENGTH('dbo.Pedidos','PagadoEn') IS NULL
-    ALTER TABLE dbo.Pedidos ADD PagadoEn DATETIME2 NULL;
+	ALTER TABLE dbo.Pedidos ADD PagadoEn DATETIME2 NULL;
+GO
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
 GO
 ALTER PROCEDURE dbo.sp_AprobarPago @PedidoId INT, @AdminId INT AS
 BEGIN

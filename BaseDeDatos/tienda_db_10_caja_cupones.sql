@@ -164,6 +164,10 @@ BEGIN
 	SELECT PedidoId, Codigo, VenceEn, Descuento FROM dbo.Pedidos WHERE PedidoId = @Id;
 END
 GO
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
 ALTER PROCEDURE dbo.sp_AprobarPago @PedidoId INT, @AdminId INT AS
 BEGIN
 	SET NOCOUNT ON; SET XACT_ABORT ON;

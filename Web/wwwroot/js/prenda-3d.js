@@ -1,7 +1,7 @@
 import * as T from '/lib/three-0.160.0/three.module.min.js';
 
 // Cross sections: height, half width, depth, lateral offset, forward offset.
-export async function garment(kind, host, ready) {
+export async function garment(kind, host, ready, source) {
     const renderer = new T.WebGLRenderer({alpha:true,antialias:true});
     renderer.setPixelRatio(Math.min(devicePixelRatio,2));
     const scene = new T.Scene(), group = new T.Group();
@@ -42,13 +42,25 @@ export async function garment(kind, host, ready) {
         mesh(geo,mat);
     }
     const zip=kind==='zip', pants=kind==='pants';
-    if(kind==='hoodie'){
+    if(source){
         const {GLTFLoader}=await import('/lib/three-0.160.0/GLTFLoader.js');
-        const {scene:hoodie}=await new GLTFLoader().loadAsync('/img/hero/hoodie-v2.glb');
-        const bounds=new T.Box3().setFromObject(hoodie);
-        hoodie.position.sub(bounds.getCenter(new T.Vector3()));
-        group.scale.setScalar(2.56 / bounds.getSize(new T.Vector3()).y);
-        group.add(hoodie);
+        const manager=new T.LoadingManager();
+        manager.setURLModifier(url=>{
+            if(!url.startsWith('blob:'))throw new Error('Textura externa');
+            return url;
+        });
+        try {
+            const response=source instanceof File ? source : await fetch(source);
+            if(response.ok===false)throw new Error('Modelo no disponible');
+            const {scene:asset}=await new GLTFLoader(manager).parseAsync(await response.arrayBuffer(),'');
+            const bounds=new T.Box3().setFromObject(asset);
+            const size=bounds.getSize(new T.Vector3());
+            const extent=Math.max(size.y,1.15*size.x,1.15*size.z);
+            if(!Number.isFinite(extent)||extent<=0)throw new Error('Modelo sin volumen');
+            asset.position.sub(bounds.getCenter(new T.Vector3()));
+            group.scale.setScalar(2.56 / extent);
+            group.add(asset);
+        }catch(error){renderer.dispose();throw error}
     }else if(pants){
         panel([[1.25,.49,.24],[1.09,.51,.25],[.88,.59,.32],[.41,.61,.32],[.26,.54,.26]]);
         panel([[1.27,.5,.25],[1.14,.52,.27]],rib,.006);
@@ -84,7 +96,7 @@ export async function garment(kind, host, ready) {
     printed.map=new T.CanvasTexture(tex);
     printed.map.colorSpace=T.SRGBColorSpace;
     function tint(color){
-        if(kind==='hoodie')return;
+        if(source)return;
         cloth.color.set(color);
         rib.color.copy(cloth.color).multiplyScalar(.78);
         ctx.fillStyle=color;ctx.fillRect(0,0,2048,1024);
@@ -98,24 +110,44 @@ export async function garment(kind, host, ready) {
     }
     logo.onload=()=>tint(cloth.color.getStyle());
     if(zip)logo.src='/img/hero/logo-rag.png';
-    scene.add(new T.HemisphereLight(0xffffff,0xababbe,1.4));
+    const fill=new T.HemisphereLight(0xffffff,0xababbe,1.4);
+    const side=new T.DirectionalLight(0xfff4e8,0);
+    side.position.set(5,1,1);
+    scene.add(fill,side);
     for(const [x,y,z,intensity] of [[-4,5,3,3],[3,2,-2,5],[4,0,3,1]]){
         const light=new T.DirectionalLight(0xffffff,intensity);
         light.position.set(x,y,z);scene.add(light);
     }
     host.prepend(renderer.domElement);
     const resize=()=>{
-        const w=host.clientWidth,h=host.clientHeight;
+        const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight;
         if(!w||!h)return;
         renderer.setSize(w,h,false);
         camera.aspect=w/h;
         camera.position.z=Math.max(5.65,4.9/camera.aspect);
         camera.updateProjectionMatrix();draw();
     };
-    new ResizeObserver(resize).observe(host);
+    const observer=new ResizeObserver(resize);
+    observer.observe(renderer.domElement);
     resize();
     ready(renderer.domElement);
-    return {tint,rotate(deg){group.rotation.y=deg*Math.PI/180;draw()},
+    return {tint,dispose(){
+            observer.disconnect();
+            group.traverse(node=>{
+                node.geometry?.dispose();
+                for(const material of [node.material].flat()){
+                    if(!material)continue;
+                    for(const value of Object.values(material))if(value?.isTexture)value.dispose();
+                    material.dispose();
+                }
+            });
+            renderer.dispose();
+            renderer.domElement.remove();
+        },light(enabled){
+            side.intensity=enabled?5:0;
+            fill.intensity=enabled ? 0.55 : 1.4;
+            draw();
+        },rotate(deg){group.rotation.y=deg*Math.PI/180;draw()},
         snapshot(deg){
             group.rotation.y=deg*Math.PI/180;
             draw();

@@ -26,7 +26,7 @@
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
             const controller = request = new AbortController();
-            body.textContent = 'Consultando disponibilidad…';
+            body.replaceChildren(document.querySelector('#rs-loading')?.content.cloneNode(true) ?? 'Consultando disponibilidad…');
             modal.showModal();
             modal.scrollTop = 0;
             const timeout = setTimeout(() => controller.abort(), 10000);

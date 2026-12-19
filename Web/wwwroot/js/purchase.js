@@ -152,3 +152,22 @@
         });
     });
 })();
+(() => {
+    const review = document.querySelector('.delivery-review');
+    if (!review) return;
+    const method = document.getElementById('MetodoEntrega');
+    const zone = document.getElementById('ZonaId');
+    function refresh() {
+        const detail = method.value === 'Correos' && Number(zone?.value) > 0
+            ? ' · ' + zone.selectedOptions[0].textContent.trim() : '';
+        review.querySelector('p').textContent = method.selectedOptions[0].textContent + detail;
+    }
+    review.querySelector('button').onclick = () => {
+        method.focus({preventScroll:true});
+        method.scrollIntoView({block:'center'});
+    };
+    method.form.addEventListener('change', refresh);
+    window.addEventListener('pageshow',refresh);
+    refresh();
+    review.hidden = false;
+})();

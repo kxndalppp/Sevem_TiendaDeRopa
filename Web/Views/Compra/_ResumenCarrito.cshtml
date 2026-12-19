@@ -6,22 +6,33 @@
 }
 else
 {
+    <div class="bag-lines">
     @foreach (var item in Model.Items)
     {
-        <div class="bag-item">
+        <div class="bag-item" data-line="@item.VarianteId">
             @if (!string.IsNullOrWhiteSpace(item.Imagen)) { <img src="@item.Imagen" alt="" /> }
             <div>
                 <a asp-controller="Compra" asp-action="Producto" asp-route-id="@item.ProductoId">@item.Producto</a>
-                <small>@item.Talla · @item.Color · Cantidad @item.Cantidad</small>
+                <small>@item.Talla · @item.Color</small>
+                <form class="bag-qty" asp-action="ActualizarCantidad" method="post">
+                    <input type="hidden" name="varianteId" value="@item.VarianteId" />
+                    <button type="submit" name="cantidad" value="@Math.Min(item.Cantidad-1,item.Stock)" disabled="@(item.Cantidad<=1 || item.Stock<=0)" aria-label="Reducir cantidad de @item.Producto">−</button>
+                    <span>@item.Cantidad</span>
+                    <button type="submit" name="cantidad" value="@(item.Cantidad+1)" disabled="@(item.Cantidad>=Math.Min(item.Stock,20))" aria-label="Sumar una unidad de @item.Producto">+</button>
+                    <button type="submit" asp-action="Quitar" aria-label="Quitar @item.Producto" class="bag-remove">Quitar</button>
+                </form>
                 @if (item.Stock < item.Cantidad) { <small>Revisá la cantidad disponible</small> }
             </div>
             <strong>₡@((item.Cantidad*item.Precio).ToString("N0"))</strong>
         </div>
     }
+    </div>
+    <div class="bag-review">
     <p class="bag-subtotal">Subtotal <strong>₡@Model.Subtotal.ToString("N0")</strong></p>
-    <a class="bag-action" asp-action="Carrito">Ver y editar carrito</a>
+    <a class="bag-action" asp-action="Carrito">Ver carrito completo</a>
     @if(Model.Items.All(i=>i.Cantidad<=i.Stock))
     {
         <a class="bag-action bag-primary" asp-action="Checkout">Continuar con la compra →</a>
     }
+    </div>
 }

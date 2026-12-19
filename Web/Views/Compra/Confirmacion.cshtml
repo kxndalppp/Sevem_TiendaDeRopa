@@ -1,13 +1,10 @@
 @model Web.Models.ConfirmacionPedidoViewModel
 @inject IConfiguration Configuration
 @{
-    var whatsapp = Configuration["Contacto:WhatsApp"];
-    var whatsappDigits = string.IsNullOrWhiteSpace(whatsapp) ? "" : new string(whatsapp.Where(char.IsDigit).ToArray());
-    var mensajeWhatsApp = $"Hola, quiero enviar el comprobante SINPE del pedido #{Model.Pedido.PedidoId}. Adjunto la imagen del comprobante.";
-    if (Model.Pedido.MetodoEntrega == "UberFlash")
-        mensajeWhatsApp += " También quiero coordinar la entrega por Uber Flash.";
-    var whatsappComprobante = Uri.EscapeDataString(mensajeWhatsApp);
-    var sinpe = Configuration["Contacto:Sinpe"]?.Trim();
+    var pago = Configuration.GetSection("PagoSinpe");
+    var sinpe = pago["Numero"] ?? "";
+    var titular = pago["Titular"];
+    var whatsappDigits = pago["WhatsApp"] ?? "";
     var uber = Model.Pedido.MetodoEntrega == "UberFlash";
     var monto = Model.Subtotal - Model.Pedido.Descuento + (uber ? 0 : Model.Pedido.CostoEnvio);
 }
@@ -43,7 +40,7 @@
         @{
             var pendiente = Model.Pedido.Estado == "Pendiente";
             var vigente = pendiente && Model.Pedido.VenceEn > DateTime.UtcNow;
-            var destino = sinpe is { Length: 8 } && sinpe.All(char.IsAsciiDigit);
+            var destino = sinpe.Length == 8 && sinpe.All(char.IsAsciiDigit) && !string.IsNullOrWhiteSpace(titular);
             var titulo = Model.Pedido.Estado switch
             {
                 "Pendiente" => vigente ? "Tu reserva está lista" : "Reserva vencida",
@@ -66,31 +63,33 @@
                     <h2>@(uber ? "Monto de las prendas" : "Total con envío")</h2>
                     <strong class="pay-amount">₡@monto.ToString("N2")</strong>
                     @if (uber) { <p>El costo de Uber Flash se acuerda aparte con la tienda.</p> }
-                    @if (monto > 0)
+                    @if (monto > 0 && destino)
                     {
-                        <div class="payment-tools">
-                            <button type="button" data-copy-value="@monto.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)">Copiar monto</button>
-                            @if (destino)
-                            {
-                                <button type="button" data-copy-value="@sinpe">Copiar SINPE · @sinpe</button>
-                            }
-                        </div>
-                        <ol class="pay-list">
-                            @if (destino) { <li>Enviá el monto por SINPE al <strong>@sinpe</strong>. Verificá el destinatario antes de confirmar.</li> }
-                            else { <li>Pedile a la tienda el número SINPE y verificá el destinatario antes de pagar.</li> }
-                            <li>Guardá el comprobante y envialo con tu número de pedido <strong>#@Model.Pedido.PedidoId</strong>.</li>
-                        </ol>
+                        <section class="sinpe-destination" aria-label="Datos para la transferencia">
+                            <div class="sinpe-brand">SINPE Móvil <span>RAGESHIT</span></div>
+                            <strong class="sinpe-number">@sinpe.Substring(0,4) @sinpe.Substring(4)</strong>
+                            <span>@titular</span>
+                            <div class="payment-tools">
+                                <button type="button" data-copy-value="@sinpe">Copiar número</button>
+                                <button type="button" data-copy-value="@monto.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)">Copiar monto</button>
+                            </div>
+                        </section>
+                        <p>Verificá el nombre del titular antes de transferir. Después, adjuntá el comprobante en el chat de WhatsApp.</p>
                     }
+                    else if (monto > 0) { <p>Confirmá los datos de pago con la tienda antes de transferir.</p> }
                     else { <p>No hay saldo por transferir. Contactá a la tienda para confirmar la entrega.</p> }
-                    @if (whatsappDigits.Length > 0)
+                    @if (whatsappDigits.Length == 11 && whatsappDigits.StartsWith("506") && whatsappDigits.All(char.IsAsciiDigit))
                     {
-                        var texto = destino && monto>0 ? whatsappComprobante : Uri.EscapeDataString(monto>0 ?
-                            $"Hola, ¿me confirman el número SINPE para el pedido #{Model.Pedido.PedidoId}?" :
-                            $"Hola, quiero coordinar la entrega del pedido #{Model.Pedido.PedidoId}.");
-                        <a class="whatsapp-link" href="https://wa.me/@whatsappDigits?text=@texto" target="_blank" rel="noopener noreferrer">@(destino && monto>0 ? "Enviar comprobante por WhatsApp" : "Consultar por WhatsApp") ↗</a>
-                        @if(monto>0){ <p class="pay-hint">Adjuntá la imagen en el chat. La tienda verificará el pago.</p> }
+                        var comprobante = destino && monto > 0;
+                        var motivo = comprobante ? "Quiero enviar el comprobante SINPE" :
+                            monto > 0 ? "Quiero confirmar los datos de pago" : "Quiero coordinar la entrega";
+                        var entrega = uber ? "Uber Flash (envío por coordinar aparte)" : "Correos de Costa Rica";
+                        var prendas = Model.Items.Select(i => $"• {i.Cantidad} × {i.Producto} · {i.Talla} · {i.Color}");
+                        var detalle = string.Join("\n", prendas);
+                        if (detalle.Length > 450) detalle = $"{Model.Items.Sum(i => i.Cantidad)} prendas";
+                        var mensaje = $"¡Hola, RAGESHIT! {motivo} del pedido #{Model.Pedido.PedidoId}.\n{detalle}\nMonto{(uber ? " de prendas" : " con envío")}: ₡{monto:N2}\nEntrega: {entrega}";
+                        <a class="whatsapp-link" href="https://wa.me/@whatsappDigits?text=@Uri.EscapeDataString(mensaje)" target="_blank" rel="noopener noreferrer">@(comprobante ? "Enviar comprobante por WhatsApp" : "Consultar por WhatsApp") ↗</a>
                     }
-                    else { <a class="flow-link" asp-controller="Catalogo" asp-action="Ayuda">Ver opciones de contacto</a> }
                     <p class="pay-hint">Reserva hasta <time data-vence datetime="@vence">@Model.Pedido.VenceEn.AddHours(-6).ToString("dd/MM/yyyy HH:mm") (Costa Rica)</time>.</p>
                 </div>
                 <a class="flow-link" href="@(Context.Request.Path + Context.Request.QueryString)">Actualizar estado del pedido</a>

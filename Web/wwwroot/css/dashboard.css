@@ -4,7 +4,7 @@ body.admin-layout.db-page{
  color-scheme:dark;background:var(--ap-bg);color:var(--ap-text)
 }
 .db-page #ap-sidebar{border-right:1px solid #252529}
-.db-page #ap-sidebar .ap-brand:before{content:'';width:22px;height:25px;background:var(--red);mask:url('/img/hero/rage-marks.png') center/contain no-repeat}
+.db-page #ap-sidebar .ap-brand:before{content:'';width:22px;height:25px;background:var(--red);mask:url('/img/hero/rage-marks.webp') center/contain no-repeat}
 .db-page #ap-sidebar .ap-brand{gap:8px}
 .db-page .ap-brand strong{font-size:1.42rem}
 .db-page #ap-sidebar :is(.ap-group,.ap-brand small,.ap-user small){color:#a09fa9;border-color:#3a383e}

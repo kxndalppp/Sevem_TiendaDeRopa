@@ -205,13 +205,13 @@ for (const slide of document.querySelectorAll('.rs-slide')) {
     img.addEventListener('error',fallback,{once:true});
     if (img.complete && !img.naturalWidth) fallback();
     const move=e=>{
-        if (reduced.matches || e.buttons===1 && e.pointerType==='mouse') return;
+        if (reduced.matches || e.pointerType==='touch' || e.buttons===1 && e.pointerType==='mouse') return;
         const rect=slide.getBoundingClientRect();
         const x=(e.clientX-rect.left)/rect.width, y=(e.clientY-rect.top)/rect.height;
         slide.classList.add('lit');
         slide.style.setProperty('--mx',x*100+'%');
         slide.style.setProperty('--my',y*100+'%');
-        if (!img.naturalWidth || slide.classList.contains('rs-empty') || new URL(img.src).origin!==location.origin) return;
+        if (!img.naturalWidth || slide.classList.contains('rs-empty') || slide.closest('.rs-gallery').querySelector('.rs-orbit') || new URL(img.src).origin!==location.origin) return;
         cancelAnimationFrame(frame);
         frame=requestAnimationFrame(()=>{
             if (!slide.classList.contains('lit')) return;

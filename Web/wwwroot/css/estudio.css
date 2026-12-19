@@ -149,3 +149,32 @@ body:has(#studio-sheet[open]){overflow:hidden}
  #studio-sheet nav button{flex:auto}
  #studio-sheet .sheet-body{padding-bottom:24px}
 }
+#studio .st-options #st-add{width:auto;border:0;background:#141414;color:white;border-radius:24px;font:600 14px Arial;padding:0 18px}
+#studio .st-options #st-add:hover{background:#a00c24}
+#studio #st-status{font:500 13px Arial;color:#484848}
+#studio .st-tools:not([hidden]){position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;z-index:2;border-radius:30px;background:#f2f2f2ed;padding:3px;cursor:default}
+#studio .st-tools button{white-space:nowrap;font:600 12px Arial;min-height:38px;padding:0 14px;border-radius:25px}
+#studio .st-tools button:is(:hover,[aria-pressed=true]){background:#131313;color:white}
+#studio .st-stage canvas{filter:drop-shadow(0 14px 11px #12121220)}
+#studio:not(.zoom) .st-stage canvas{top:40px;height:calc(100% - 65px)}
+#studio.zoom .st-tools{top:max(14px,env(safe-area-inset-top))}
+@media(max-width:480px){
+    #studio .st-tools button{padding:0 10px}
+    #studio.zoom .st-tools{left:10px;transform:none}
+    #studio:not(.zoom) .st-stage:has(canvas){height:clamp(360px,50svh,470px)}
+}
+@media(max-width:850px){
+    #studio .st-left{max-height:none;overflow:visible}
+    #studio .st-thumbs{scroll-snap-type:x proximity;overscroll-behavior-inline:contain;padding-block:4px}
+    #studio .st-thumbs button{scroll-snap-align:start;min-width:46px}
+    #studio .st-thumbs [data-orbit]{width:auto;aspect-ratio:auto;padding:0 15px;white-space:nowrap}
+    #studio .st-options button,#studio .st-tools button{min-height:44px;min-width:44px}
+    #studio:not(.zoom) .st-stage{height:clamp(360px,50svh,470px)}
+    #studio .st-title h1{overflow-wrap:anywhere}
+    #studio .st-track input{touch-action:pan-y}
+    #studio.zoom #st-close{right:max(8px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top))}
+    #studio .st-stage canvas{filter:none}
+}
+@media(max-width:360px){
+    #studio .st-tools button{padding-inline:7px}
+}

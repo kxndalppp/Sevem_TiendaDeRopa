@@ -69,3 +69,71 @@ body.mi-cuenta { margin:0; background:#f6f5f1; color:#22251f; font:16px/1.5 "Seg
     .ac-top { gap:12px; font-size:.81rem }
     .ac-shell time { font-size:.78rem }
 }
+/* Cuenta de cliente RAGESHIT */
+body.mi-cuenta{--green:#a90e27;background:#f4f2ec;color:#151515}
+.mi-cuenta .ac-top{position:sticky;top:0;z-index:20;background:#101010;color:#fff;border:0;padding-block:15px}
+.mi-cuenta .ac-top a{color:inherit}
+.mi-cuenta .ac-top .ac-brand{letter-spacing:-1.4px}
+.mi-cuenta .ac-brand span{color:#ed314b}
+.mi-cuenta .ac-shell{width:min(94%,1280px);grid-template-columns:248px minmax(0,1fr);gap:clamp(25px,5vw,72px);margin:clamp(24px,4vw,54px) auto}
+.mi-cuenta .ac-shell aside{padding:17px;background:#fff;border:1px solid #e5e2dc;border-radius:18px}
+.mi-cuenta .ac-user strong{font-size:17px}
+.mi-cuenta .ac-nav{gap:4px}
+.mi-cuenta .ac-nav a{padding:12px;border-radius:10px;transition:background .18s,color .18s,translate .18s}
+.mi-cuenta .ac-nav a:hover{background:#f4e9e9;translate:2px}
+.mi-cuenta .ac-nav [aria-current=page],.mi-cuenta .ac-nav [aria-current=page]:hover{background:#ad1028;color:white}
+.mi-cuenta .ac-kicker{color:#a40d25;font:600 11px monospace;letter-spacing:.12em}
+.mi-cuenta .ac-page-heading{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:26px}
+.mi-cuenta .ac-page-heading h1{margin:8px 0 0;font-size:clamp(36px,5vw,64px);font-weight:900;letter-spacing:-.065em;text-transform:uppercase}
+.mi-cuenta .ac-page-heading>p{max-width:300px;font-size:14px;color:#65615d}
+.mi-cuenta .customer-orders{display:grid;gap:14px}
+.mi-cuenta .ac-order{padding:clamp(17px,2.7vw,30px);background:#fff;border:1px solid #e7e3dd;border-radius:18px;box-shadow:0 8px 28px #17141208;transition:box-shadow .2s,translate .2s}
+.mi-cuenta .ac-order:hover{translate:0 -2px;box-shadow:0 14px 35px #17141210}
+.mi-cuenta .ac-order header{justify-content:space-between;padding-bottom:15px;border-bottom:1px solid #efede8}
+.mi-cuenta .ac-status{border-radius:99px;padding:6px 10px;background:#f4eee9;font-size:12px;font-weight:700}
+.mi-cuenta .ac-status[data-state=Pagado],.mi-cuenta .ac-status[data-state=Entregado]{background:#e7f2ea;color:#225b32}
+.mi-cuenta .ac-status[data-state=EnRevision]{background:#fff4dc;color:#79540c}
+.mi-cuenta .ac-status[data-state=Cancelado]{background:#fbeaec;color:#a20e24}
+.mi-cuenta .ac-order .ac-total{margin-top:15px}
+.mi-cuenta .ac-order .ac-total h2{font-size:21px;font-weight:800}
+.mi-cuenta .ac-order .ac-total strong{font-size:19px}
+.mi-cuenta .ac-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:23px 0 17px;padding:0;list-style:none}
+.mi-cuenta .ac-timeline li{position:relative;display:grid;justify-items:center;gap:7px;color:#96918b;text-align:center}
+.mi-cuenta .ac-timeline li:before{content:"";position:absolute;top:15px;left:0;width:100%;height:2px;background:#e6e1dc}
+.mi-cuenta .ac-timeline li:first-child:before{left:50%;width:50%}
+.mi-cuenta .ac-timeline li:last-child:before{width:50%}
+.mi-cuenta .ac-timeline li>span{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eeeae5;color:#79736e;font:700 11px monospace}
+.mi-cuenta .ac-timeline li small{font-size:11px}
+.mi-cuenta .ac-timeline li.is-done,.mi-cuenta .ac-timeline li.is-current{color:#171717}
+.mi-cuenta .ac-timeline li.is-done:before,.mi-cuenta .ac-timeline li.is-current:before{background:#ad1028}
+.mi-cuenta .ac-timeline li.is-done>span,.mi-cuenta .ac-timeline li.is-current>span{background:#ad1028;color:white}
+.mi-cuenta .ac-order footer{gap:9px;margin-top:15px}
+.mi-cuenta .ac-order footer .ac-primary,.mi-cuenta .ac-order footer .favorite-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border:1px solid #dedad4;border-radius:999px;background:white;color:#171717;text-decoration:none;font-size:13px;font-weight:650;cursor:pointer}
+.mi-cuenta .ac-order footer .ac-primary{background:#ad1028;border-color:#ad1028;color:white}
+.mi-cuenta .ac-order footer form{display:inline-flex}
+@media(max-width:760px){
+ .mi-cuenta .ac-shell{width:94%;gap:20px;grid-template-columns:minmax(0,1fr)}
+ .mi-cuenta .ac-shell aside{padding:12px}
+ .mi-cuenta .ac-page-heading{display:block;margin-bottom:19px}
+ .mi-cuenta .ac-page-heading>p{margin-top:9px}
+ .mi-cuenta .ac-order footer .ac-primary{width:100%}
+ .mi-cuenta .ac-order footer{display:grid;grid-template-columns:1fr 1fr}
+ .mi-cuenta .ac-order footer .ac-primary{grid-column:1/-1}
+ .mi-cuenta .ac-timeline li small{font-size:10px}
+}
+@media(max-width:360px){
+ .mi-cuenta .ac-nav a{font-size:10px}
+ .mi-cuenta .ac-order{padding:14px}
+ .mi-cuenta .ac-order footer{grid-template-columns:1fr}
+ .mi-cuenta .ac-order footer .ac-primary{grid-column:auto}
+}
+@media(prefers-reduced-motion:reduce){.mi-cuenta .ac-order,.mi-cuenta .ac-nav a{transition:none}}
+@media(max-width:760px){
+    .mi-cuenta .ac-user strong{min-width:0;flex:1}
+    .mi-cuenta .ac-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .mi-cuenta .ac-nav a{padding:10px 2px;font-size:12px;text-align:center;overflow-wrap:anywhere}
+    .mi-cuenta .ac-order footer form,.mi-cuenta .ac-order footer button{min-width:0;width:100%}
+    .mi-cuenta .ac-order footer .favorite-toggle{padding:8px;min-height:44px;white-space:normal}
+    .mi-cuenta .ac-top{padding-inline:3%;gap:10px}
+    .mi-cuenta .ac-top .ac-brand{font-size:20px}
+}

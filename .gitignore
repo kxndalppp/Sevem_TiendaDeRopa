@@ -368,3 +368,5 @@ FodyWeavers.xsd
 .env
 .env.local
 **/appsettings.Local.json
+Web/App_Data/Modelos/
+/artifacts/azure/

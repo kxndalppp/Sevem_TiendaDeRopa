@@ -31,7 +31,7 @@
         live.forEach(a => a.cancel());
         removeEventListener('keydown', skip, true);
         removeEventListener('pointerdown', skip, true);
-        root.classList.remove('intro-on');
+        root.classList.remove('intro-on', 'menu-wait');
         try { sessionStorage.setItem('rageshit-intro', '1'); } catch { }
         dispatchEvent(new CustomEvent('rageshit:intro-end', { detail: { skipped: !!skipped } }));
     };
@@ -49,11 +49,11 @@
 
     async function full() {
         // 1) Entrada: cinco franjas, una por una, a pantalla completa.
-        await wait(180);
+        await wait(50);
         const arrivals = stripes.map((s, i) =>
-            wait(i * 170).then(() => play(s, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 560, easing: EASE })));
+            wait(i * 75).then(() => play(s, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 380, easing: EASE })));
         await Promise.all(arrivals);
-        await wait(380);
+        await wait(100);
         if (ended || leaving) return;
 
         // 2) Transición: la franja roja (1/3 del alto) crece girando hasta cubrir todo.
@@ -63,8 +63,8 @@
         const grow = (w, delay) => play(w, [
             { transform: `rotate(0deg) scaleY(${s0})` },
             { transform: 'rotate(-16deg) scaleY(1)' }
-        ], { duration: 1000, delay, easing: 'cubic-bezier(.7,0,.2,1)' });
-        await Promise.all([grow(waves[0], 0), grow(waves[1], 170)]);
+        ], { duration: 600, delay, easing: 'cubic-bezier(.7,0,.2,1)' });
+        await Promise.all([grow(waves[0], 0), grow(waves[1], 90)]);
         if (ended || leaving) return;
 
         // 3) Salida: se entrega la escena a los logos 3D.

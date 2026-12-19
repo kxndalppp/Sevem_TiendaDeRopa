@@ -1,4 +1,5 @@
 @model Web.Models.TarjetaProducto
+@inject Web.Services.ModelosPrenda Modelos
 @{
     var p = Model.Producto;
     var fotos = FotosPrenda.ParaMostrar(p.Nombre,p.Fotos);
@@ -33,6 +34,7 @@
                 })
             </div>
         }
+        @if (Modelos.Url(p.ProductoId) != null) { <a class="rs-orbit" href="@ficha">↻ 360°</a> }
         @if (fotos.Count > 1)
         {
             <div class="rs-markers" role="group" aria-label="Elegir foto">
@@ -45,7 +47,7 @@
     </div>
     <div class="rs-body">
         <div class="rs-meta">
-            <small>@p.Marca</small>
+            <small>RS / @p.ProductoId.ToString("0000")</small>
             <h3><a href="@ficha">@p.Nombre</a></h3>
             <p>₡@p.Precio.ToString("N0")
                 @if (oferta)

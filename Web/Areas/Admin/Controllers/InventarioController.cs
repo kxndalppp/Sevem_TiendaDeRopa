@@ -13,6 +13,13 @@ namespace Web.Areas.Admin.Controllers;
 public sealed class InventarioController(IInventarioBL inventario) : Controller
 {
     [HttpGet]
+    public IActionResult Modelo(int id, [FromServices] Web.Services.ModelosPrenda modelos)
+    {
+        var archivo = modelos.Abrir(id);
+        return archivo == null ? NotFound() : File(archivo, "model/gltf-binary");
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Index(int? marcaId, string? estado, string? busqueda)
     {
         var estados = new[] { "publicado", "borrador", "desactivado" };
@@ -181,7 +188,8 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Guardar(ProductoInventarioViewModel modelo)
+    public async Task<IActionResult> Guardar(ProductoInventarioViewModel modelo, [FromServices] Web.Services.ModelosPrenda modelos,
+        IFormFile? archivo3D, bool quitar3D = false)
     {
         var imagenes = (modelo.Imagenes ?? "")
             .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -191,6 +199,8 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
             ModelState.AddModelError(nameof(modelo.Imagenes), "Podés agregar hasta 10 imágenes por producto.");
         foreach (var imagen in imagenes)
         {
+            if (System.Text.RegularExpressions.Regex.IsMatch(imagen, @"^/img/hero/[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$"))
+                continue;
             if (imagen.Length > 400 || !Uri.TryCreate(imagen, UriKind.Absolute, out var imagenUri) ||
                 (imagenUri.Scheme != Uri.UriSchemeHttps && imagenUri.Scheme != Uri.UriSchemeHttp))
             {
@@ -221,13 +231,26 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
                 ModelState.AddModelError(nameof(modelo.EsPiezaUnica), "Antes de marcarla como pieza única, ajustá el stock total del producto a una unidad como máximo.");
         }
 
+        string? temporal = null;
+        if (archivo3D != null && quitar3D)
+            ModelState.AddModelError("archivo3D", "Elegí entre reemplazar el modelo o quitarlo.");
+        if (ModelState.IsValid && archivo3D != null)
+        {
+            try { temporal = await modelos.PrepararAsync(archivo3D); }
+            catch (InvalidDataException ex) { ModelState.AddModelError("archivo3D", ex.Message); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { ModelState.AddModelError("archivo3D", "No se pudo guardar el archivo. Revisá el almacenamiento."); }
+        }
         if (!ModelState.IsValid)
         {
             PrepararOpciones(modelo, marcas, categorias);
             return View("Editar", modelo);
         }
 
-        var productoId = await inventario.GuardarProductoAsync(new ProductoInventario
+        int productoId;
+        try
+        {
+        productoId = await inventario.GuardarProductoAsync(new ProductoInventario
         {
             ProductoId = modelo.ProductoId,
             MarcaId = modelo.MarcaId,
@@ -252,6 +275,17 @@ public sealed class InventarioController(IInventarioBL inventario) : Controller
 
         if (productoId == 0)
             return modelo.EsPiezaUnica ? Conflict("Revisá las unidades disponibles y reservadas de la pieza única.") : NotFound();
+        try { modelos.Guardar(productoId, temporal, quitar3D); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            TempData["Error"] = "Se guardó la prenda, pero no se pudo actualizar el modelo 3D.";
+            return RedirectToAction(nameof(Editar), new { id = productoId });
+        }
+        }
+        finally
+        {
+            if (temporal != null) System.IO.File.Delete(temporal);
+        }
 
         TempData["Mensaje"] = modelo.Publicado
             ? "Producto publicado y guardado. Ahora podés administrar sus variantes y stock."

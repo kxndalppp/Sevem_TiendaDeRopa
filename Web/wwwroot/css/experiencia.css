@@ -1,0 +1,73 @@
+/* Portada, catálogo, cuenta y compra */
+@media (hover:hover) and (pointer:fine) and (forced-colors:none) {
+    body,body :is(a[href],button:enabled,summary,[role=button],.rs-slide) {
+        cursor:url('/img/rs-pointer.svg') 2 2,pointer;
+    }
+    body :is(.rs-track.dragging,.rs-track.dragging .rs-slide,canvas:active){cursor:grabbing}
+    body input:is([type=text],[type=search],[type=tel],[type=email],[type=password]),body textarea{cursor:text}
+}
+.rs-pointer-hint {
+    position:fixed;left:0;top:0;z-index:10000;pointer-events:none;border-radius:24px;
+    padding:9px 13px;background:#111;color:#fff;box-shadow:0 0 0 1px #ffffff56;
+    font:600 11px/1.2 Arial,sans-serif;text-transform:uppercase;letter-spacing:.055em
+}
+.rs-progress{position:fixed;inset:0 0 auto;height:4px;background:#b4102a;z-index:10001;pointer-events:none}
+.rs-wait-image,.rs-loading-art,.rs-loading-copy i,.catalog-loading-skeleton .catalog-skeleton-card {
+    background:linear-gradient(110deg,#deddd9 22%,#f7f6f3 40%,#deddd9 58%);
+    background-size:220% 100%;border:0;border-radius:10px
+}
+.rs-loading-copy{display:grid;align-content:center;gap:14px}
+.rs-loading-copy i{height:15px}
+.rs-loading-copy i:nth-child(2){width:62%}
+.rs-loading-copy i:last-child{height:46px;margin-top:16px}
+.rs-loading{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
+.rs-loading-art{min-height:clamp(210px,38vh,410px)}
+#bag .rs-loading{margin:24px 0;grid-template-columns:28% 1fr;gap:16px}
+#bag .rs-loading-art{min-height:126px}
+#bag .rs-loading-copy i:last-child{margin:0;width:76%}
+#bag .rs-bag-success{font:600 14px/1.4 system-ui;background:#191919;color:white;padding:12px 14px;border-radius:10px}
+#bag .rs-bag-success::before{content:"✓";color:#ff7085;padding-right:10px}
+#studio .st-loader{border:0;width:max-content;height:44px;padding:0 20px;border-radius:30px;background:#131313;color:white;display:flex;gap:10px;font:600 13px Arial}
+#studio .st-loader:before{content:"";width:14px;height:16px;background:#fff;mask:url(/img/hero/rage-marks.webp) center/contain no-repeat}
+#studio .st-stage:has(.st-loader) #st-img{visibility:visible;opacity:.45}
+.rs-card .rs-heart form .favorite-toggle[aria-busy=true] svg{fill:#b4102a;stroke:#b4102a}
+#studio #st-add[aria-busy=true],.qr-info button[aria-busy=true]{opacity:.65;cursor:progress}
+#studio #st-add[aria-busy=true]:after,.qr-info button[aria-busy=true]:after{content:"…"}
+.rs-error{margin:0;background:#101010;color:#faf8f3;min-height:100svh;font:16px/1.5 Arial,sans-serif}
+.rs-error *{box-sizing:border-box}
+.rs-error header,.rs-error main{width:min(90%,1250px);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:5vw}
+.rs-error header{padding:24px 0;border-bottom:1px solid #ffffff36;font:12px monospace}
+.rs-error a{color:inherit;text-underline-offset:5px}
+.rs-error header a{font:900 23px Arial;letter-spacing:-.065em;text-decoration:none}
+.rs-error main{min-height:calc(100svh - 100px);padding:40px 0}
+.rs-error .rs-code{position:relative;isolation:isolate;flex:none;font:900 min(30vw,420px)/1 Arial;letter-spacing:-.095em;color:#dc1838;padding-right:.09em}
+.rs-code img{position:absolute;left:50%;top:49%;height:112%;opacity:.93;transform:translate(-50%,-50%) rotate(-8deg);mix-blend-mode:screen}
+.rs-error h1{font-size:clamp(38px,4.3vw,76px);line-height:.97;letter-spacing:-.065em;margin:0;text-transform:uppercase}
+.rs-error p{color:#ccc;max-width:36ch;margin:22px 0 30px}
+.rs-error nav{display:flex;flex-wrap:wrap;align-items:center;gap:22px}
+.rs-error nav a:first-child{background:white;color:#101010;padding:14px 24px;border-radius:32px;text-decoration:none;font-weight:700}
+.rs-error nav a:first-child:hover{background:#b4102a;color:white}
+@media(max-width:760px){
+    .rs-error main{flex-direction:column;justify-content:center;text-align:center;gap:32px}
+    .rs-error .rs-code{font-size:52vw}
+    .rs-error p{margin-inline:auto}
+    .rs-error nav{justify-content:center}
+    #quick-look .rs-loading{grid-template-columns:1fr}
+    #quick-look .rs-loading-art{min-height:26svh}
+}
+@media(prefers-reduced-motion:no-preference){
+    .rs-progress{transform-origin:left;animation:rs-loading-bar 6s cubic-bezier(.1,.75,.25,1) both}
+    .rs-wait-image,.rs-loading-art,.rs-loading-copy i{animation:rs-sheen 1.5s linear infinite}
+    #bag .bag-item,#bag .rs-bag-success,#quick-look .qr-info,#quick-look .qr-photo,.rs-error main{animation:rs-in .34s cubic-bezier(.18,.8,.3,1) both}
+    #studio .st-loader:before{animation:rs-pulse .7s alternate infinite}
+    #studio .st-options button,.rs-heart .favorite-toggle,.bag-qty button,.qty-box button{transition:background-color .18s,color .18s,box-shadow .18s}
+    .rs-error nav a{transition:background-color .22s,color .22s}
+    @keyframes rs-sheen{to{background-position:-220% 0}}
+    @keyframes rs-in{from{opacity:0;translate:0 10px}}
+    @keyframes rs-pulse{to{opacity:.35;scale:.82}}
+    @keyframes rs-loading-bar{from{scale:.05 1}to{scale:.94 1}}
+}
+@media(prefers-reduced-motion:reduce){
+    .catalog-loading-skeleton .catalog-skeleton-card{animation:none!important}
+    .rs-pointer-hint{display:none}
+}

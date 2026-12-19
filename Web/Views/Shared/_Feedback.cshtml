@@ -1,3 +1,14 @@
+@if (ViewContext.RouteData.Values["area"]?.ToString() != "Admin")
+{
+    <link rel="stylesheet" href="~/css/experiencia.css" asp-append-version="true" />
+    <script src="~/js/experiencia.js" asp-append-version="true" defer></script>
+    <template id="rs-loading">
+        <div class="rs-loading" role="status" aria-label="Cargando prendas">
+            <div class="rs-loading-art"></div>
+            <div class="rs-loading-copy"><i></i><i></i><i></i></div>
+        </div>
+    </template>
+}
 <link rel="stylesheet" href="~/css/feedback.css" asp-append-version="true" />
 <script src="~/js/feedback.js" asp-append-version="true" defer></script>
 <div id="sv-toasts" aria-label="Notificaciones" role="region">

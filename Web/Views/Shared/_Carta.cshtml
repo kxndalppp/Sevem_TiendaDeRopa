@@ -1,0 +1,25 @@
+@inject IConfiguration Configuration
+@{
+    var phone = new string((Configuration["Contacto:WhatsApp"] ?? "").Where(char.IsDigit).ToArray());
+    var email = Configuration["Contacto:Correo"]?.Trim();
+}
+<div class="campaign rs-contact">
+    <section data-scene="contacto" class="rs-post" aria-label="Ayuda">
+        <div class="rs-envelope">
+            <div class="rs-letter">
+                <img loading="lazy" src="~/img/hero/rage-marks.webp" alt="" width="30" />
+                <h2>Hablemos</h2>
+                @if(phone.Length > 0 || !string.IsNullOrEmpty(email)){
+                    <form action="@(phone.Length > 0 ? "https://wa.me/"+phone : "mailto:"+email)" method="get">
+                        <textarea name="@(phone.Length > 0 ? "text" : "body")" aria-label="Mensaje" placeholder="Escribí tu consulta…" required maxlength="500"></textarea>
+                        <button class="stage-go">@(phone.Length > 0 ? "Abrir WhatsApp" : "Abrir correo")　↗</button>
+                    </form>
+                }else{
+                    <p>¿Tenés dudas antes de comprar?</p>
+                    <a class="stage-go" asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes　↗</a>
+                }
+            </div>
+            <div class="rs-sign"><img src="~/img/hero/rage-signature.webp" alt="" /></div>
+        </div>
+    </section>
+</div>

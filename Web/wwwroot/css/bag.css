@@ -12,3 +12,27 @@ html:has(#bag[open]){overflow:hidden}
 #bag a.bag-action {display:block;text-align:center;margin:10px auto;border:1px solid var(--color-border);border-radius:8px;padding:14px}
 #bag a.bag-primary{background:var(--color-charcoal);color:var(--color-surface)}
 @media(prefers-reduced-motion:no-preference){#bag[open]{animation:bag-appear .22s ease-out}@keyframes bag-appear{from{transform:translateX(100%)}}}
+#bag{width:min(490px,100%);padding:0 clamp(16px,5vw,28px) 16px}
+#bag::backdrop{background:#0009;backdrop-filter:blur(5px)}
+#bag .bag-head,#bag .bag-review{position:sticky;z-index:1;background:var(--color-surface);padding:16px 0}
+#bag .bag-head{top:0}
+#bag .bag-head h2{font:900 28px/1 Arial;letter-spacing:-.055em;text-transform:uppercase}
+#bag .bag-review{bottom:0;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#bag .bag-item{display:grid;grid-template-columns:24% 1fr;align-items:start;gap:8px 16px}
+#bag .bag-item img{grid-row:1/3;width:100%;height:auto;aspect-ratio:4/5;object-fit:contain;background:#efeeeb;border-radius:12px}
+#bag .bag-item>div,#bag .bag-item>strong{grid-column:2}
+#bag .bag-qty{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:0;border:none;background:none;box-shadow:none}
+#bag .bag-qty button{width:36px;height:36px;min-height:0;border:1px solid var(--color-border);background:none;color:inherit;border-radius:50%;display:grid;place-items:center}
+#bag .bag-qty button:disabled{opacity:.35}
+#bag .bag-qty .bag-remove{width:auto;border:0;font:500 13px Arial;text-decoration:underline;margin-left:auto}
+#bag .bag-subtotal{border-top:1px solid var(--color-border);border-bottom:0;font-size:19px;margin:0}
+#bag-content[aria-busy]{opacity:.6}
+#bag a.bag-primary{background:#aa1128;color:white}
+#bag .bag-qty button,#bag .bag-qty .bag-remove{color:var(--color-charcoal)!important;background:transparent!important;box-shadow:none!important}
+#bag .bag-qty button:not(.bag-remove){border:1px solid var(--color-border)!important;border-radius:50%!important}
+#bag .bag-qty .bag-remove{border:0!important}
+#bag .bag-qty button:hover:not(:disabled){color:#c12541!important}
+@media(max-width:360px){
+    #bag .bag-item{gap:6px 10px;grid-template-columns:21% 1fr}
+    #bag .bag-qty{gap:5px}
+}

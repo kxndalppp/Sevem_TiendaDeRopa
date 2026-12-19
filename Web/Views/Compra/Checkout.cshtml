@@ -51,6 +51,7 @@
             </details>
         }
         <form asp-action="Checkout" method="post" data-confirm="Reservaremos tus prendas 30 minutos. El pago por SINPE se hace después de confirmar." data-accept="Confirmar pedido">
+            <div class="delivery-fields">
             <input asp-for="IntentoId" type="hidden" />
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
@@ -155,6 +156,11 @@
             <p id="uber-flash-notice" class="notice" hidden>Uber Flash se coordina por WhatsApp después de confirmar el pedido. El costo del envío se acuerda directamente.</p>
             <p id="location-load-error" class="admin-validation" hidden>No se pudieron cargar provincias y cantones. Revisá tu conexión e intentá recargar el checkout.</p>
             </section>
+            </div>
+            <div class="order-review">
+            <h2 class="review-heading"><span class="step-no">3</span> Revisá el total</h2>
+            <div class="delivery-review" hidden><p></p><button type="button">Editar entrega</button></div>
+
             <details class="coupon"@(!string.IsNullOrWhiteSpace(Model.CodigoCupon) || (ViewData.ModelState[nameof(Model.CodigoCupon)]?.Errors.Count ?? 0) > 0 ? " open" : "")>
                 <summary>¿Tenés un cupón de descuento?</summary>
                 <div class="field">
@@ -169,7 +175,7 @@
                     <p class="admin-help">Se aplica un solo cupón al subtotal de prendas; no descuenta el envío. El código se valida al confirmar el pedido.</p>
                 </div>
             </details>
-            <h2 class="review-heading"><span class="step-no">3</span> Revisá el total</h2>
+
             <section class="flow-summary" aria-live="polite">
                 <div><span>Subtotal</span><strong id="checkout-subtotal">₡@carrito?.Subtotal.ToString("N2")</strong></div>
                 <div id="discount-line" hidden><span>Descuento</span><strong></strong></div>
@@ -181,6 +187,7 @@
                 <button type="submit" id="checkout-submit">Confirmar pedido</button>
             </div>
             <p class="submit-note">Al confirmar apartamos tus prendas 30 minutos. Después enviás el comprobante SINPE por WhatsApp.</p>
+            </div>
         </form>
         <a class="flow-link flow-help" asp-controller="Catalogo" asp-action="Ayuda">Preguntas frecuentes y contacto</a>
     </main>

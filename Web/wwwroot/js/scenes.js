@@ -1,6 +1,25 @@
 (() => {
     const dialog = document.querySelector('.rs-view');
     if (!dialog) return;
+    const reel = document.querySelector('.rs-reel');
+    const frames = [...document.querySelectorAll('.rs-frames img')];
+    if (reel && frames.length) {
+        let active = 0;
+        const number = value => String(value).padStart(2, '0');
+        function step(delta) {
+            frames[active].classList.remove('is-current');
+            active = (active + delta + frames.length) % frames.length;
+            frames[active].classList.add('is-current');
+            reel.querySelector('span').textContent = number(active + 1) + ' / ' + number(frames.length);
+        }
+        reel.hidden = false;
+        reel.querySelectorAll('button').forEach((button, i) =>
+            button.addEventListener('click', () => step(i ? 1 : -1)));
+        reel.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft') step(-1);
+            if (e.key === 'ArrowRight') step(1);
+        });
+    }
     const photos = [...document.querySelectorAll('.rs-looks img')];
     let current = 0;
     function show(index) {
@@ -22,11 +41,22 @@
     dialog.addEventListener('click', e => {
         if (e.target === dialog) dialog.close();
     });
+    let start;
+    dialog.addEventListener('touchstart', e => {
+        start = e.touches.length === 1 ? e.touches[0] : null;
+    }, { passive: true });
+    dialog.addEventListener('touchend', e => {
+        if (!start) return;
+        const dx = e.changedTouches[0].clientX - start.clientX;
+        const dy = e.changedTouches[0].clientY - start.clientY;
+        if (Math.abs(dx) > Math.max(50, Math.abs(dy))) show(current - Math.sign(dx));
+        start = null;
+    });
 })();
 
 // Track the native scroll position without intercepting wheel or touch events.
 (() => {
-    const root = document.querySelector('.campaign');
+    const root = document.querySelector('main:has(.campaign)');
     if (!root) return;
     const motion = matchMedia('(prefers-reduced-motion: no-preference)');
     const targets = [...root.querySelectorAll('.stage,.rs-paper header,.rs-looks,.rs-archive,.rs-post')];
